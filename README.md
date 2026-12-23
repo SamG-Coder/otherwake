@@ -1,0 +1,216 @@
+<p align="center">
+  <a href="https://samg-coder.github.io/otherwake/"><img src="docs/banner.jpg" width="100%" alt="Otherwake. The hero and the spark called Claude stand above a green valley with a village, a lake and snowy mountains."></a>
+</p>
+
+<p align="center">
+  <a href="https://samg-coder.github.io/otherwake/"><b>Play it in your browser</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://samg-coder.github.io/otherwake/trailer.html"><b>Watch the trailer</b></a>
+  &nbsp;·&nbsp;
+  <a href="#controls">Controls</a>
+  &nbsp;·&nbsp;
+  <a href="#build-it-yourself">Build it yourself</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/SamG-Coder/otherwake/actions/workflows/ci.yml"><img src="https://github.com/SamG-Coder/otherwake/actions/workflows/ci.yml/badge.svg" alt="Build, test, deploy"></a>
+  <a href="https://samg-coder.github.io/otherwake/"><img src="https://img.shields.io/badge/play-in%20the%20browser-d97757" alt="Play in the browser"></a>
+  <img src="https://img.shields.io/badge/Rust-WebAssembly-3b4a6b" alt="Rust and WebAssembly">
+  <img src="https://img.shields.io/badge/graphics-WebGPU-3b4a6b" alt="WebGPU">
+  <img src="https://img.shields.io/badge/loaded%20assets-none-3b4a6b" alt="No loaded assets">
+</p>
+
+A rainy night, a phone, a truck. At the Reincarnation Desk you may pick one cheat skill, but the good
+ones are sold out. What is left is a small warm light called Claude. Then you wake up on a hill in another
+world, and it looks like an anime.
+
+**Otherwake** is a third-person action RPG that runs in a browser tab. It is written in Rust, compiled to
+WebAssembly and drawn with WebGPU. No picture, model, sound or font is ever loaded: the landscape, the
+people, the monsters and the orchestra are all worked out by code when the page opens.
+
+<p align="center">
+  <a href="https://samg-coder.github.io/otherwake/trailer.html"><img src="docs/preview.webp" width="100%" alt="Scenes from the trailer: a stone giant, a sword fight, three lances of ice, a close-up of two eyes, a sleeping king who stands up"></a>
+  <br>
+  <sub>Click the picture for the whole trailer, with sound.</sub>
+</p>
+
+## What is in it
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/fight.jpg" alt="A sword fight with goblins at night, with the path of the blade drawn as a bright crescent"></td>
+    <td width="50%"><img src="docs/claude.jpg" alt="The window in which Claude turns a typed sentence into a spell"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Sword fights with timing.</b> Chains of blows, heavy strikes, parries, and dodges at the last moment that are answered with a counter. Blows land like drawn key frames.</td>
+    <td valign="top"><b>A companion who writes spells.</b> Say what you want in your own words, such as "three ice lances that home in on them". Any mix of element, shape and behaviour becomes magic.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/resonance.jpg" alt="A close-up of the hero's eyes, one blue and one orange, above the word Resonance"></td>
+    <td><img src="docs/king.jpg" alt="The Unwaking King stands before his throne, with his name in large letters"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Resonance.</b> Every clean blow, parry and late dodge brings you and Claude more into step. When the rings meet, you fight as one for twelve seconds.</td>
+    <td valign="top"><b>A story in eight chapters.</b> Slimes, wolves, a stone warden, and a castle under the mountain with a king who has slept for four hundred years.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/village.jpg" alt="The square of the village of Lanternrest, with a fountain, market stalls and lanterns"></td>
+    <td><img src="docs/spell.jpg" alt="Lances of ice fly across a forest path into a pack of wolves"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>A valley to walk through.</b> A village with people to talk to, a forest, ruins and a lake, with day and night, weather, shops, a guild and a map.</td>
+    <td valign="top"><b>And afterwards.</b> Levels and stats, titles, chests, bounties, rifts to close, and fallen bosses that rise again as Echoes and fight for you.</td>
+  </tr>
+</table>
+
+The story should take about an hour. The game saves by itself, in your browser.
+
+## The Claude in this game is pretend
+
+Claude is a character here, not a service. Everything it says and does is written into the game: there is
+no network traffic, no account and no key, and it works offline. It still reads the situation, answers
+typed questions, warns you of attacks and turns descriptions into spells.
+
+Some things to say to it (press T):
+
+- `three spears of ice that pierce everything`, `a storm around me that heals`, `make it bigger`
+- `how do I beat this one?`, `what is it weak to?`, `where do I go?`, `show me the nearest chest`
+- `what should I put my points into?`, `put them into strength`, `what should I buy?`, `call it Gerald`
+- `who is the king?`, `what does the inscription say?`, `write a haiku`, `how many r's in strawberry?`
+
+## Play
+
+**[samg-coder.github.io/otherwake](https://samg-coder.github.io/otherwake/)**, on a computer with a
+reasonably modern graphics card and a browser with WebGPU. The game was tested in Edge and Chrome on
+Windows. Firefox and Safari have WebGPU too, but nobody has tried the game there yet. The download is
+about 1.5 MB; after that it takes a few seconds until the world is worked out.
+
+### Controls
+
+| Key | What it does |
+| --- | --- |
+| W A S D, mouse | Walk, look around (the wheel zooms) |
+| Left mouse | Strike, four times in a row; hold for a heavy blow, in the air for a plunge |
+| Right mouse | Guard; just before a hit lands, it is a parry |
+| Shift | Dodge, at the last moment for a counter; hold to sprint (C dodges too) |
+| Space | Jump |
+| X or middle mouse | Lock on to an enemy |
+| E | Talk, take, open, touch |
+| **T or Enter** | **Talk to Claude in your own words** |
+| Q | Claude helps at once: heals, shields or shoots |
+| R | Extended Thinking: time slows and weak points show |
+| F | Bind what is left of a strong enemy, call it, send it back |
+| **V** | **Resonance, once you and Claude are in step; V again ends it with one blow** |
+| 1 2 3 4 | Cast a spell |
+| H, Tab, M, Esc | Red Draught, the System, the map, pause |
+
+All of these can be changed under Esc, Controls.
+
+<details>
+<summary>With a gamepad</summary>
+
+A gamepad with the usual layout works too, menus included, and the labels on the screen change with it.
+So far that has only been tried with a simulated gamepad, not with a real one.
+
+| Button | What it does |
+| --- | --- |
+| Sticks | Walk, look around; left stick pressed: Resonance, right stick pressed: lock on |
+| A, B, X, Y | Jump, dodge (hold to sprint), use, Red Draught |
+| RT, LT, RB | Strike, guard, Claude helps |
+| LB with A, B, X, Y | The four spells |
+| D-pad | Up: Claude, with things to ask. Down: Echoes. Left: the System. Right: Extended Thinking |
+| View, Menu | The map, pause |
+
+</details>
+
+## How it is made
+
+```mermaid
+flowchart LR
+  subgraph wasm["Rust, compiled to WebAssembly"]
+    core["<b>core</b><br>world, bodies, animation,<br>fights, story, Claude"]
+    render["<b>render</b><br>wgpu and WGSL"]
+    bridge["<b>web</b><br>the thin layer between"]
+    core --> bridge
+    core --> render --> bridge
+  end
+  subgraph page["Plain JavaScript, no framework"]
+    ui["windows, HUD,<br>keys, gamepad"]
+    sound["synthesizer,<br>sounds, music"]
+  end
+  bridge <--> ui
+  bridge --> sound
+  render ==> gpu(["WebGPU"])
+  sound ==> audio(["Web Audio"])
+```
+
+| Part | What it holds |
+| --- | --- |
+| `crates/core` | The game itself, without any graphics API: terrain, meshes, bodies, animation, fights, story, Claude |
+| `crates/render` | The renderer (wgpu): shadows, sky and clouds, ambient light, water, grass, fog, exposure |
+| `crates/web` | The thin layer between the two and the page |
+| `web` | The page: windows, HUD, gamepad, sound and music, all of it plain JavaScript |
+| `crates/serve` | The local server, reachable from this computer only |
+| `crates/shot` | A tool that plays scripted scenes without a window and saves pictures |
+| `site` | The trailer and its page, added when the game goes online |
+
+**The drawn look** comes from a few places in `crates/render/shaders`: `cel.wgsl` (flat light and shade on
+figures), `face.wgsl` (eyes, brows and mouths, drawn anew for every pixel), `scene.wgsl` (ink lines and
+auras), `fx.wgsl` (blasts, bolts and magic circles) and `lighting.wgsl` (the painted world).
+
+**Claude** lives in `crates/core/src/game/claude`: `words.rs` reads what was typed, `mind.rs` and `extra.rs`
+decide what it means and answer, `lore.rs` holds what Claude knows, and `../spell.rs` turns words into
+magic.
+
+**The orchestra** is in `web/synth.js`, which works out every instrument and every sound when the page
+opens, and `web/music.js`, which plays them and changes the tune with what happens.
+
+## Build it yourself
+
+You need [Rust](https://rustup.rs) with the WebAssembly target, and wasm-bindgen in exactly this version:
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130
+```
+
+On Windows, double-click `play.cmd` or run it. It builds the game the first time, starts a tiny local
+server and opens the browser. `.\play.cmd build` builds again after a change, `.\play.cmd --port 9000`
+uses another port, and `.\play.cmd --no-open` leaves the browser alone.
+
+Anywhere else:
+
+```sh
+sh build.sh
+cargo run --release
+```
+
+`sh build.sh quick` makes a faster build for working on the game. For changes to the files in `web/`
+alone, copying them to `dist/` is enough. `dist/` is the whole game: any web server with https can hand it
+out (browsers allow WebGPU only there and on localhost).
+
+### Tests
+
+```sh
+cargo test -p otherwake-core -p otherwake-render -p otherwake-serve
+```
+
+Among them are a test player who finishes the whole story, hundreds of questions for Claude, and a check of
+every shader. [GitHub Actions](.github/workflows/ci.yml) runs them for every change, together with Clippy
+and the browser build. When all of it passes on `main`, the game goes online on GitHub Pages by itself.
+
+## If something is wrong
+
+- **"WebGPU is not available"**: update the browser and the graphics driver. On Linux, WebGPU may have to
+  be switched on in the browser's flags.
+- **It is slow**: choose a lower picture quality under Esc, Settings, Graphics. The game also lowers its resolution
+  by itself when it has to. On a laptop with two graphics chips, make sure that the browser uses the fast
+  one (Windows: Settings, System, Display, Graphics).
+- **The flashes are too much**: heavy blows show two black and white drawings for a moment, and the last
+  blow of a Resonance a black picture with lines of light. Switch them off under Esc, Settings,
+  Accessibility, "Flashes". They start switched off if your system asks for less motion.
+
+## About
+
+A fan project, not an official product of Anthropic and not affiliated with it. The game is a bow to the
+isekai genre and its long titles. Its people, monsters, places and pictures are its own.

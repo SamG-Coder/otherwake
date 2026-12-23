@@ -1,0 +1,110 @@
+name: Build, test, deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A newer push replaces the run of a pull request, but never a deployment halfway through.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  RUST: "1.95.0"
+  WASM_BINDGEN: "0.2.130"
+  # Of wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz, as its release page gives it.
+  WASM_BINDGEN_SHA256: 9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f
+
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Rust
+        run: rustup toolchain install "$RUST" --profile minimal && rustup default "$RUST"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: test-${{ runner.os }}-${{ env.RUST }}-${{ hashFiles('Cargo.lock') }}
+      # Among them: a test player who finishes the whole story, and every shader checked by naga.
+      - name: Test the game, the shaders and the server
+        run: cargo test --locked -p otherwake-core -p otherwake-render -p otherwake-serve
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Rust
+        run: rustup toolchain install "$RUST" --profile minimal --component clippy --target wasm32-unknown-unknown && rustup default "$RUST"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: lint-${{ runner.os }}-${{ env.RUST }}-${{ hashFiles('Cargo.lock') }}
+      - name: Clippy, everything that runs on a computer
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Clippy, what runs in the browser
+        run: cargo clippy --locked -p otherwake-web --target wasm32-unknown-unknown -- -D warnings
+      - name: The scripts of the page are valid
+        run: for f in web/*.js; do node --input-type=module --check < "$f"; done
+
+  web:
+    name: Browser build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Rust
+        run: rustup toolchain install "$RUST" --profile minimal --target wasm32-unknown-unknown && rustup default "$RUST"
+      - name: Set up wasm-bindgen
+        run: |
+          name="wasm-bindgen-$WASM_BINDGEN-x86_64-unknown-linux-musl"
+          curl -sSfL -o /tmp/wasm-bindgen.tar.gz "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$WASM_BINDGEN/$name.tar.gz"
+          echo "$WASM_BINDGEN_SHA256  /tmp/wasm-bindgen.tar.gz" | sha256sum --check
+          tar -xzf /tmp/wasm-bindgen.tar.gz -C /tmp
+          echo "/tmp/$name" >> "$GITHUB_PATH"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: web-${{ runner.os }}-${{ env.RUST }}-${{ hashFiles('Cargo.lock') }}
+      - name: Build the game
+        run: sh build.sh
+      - name: Add the trailer and its page
+        run: cp site/* dist/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    name: GitHub Pages
+    needs: [test, lint, web]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

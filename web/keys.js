@@ -1,0 +1,199 @@
+// Which key does what, what it is called, and how it is drawn. The story and the texts speak of keys
+// by the names they have while nobody has changed anything ("press T"); here those names become
+// whatever the player really uses, a gamepad included.
+import { esc } from './icons.js';
+
+/** id, what it does, where it is listed, its keys, and the name texts use for it. */
+const A = (id, name, group, keys, label) => ({ id, name, group, keys, label });
+export const ACTIONS = [
+  A('forward', 'Forward', 'Move', ['KeyW', 'ArrowUp'], 'W'),
+  A('left', 'Left', 'Move', ['KeyA', 'ArrowLeft'], 'A'),
+  A('back', 'Back', 'Move', ['KeyS', 'ArrowDown'], 'S'),
+  A('right', 'Right', 'Move', ['KeyD', 'ArrowRight'], 'D'),
+  A('jump', 'Jump', 'Move', ['Space', null], 'Space'),
+  A('dodge', 'Dodge, hold to sprint', 'Move', ['ShiftLeft', 'KeyC'], 'Shift'),
+  A('walk', 'Walk slowly', 'Move', ['KeyZ', null], 'Z'),
+  A('use', 'Talk, take, open', 'Move', ['KeyE', null], 'E'),
+  A('attack', 'Strike, hold for heavy', 'Fight', ['Mouse0', null], 'LMB'),
+  A('guard', 'Guard and parry', 'Fight', ['Mouse2', null], 'RMB'),
+  A('lock', 'Lock on', 'Fight', ['KeyX', 'Mouse1'], 'X'),
+  A('potion', 'Drink a Red Draught', 'Fight', ['KeyH', null], 'H'),
+  A('spell1', 'First spell', 'Fight', ['Digit1', 'Numpad1'], '1'),
+  A('spell2', 'Second spell', 'Fight', ['Digit2', 'Numpad2'], '2'),
+  A('spell3', 'Third spell', 'Fight', ['Digit3', 'Numpad3'], '3'),
+  A('spell4', 'Fourth spell', 'Fight', ['Digit4', 'Numpad4'], '4'),
+  A('console', 'Talk to Claude', 'Claude and menus', ['KeyT', 'Enter'], 'T'),
+  A('assist', 'Claude helps at once', 'Claude and menus', ['KeyQ', null], 'Q'),
+  A('focus', 'Extended Thinking', 'Claude and menus', ['KeyR', null], 'R'),
+  A('echo', 'Echoes: bind, call', 'Claude and menus', ['KeyF', null], 'F'),
+  A('resonate', 'Resonance', 'Claude and menus', ['KeyV', null], 'V'),
+  A('system', 'The System', 'Claude and menus', ['Tab', null], 'Tab'),
+  A('map', 'Map', 'Claude and menus', ['KeyM', null], 'M'),
+  A('pause', 'Pause', 'Claude and menus', ['Escape', 'KeyP'], 'Esc'),
+];
+const byId = Object.fromEntries(ACTIONS.map((a) => [a.id, a]));
+const byLabel = Object.fromEntries(ACTIONS.map((a) => [a.label, a]));
+
+// ------------------------------------------------------------ What is bound to what
+
+let bound = {};
+let lookup = new Map();
+const same = (code) => ({ ShiftRight: 'ShiftLeft', ControlRight: 'ControlLeft', NumpadEnter: 'Enter' })[code] ?? code;
+const index = () => {
+  lookup = new Map();
+  for (const a of ACTIONS) for (const c of bound[a.id]) if (c) lookup.set(c, a.id);
+};
+/** Takes the player's own choices over the usual ones. */
+export function useKeys(own) {
+  bound = Object.fromEntries(ACTIONS.map((a) => [a.id, [...(Array.isArray(own?.[a.id]) ? own[a.id] : a.keys)].slice(0, 2)]));
+  index();
+}
+useKeys(null);
+/** Only what differs from the usual, for keeping. */
+export const ownKeys = () => Object.fromEntries(ACTIONS.filter((a) => a.keys.some((k, i) => (k ?? null) !== (bound[a.id][i] ?? null))).map((a) => [a.id, bound[a.id]]));
+export const keysOf = (id) => bound[id];
+/** What a key does, or nothing. */
+export const doing = (code) => lookup.get(same(code));
+
+/** Keys that belong to the browser (Ctrl and W would close the game), or that must always lead out. */
+export const barred = (code) => code === 'Escape' || /^(F\d+|Meta.*|OS.*|Control.*|Alt.*|ContextMenu|PrintScreen|Unidentified|)$/.test(code);
+/**
+ * Gives an action a key. Whoever had it takes the old one in exchange.
+ * Returns the action that had to swap, if there was one.
+ */
+export function bind(id, slot, code) {
+  code = code && same(code);
+  const old = bound[id][slot] ?? null;
+  let other = null;
+  if (code) {
+    const had = lookup.get(code);
+    if (had) {
+      const at = bound[had].indexOf(code);
+      bound[had][at] = had === id ? null : old;
+      if (had !== id) other = byId[had];
+    }
+  }
+  bound[id][slot] = code;
+  // The first place is never the empty one.
+  for (const a of ACTIONS) if (!bound[a.id][0] && bound[a.id][1]) bound[a.id].reverse();
+  index();
+  relabel();
+  return other;
+}
+
+// ------------------------------------------------------------ What they are called
+
+const NAMES = {
+  Space: 'Space', Enter: 'Enter', Tab: 'Tab', Escape: 'Esc', Backspace: 'Backspace', Delete: 'Del', Insert: 'Ins', Home: 'Home', End: 'End', PageUp: 'PgUp', PageDown: 'PgDn', CapsLock: 'Caps',
+  ShiftLeft: 'Shift', ControlLeft: 'Ctrl', AltLeft: 'Alt', AltRight: 'AltGr',
+  ArrowUp: '\u2191', ArrowDown: '\u2193', ArrowLeft: '\u2190', ArrowRight: '\u2192',
+  Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`', IntlBackslash: '<',
+  Mouse0: 'Left mouse', Mouse1: 'Middle mouse', Mouse2: 'Right mouse', Mouse3: 'Mouse 4', Mouse4: 'Mouse 5',
+};
+/** What is printed on this keyboard, where the browser tells. */
+let printed = null;
+export function nameOf(code) {
+  if (!code) return '';
+  if (/^Digit\d$/.test(code)) return code[5];
+  if (/^Numpad/.test(code)) return `Num ${{ Add: '+', Subtract: '-', Multiply: '*', Divide: '/', Decimal: '.' }[code.slice(6)] ?? code.slice(6)}`;
+  const p = /^(Key|Comma|Period|Slash|Semicolon|Quote|Bracket|Minus|Equal|Back(slash|quote)|Intl)/.test(code) && printed?.get?.(code);
+  if (p) return p.toUpperCase();
+  return NAMES[code] ?? (/^Key/.test(code) ? code[3] : code);
+}
+try {
+  navigator.keyboard
+    ?.getLayoutMap?.()
+    .then((m) => {
+      printed = m;
+      relabel();
+    })
+    .catch(() => {});
+} catch {
+  // Not in this frame.
+}
+
+// ------------------------------------------------------------ The gamepad
+
+const XBOX = { A: 'A', B: 'B', X: 'X', Y: 'Y', LB: 'LB', RB: 'RB', LT: 'LT', RT: 'RT', L3: 'L3', R3: 'R3', LS: 'Left stick', RS: 'Right stick', View: 'View', Menu: 'Menu' };
+const SONY = { ...XBOX, A: '\u2715', B: '\u25cb', X: '\u25a1', Y: '\u25b3', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2', View: 'Create', Menu: 'Options' };
+/** The name of a key in the texts: the button that does the same. */
+const TWIN = { W: 'LS', A: 'LS', S: 'LS', D: 'LS', Mouse: 'RS', Space: 'A', Shift: 'B', E: 'X', H: 'Y', Q: 'RB', LMB: 'RT', RMB: 'LT', X: 'R3', V: 'L3', M: 'View', Esc: 'Menu', F: '\u25bc', R: '\u25b6', Tab: '\u25c0', T: '\u25b2' };
+const CROSS = { F: 'down on the D-pad', R: 'right on the D-pad', Tab: 'left on the D-pad', T: 'up on the D-pad' };
+
+let on = false;
+let names = XBOX;
+export const padded = () => on;
+export const padNames = () => names;
+
+// ------------------------------------------------------------ How they are drawn
+
+const BODY = 'M10 1.500c4.800 0 8 3 8 7.700v7.600c0 4.700-3.200 7.700-8 7.700s-8-3-8-7.700V9.200c0-4.700 3.200-7.700 8-7.700Z';
+const MOUSE = (part) => {
+  const lit = {
+    0: '<path class="f" d="M9.200 1.700v8.300H2.300V8.700c0-4 2.800-6.700 6.900-7Z"/>',
+    2: '<path class="f" d="M10.800 1.700v8.300h6.900V8.700c0-4-2.800-6.700-6.900-7Z"/>',
+    1: '<rect class="f" x="8" y="4" width="4" height="7" rx="2"/>',
+  }[part];
+  const way = part === 'move' ? '<path class="w" d="M-2.500 9.500-6 13l3.500 3.500M22.500 9.500 26 13l-3.500 3.500"/>' : '';
+  return `<svg class="ms" viewBox="${part === 'move' ? '-7 0 34 26' : '0 0 20 26'}" aria-hidden="true"><path class="b" d="${BODY}"/>${lit ?? ''}<path class="w" d="${BODY}M2 10.200h16M10 1.500v8.700"/>${way}</svg>`;
+};
+/** What a key of the texts is called right now. */
+export function keyName(k) {
+  if (on) {
+    if (/^[1-4]$/.test(k)) return `${names.LB} ${names['ABXY'[k - 1]]}`;
+    return names[TWIN[k]] ?? TWIN[k] ?? names[k] ?? k;
+  }
+  const a = byLabel[k];
+  return a ? nameOf(bound[a.id][0]) || '\u2013' : k;
+}
+/** The face of a key cap: letters, or a small mouse. */
+const face = (k, p) => {
+  if (on) return esc(p ? names[p] : keyName(k));
+  if (k === 'Mouse') return MOUSE('move');
+  const code = byLabel[k] && bound[byLabel[k].id][0];
+  return /^Mouse[012]$/.test(code) ? MOUSE(code[5]) : esc(keyName(k));
+};
+const button = (k, p) => (on ? (p || TWIN[k] || '') : '');
+/** A key cap. `p` is the button where it isn't the usual twin. */
+export const kbd = (k, p = '') => `<kbd data-k="${k}" data-p="${p}" data-b="${button(k, p)}">${face(k, p)}</kbd>`;
+/** A key that does the same in every window, whatever the player has changed, and its button. */
+export const fixed = (k, p = '') => `<kbd data-f="${k}" data-p="${p}">${esc(on && p ? names[p] : k)}</kbd>`;
+/** The cap of one certain key, whatever it does. */
+export const cap = (code) => `<kbd>${/^Mouse[012]$/.test(code) ? MOUSE(code[5]) : esc(nameOf(code))}</kbd>`;
+
+const VERB = /\b([Pp]ress(?:ing)?|[Hh]old) (Tab|Space|Shift|Esc|[EFHMQRTVXZ])\b/g;
+/** A sentence, with the keys it mentions. */
+export const keyed = (t) =>
+  !t
+    ? t
+    : t
+        .replace(VERB, (_, verb, k) => `${verb} ${(on && CROSS[k]) || keyName(k)}`)
+        .replace(/\bRMB\b|\b[Rr]ight mouse(?: button)?/g, (x) => (on ? names.LT : x === 'RMB' ? 'Right mouse' : byLabel.RMB && bound.guard[0] === 'Mouse2' ? x : keyName('RMB')))
+        .replace(/\bLMB\b|\b[Ll]eft mouse(?: button)?/g, (x) => (on ? names.RT : x === 'LMB' ? 'Left mouse' : bound.attack[0] === 'Mouse0' ? x : keyName('LMB')))
+        .replace(/\bShift dodges\b/g, () => `${keyName('Shift')} dodges`)
+        .replace(/\bF again\b/g, () => (on ? 'The same button' : `${keyName('F')} again`));
+/** The same as a piece of the page, with the keys drawn. */
+export const rich = (t) => esc(t ?? '').replace(VERB, (_, verb, k) => `${verb} ${kbd(k)}`);
+
+export function relabel() {
+  for (const el of document.querySelectorAll('kbd[data-k]')) {
+    const { k, p } = el.dataset;
+    el.dataset.b = button(k, p);
+    el.innerHTML = face(k, p);
+  }
+  for (const el of document.querySelectorAll('kbd[data-f]')) el.textContent = on && el.dataset.p ? names[el.dataset.p] : el.dataset.f;
+  for (const f of listeners) f();
+}
+const listeners = [];
+/** Told whenever keys have other names. */
+export const onNames = (f) => listeners.push(f);
+
+/** A gamepad was used, or something else was. Returns whether that is news. */
+export function device(pad) {
+  if (on === !!pad) return false;
+  on = !!pad;
+  if (pad) names = /054c|dualsense|dualshock|playstation/i.test(pad.id ?? '') ? SONY : XBOX;
+  document.body.classList.toggle('pad', on);
+  relabel();
+  return true;
+}

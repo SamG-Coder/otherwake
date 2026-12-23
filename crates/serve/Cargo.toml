@@ -1,0 +1,6 @@
+[package]
+name = "otherwake-serve"
+description = "Serves the built game on localhost. Standard library only."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true

@@ -1,0 +1,10 @@
+[package]
+name = "otherwake-core"
+description = "Otherwake: world generation, meshing, animation, combat, quests and the Claude companion. No GPU code."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+glam.workspace = true
+bytemuck.workspace = true

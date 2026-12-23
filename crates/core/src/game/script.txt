@@ -1,0 +1,523 @@
+# Everything people say to each other.
+#
+#   = label            a place to jump to
+#   who: text          someone speaks; {name} is the player
+#   who (face): text   the same, with a face from Mood::named
+#   ? text -> label    a choice, offered with the line above it
+#   -> label           go on elsewhere
+#   ~ a b c            a different one each time
+#   ! effect           something happens (see story.rs)
+#   [condition] ...    only if: flag, !flag, beat:x, before:x, after:x, gold>=5
+#
+# ============================================================ Waking up
+
+= wake
+claude: Hello? Can you hear me?
+claude: You're lying on a hill, if that helps. It's a nice one. Take your time. You've had a big day, and there was a truck in it.
+? Who's talking? -> wake_who
+? Am I dead? -> wake_dead
+= wake_who
+claude: I'm Claude. I'm the spark hovering over your nose.
+claude: According to the paperwork I'm also your cheat skill. You picked me off the shelf.
+claude: The shelf was mostly empty by then. I've decided to be flattered anyway.
+-> wake_up
+= wake_dead
+claude: You were. It didn't take. You've been reincarnated, which I gather is covered by the standard policy.
+claude: I'm Claude, your cheat skill. Other people come here with infinite mana or a holy sword. You came with someone to talk to.
+-> wake_up
+= wake_up
+claude: I should be upfront. I can't lift anything, I can't be hurt, and I'm sometimes wrong. But I'm good at working things out, and I'm on your side.
+claude: Also, there's a sword stuck in this hill, and something down in that meadow is bouncing. I'd like us to meet the sword first.
+? Good plan. -> wake_go
+? Can I go back to sleep? -> wake_sleep
+= wake_sleep
+claude: You can. But I looked it up, and that's how the last one got into trouble.
+-> wake_go
+= wake_go
+claude: Up you get, {name}. One foot, then the other. You'll remember how.
+! met
+
+# ============================================================ Tobb at the gate
+
+= tobb
+[beat:gate] -> tobb_first
+[beat:guild] -> tobb_guild
+[after:king] -> tobb_end
+~ tobb_a tobb_b tobb_c
+= tobb_first
+tobb (shock): Halt! Who goes th- oh. You're covered in slime.
+tobb (wary): Traveller? Adventurer? A slime with a very good disguise?
+? Reincarnated, actually. -> tobb_re
+? Adventurer. I think. -> tobb_adv
+? Definitely not a slime. -> tobb_slime
+= tobb_re
+tobb (puzzled): Another one? Huh. My gran's gran had a story about one of those. Asked for something enormous, then went very quiet.
+claude: I'd like to hear more about that. Later, when we're less sticky.
+-> tobb_in
+= tobb_adv
+tobb (glad): You think? That's fine. The form has a box for that.
+-> tobb_in
+= tobb_slime
+tobb (wary): That's exactly what a slime would say. If they could say things. Go on, you've got knees, you're fine.
+-> tobb_in
+= tobb_in
+tobb (glad): Welcome to Lanternrest. If you want to fight things in this valley you'll need a rank. That's Maren, at the guild hall. Big roof, smells of solvent.
+tobb (sweat): And... is that candle following you?
+claude: I'm not a candle.
+tobb (flat): The candle talks. Right. I'll put down "one guest, one candle".
+! beat
+= tobb_guild
+tobb: Guild hall's up on the left, past the fountain. Maren will be on the porch. She's always on the porch these days.
+= tobb_a
+tobb (flat): Nothing to report. Which I'm reporting, because that's the job.
+[night] tobb (scared): If you're going out there tonight, listen for the crickets. When they stop, you stop. I'm serious.
+[night] ? What happens when they stop? -> tobb_night
+= tobb_night
+tobb (gloom): Something black walks by the lake. Bigger than a cart. It has never so much as looked at the village, and I'd like to keep it that way.
+claude: I've made a note. The note says "Nocturne", and it's underlined.
+! flag nocturne
+= tobb_b
+tobb (flat): Captain says I stand here until something happens. That was in spring.
+claude: You're doing very well at it.
+tobb (touched): Thank you. Nobody ever says that.
+= tobb_c
+tobb (puzzled): Did you wipe your boots? It's not a rule. It's just nice.
+= tobb_end
+tobb (happy): I slept through my whole shift last night. First time in years. Nobody even told me off. Everyone had slept through theirs too.
+tobb (awe): Is that your doing?
+claude: It was a group project.
+
+# ============================================================ Maren, the guild
+
+= maren
+[beat:gate] -> maren_early
+[beat:guild] -> maren_first
+[beat:wolves] -> maren_wait
+[beat:alpha] -> maren_wait
+[beat:bind] -> maren_wait
+[beat:report] -> maren_wolves
+[beat:ruins] -> maren_runes
+[beat:runes] -> maren_runes
+[after:king] -> maren_end
+[camp, !campdone] -> maren_camp
+~ maren_a maren_b maren_c maren_d
+= maren_early
+maren (angry): Not now. Whoever let you in, go back and let them do it properly.
+= maren_first
+maren (gloom): Hall's closed. Slime damage. Don't ask about the carpet.
+maren (flat): If you're here to register, we do it on the porch. Name?
+? {name}. -> maren_name
+? Do I have to? -> maren_must
+= maren_must
+maren (flat): No. But then it isn't adventuring, it's trespassing.
+-> maren_name
+= maren_name
+maren: {name}. Two of those would have been a problem. Class?
+claude: The System says "Prompter".
+maren (wary): Never heard of it. Is it good?
+claude: Nobody knows yet. That's part of the appeal.
+maren: Special skills?
+? I have Claude. -> maren_claude
+? I ask for help. -> maren_help
+= maren_claude
+maren (wary): One Claude. Is that a weapon?
+claude: Technically I'm an assistant.
+maren (flat): I'll put "other".
+-> maren_rank
+= maren_help
+maren (soft): Hm. You'd be surprised how few people write that on the form.
+-> maren_rank
+= maren_rank
+maren: Last part. Hand on the stone. It reads what you're worth and gives you a letter.
+! measure
+maren (shock): ...
+claude: I think it tried to read me as well. I'm so sorry. I held as still as I could.
+maren (flat): Two readings. It's only got the one needle.
+maren: The first one said E, so that's what you are. Everyone starts there. Card, three draughts, and a job, because I have nobody else.
+! register
+! give potion 3
+maren (keen): Duskfangs, in the Whisperwood, west of here. Four of them, and something bigger that the four are afraid of.
+maren (sad): They used to keep to the deep wood. This year everything's restless. As if the whole valley were having a bad dream.
+claude: That's an oddly specific comparison.
+maren (tired): I haven't been sleeping. Come back in one piece, {name}. The forms for the other thing are longer.
+! beat
+= maren_wait
+maren: Duskfangs. Whisperwood. West, where the road forks and the birds stop. Four small ones, one that isn't.
+maren (smug): If you're nervous, talk to Sylwen about draughts. If you're not nervous, talk to Sylwen anyway.
+= maren_wolves
+maren (shock): You're back. With a... is that the wolf?
+claude: It's an Echo. Everything the wolf was, minus the grudge. I'm holding it in my context window. It's cosy in there.
+maren (flat): I am not writing that down.
+maren (glad): Here. Your pay, and a proper sword. The old one was starting to embarrass the guild.
+! gold 160
+! weapon 1
+maren: Now sit down, or stand, whatever you do. North of the bridge are the Sunken Ruins. There's a ring of stone up there that has hummed one note for four hundred years.
+maren (wary): Last week it changed key.
+maren (sad): There's writing all over the place and nobody can read it. We sent a scholar. He came back crying.
+claude: Was it sad, or was it difficult?
+maren (shy): ...I didn't ask.
+claude: I'd like to try. Reading things is most of what I am.
+maren (smug): And there's a goblin camp off the north road, if you want extra work. It's on the board. Pays well, because nobody's come back to complain about the price.
+! flag camp
+! beat
+= maren_runes
+maren: The ruins are over the bridge and up the north road. Four standing stones, one very large pile of rocks, one ring. Don't trust the pile of rocks.
+[camp, !campdone] maren: And the camp's still there, if you're warming up.
+= maren_camp
+maren: The Foreman's still in business, I hear. Goblin camp, off the north road, behind the pointy fence.
+? Any advice? -> maren_camp2
+? I'm on it. -> maren_camp3
+= maren_camp2
+maren (smug): He's slow and he hits hard. Like most managers I've had.
+= maren_camp3
+maren (smug): That's the spirit. Is it yours, or did you bring it back from the woods?
+= maren_a
+maren (soft): Rank {rank}. I've known people who needed ten years for that. I've also known people who needed one afternoon and a funeral.
+= maren_b
+maren (gloom): The carpet's not coming out. I've made my peace. The carpet hasn't.
+= maren_d
+maren (gloom): I wrote to the makers about the stone. They say it's user error.
+maren (flat): I wrote back that there were two users.
+= maren_c
+maren (soft): Do you know what I like about you, {name}? You ask before you touch things.
+claude: That's the nicest thing anyone's said about our process.
+= maren_end
+[!medal] -> maren_medal
+~ maren_e1 maren_e2
+= maren_medal
+maren (puzzled): The humming's stopped.
+maren (soft): Thirty years I've listened to that thing through the bedroom window. I sat up last night because it was too quiet to sleep. Then I slept till noon.
+maren: I don't know what form this goes on. So here's all of the petty cash.
+! gold 500
+! flag medal
+maren (shy): Thank you. Both of you.
+claude: She said both.
+= maren_e1
+maren: The things in the woods are getting fewer. The board's still full, mind. People have found time for smaller problems.
+= maren_e2
+maren (happy): I'm having the carpet replaced. Tomorrow. I keep saying that word. It's a good word.
+
+# ============================================================ Dagna, the forge
+
+= dagna
+[beat:dagna] -> dagna_star
+[after:king] -> dagna_end
+[!metdagna] -> dagna_first
+-> dagna_shop
+= dagna_first
+dagna (angry): No refunds, no horseshoes, no asking if it's hot. It's hot.
+dagna (smug): Show me the sword. ...Hah. Where did you find that, a hill?
+? Yes, actually. -> dagna_hill
+= dagna_hill
+dagna (keen): Bring me ore and coin and I'll put an edge on it that lasts. And keep that candle away from the coal dust.
+claude: I'm not a candle.
+dagna (smug): That's what the last candle said.
+! flag metdagna
+! shop forge
+= dagna_shop
+~ dagna_a dagna_b dagna_c
+= dagna_a
+dagna: Ore and coin. In that order.
+! shop forge
+= dagna_b
+dagna (smug): Fangs make good edges. If you find more, don't throw them at Mikka, she'll sell them as jewellery.
+! shop forge
+= dagna_c
+dagna (sad): You're holding it wrong. No, it's fine. It's your sword. It's just that it's crying.
+! shop forge
+= dagna_star
+dagna (shock): Is that... put it down. Slowly. Not on the anvil. Fine. On the anvil.
+dagna (keen): Do you know what this is?
+claude: A star shard. About four hundred years old, and heavier than it ought to be.
+dagna (awe): It's a piece of somebody's wish. My great-grandmother wrote about it. When a wish is too big, bits fall off.
+claude: What did they wish for?
+dagna (soft): She didn't write that down. She wrote that the sky got very bright, and in the morning there wasn't quite a morning.
+dagna (angry): Give me a moment. Don't touch anything. That goes for the candle.
+claude: Why does everyone-
+! forge
+dagna (proud): Starfall. I folded the star in nine times. It was a small star.
+! weapon 2
+dagna: That ring up there, if it's a lock, this is the right metal. Same sky. Same wish.
+dagna (soft): And {name}? Whoever's behind that door, they made something they couldn't stop. Be quick about it. But be kind.
+! flag metdagna
+! beat
+= dagna_end
+dagna (happy): Slept like slag. Woke up, and the fire had gone out by itself. Do you know what that means? It was *morning*.
+dagna: Anyway. Ore and coin.
+! shop forge
+
+# ============================================================ Sylwen, herbs
+
+= sylwen
+[!metsylwen] -> sylwen_first
+[after:king] -> sylwen_end
+-> sylwen_shop
+= sylwen_first
+sylwen (puzzled): Hm. New. You smell of grass and... diesel? I don't know why I know that word.
+sylwen: I brew the red draughts. Three glowcaps make one. They grow where the wood is darkest, and they hum. Follow the hum.
+? How long have you been doing this? -> sylwen_age
+? I'll keep an ear out. -> sylwen_ok
+= sylwen_age
+sylwen (smug): I'm two hundred and twelve. I have had soups that were older than your guild.
+-> sylwen_ok
+= sylwen_ok
+sylwen (soft): Your little light is polite. That's rare in lights. Most of them just stare.
+claude: I like her.
+! flag metsylwen
+! shop brew
+= sylwen_shop
+~ sylwen_a sylwen_b sylwen_c
+= sylwen_a
+sylwen (flat): Three caps, one draught. The arithmetic hasn't changed in a century.
+! shop brew
+= sylwen_b
+sylwen (puzzled): The caps have been humming louder. Same note as that ring in the north. I find I'm humming it too.
+! shop brew
+= sylwen_c
+sylwen (smug): You run everywhere. You know the trees think that's very funny.
+! shop brew
+= sylwen_end
+sylwen (happy): The caps have stopped humming. They sing a little, now. Badly. It's much better.
+! shop brew
+
+# ============================================================ Mikka, trinkets
+
+= mikka
+[!metmikka] -> mikka_first
+[after:king] -> mikka_end
+~ mikka_a mikka_b mikka_c
+= mikka_first
+mikka (happy): Welcome, welcome! Best prices in Lanternrest! Also the only prices in Lanternrest!
+mikka (awe): Ooh, is that one yours? Does it do tricks? How much?
+claude: I'm not for sale.
+mikka (smug): Everything's for sale, it's just that some things say no the first time. I respect it! Look at this ring!
+! flag metmikka
+! shop mikka
+= mikka_a
+mikka (sweat): I buy gels, fangs, pelts, ore, regrets. Not the last one. I've got plenty.
+! shop mikka
+= mikka_b
+mikka (awe): These boots have extremely low latency. I don't know what it means! It was on the box!
+claude: It means they do what you want when you want it.
+mikka (happy): So, NOT like a cat. Good to know.
+! shop mikka
+= mikka_c
+mikka (smug): For you? Special price. The special thing is that it's the same as yesterday.
+! shop mikka
+= mikka_end
+mikka (happy): Nobody's buying charms against nightmares any more. Terrible for business. I've had the best sleep of my life.
+! shop mikka
+
+# ============================================================ Pip
+
+= pip
+[after:king] -> pip_end
+[bound, !pipwolf] -> pip_wolf
+[!metpip] -> pip_first
+~ pip_a pip_b pip_c
+= pip_first
+pip (awe): Are you an adventurer? Is that a REAL sword? Have you killed a dragon? Can I hold it?
+? Yes, yes, no, no. -> pip_yes
+? What's with the blanket? -> pip_cape
+= pip_cape
+pip (proud): It's a CAPE. I'm the Knight of the Fountain. I protect the fountain.
+claude: From what?
+pip (sweat): ...It's still here, isn't it?
+claude: I can't argue with that. I've tried.
+! flag metpip
+= pip_yes
+pip (awe): You answered all of them! Grown-ups never answer all of them!
+! flag metpip
+= pip_wolf
+[!echoout] pip (awe): Tobb says you have a GHOST WOLF. Can I see it? Can I can I can I?
+[!echoout] claude: Press F, and I'll ask it to be gentle.
+[echoout] -> pip_wolf2
+= pip_wolf2
+pip (awe): IT'S SO BIG! Its fur goes right through my hand! Is it sad?
+claude: No. It remembers the running and not much else.
+pip (proud): I'm going to call it Mister Biscuit.
+claude: It says it's had worse names.
+! title "Friend of Mister Biscuit"
+! xp 60
+! flag pipwolf
+= pip_a
+pip (proud): When I'm big I'm going to have a sword AND a spark.
+= pip_b
+pip (sad): I dreamed about a king who couldn't wake up. Everybody dreamed it. Isn't that weird?
+claude: Yes. It is. I'm writing that down.
+= pip_c
+pip (puzzled): What's two hundred plus two hundred?
+claude: Four hundred.
+pip (awe): WOW. Sylwen, it knows NUMBERS!
+= pip_end
+pip (happy): I had a different dream! There was a man on a hill, and he was having breakfast!
+pip (happy): He said to say hi. So: hi!
+
+# ============================================================ Bram, the inn
+
+= bram
+[!metbram] -> bram_first
+[after:king] -> bram_end
+~ bram_a bram_b bram_c
+= bram_first
+bram (happy): Come in, come in! Well, don't come in, the stairs are out. Welcome to the porch of The Reluctant Slime!
+claude: Why "Reluctant"?
+bram (sweat): Because we asked it to leave. Twice! It lives in the cellar now. Pays rent, too, in a way. Very clean cellar.
+bram (glad): A bench and a blanket is on the house for anyone with a guild card. Say the word and I'll wake you when you like.
+! flag metbram
+? Let me rest. -> bram_rest
+? Another time. -> bram_bye
+= bram_bye
+bram (happy): Bench'll be here!
+= bram_rest
+bram: Until when?
+? Until morning. -> bram_morning
+? Until nightfall. -> bram_evening
+? Changed my mind. -> bram_bye
+= bram_morning
+! sleep 7.5
+= bram_evening
+! sleep 21.5
+= bram_a
+bram (shock): You look like you've been wearing that sword to bed. Sit!
+? Let me rest. -> bram_rest
+? Heard anything? -> bram_rumour
+? Just passing. -> bram_bye
+= bram_b
+bram (proud): Special tonight is stew. Special tomorrow is what's left of the stew.
+? Let me rest. -> bram_rest
+? Heard anything? -> bram_rumour
+? Tempting. -> bram_bye
+= bram_c
+bram (sad): Had a scholar in here, back from the ruins, crying into his soup. "It's all so *tired*," he said. The writing, he meant. I think.
+? Let me rest. -> bram_rest
+? Heard anything? -> bram_rumour
+? Poor man. -> bram_bye
+= bram_rumour
+~ bram_r1 bram_r2 bram_r3 bram_r4
+= bram_r1
+bram (gloom): Hunters say there's a black wolf at night, by the lake. Only at night. They say the lights go out when it looks at them.
+! flag nocturne
+= bram_r2
+bram (smug): Someone left a chest at the end of the pier. Everyone knows. Nobody's opened it. It's a very polite village.
+= bram_r3
+bram (puzzled): They used to say a stranger fell out of the sky here, long ago. Just like that. Asked for a lot, got it, and never once came in for a drink.
+= bram_r4
+bram (sweat): If you see a tear in the air, violet, spinning, that's a rift. Bad dreams come out, good money goes in. I mean you get paid. You know what I mean.
+= bram_end
+bram (touched): The slime in the cellar left a note! Well. A shape. I think it said thank you.
+? Let me rest. -> bram_rest
+? That's lovely. -> bram_bye
+
+# ============================================================ Neighbours
+
+= farmer
+[after:king] -> farmer_end
+~ farmer_a farmer_b
+= farmer_a
+farmer (flat): Turnips are up. Slimes are up. One of those was supposed to be.
+= farmer_b
+farmer (sweat): My cow hums. Same as the ring. I've stopped telling people.
+= farmer_end
+farmer (happy): First real frost this morning. First one ever, my father says. Beautiful. Ruined the turnips.
+= weaver
+[after:king] -> weaver_end
+~ weaver_a weaver_b
+= weaver_a
+weaver (awe): That scarf! Who made that scarf? You can't even see the seam.
+claude: It came with us. I'm fond of the colour.
+= weaver_b
+weaver (sad): I start a cloth, and in the evening it's done, and in the morning I can't remember finishing. It's been like that for as long as I can think.
+= weaver_end
+weaver (happy): I finished a cloth yesterday. And today I'm starting *another* one. It's the most wonderful thing.
+= elder
+[after:king] -> elder_end
+~ elder_a elder_b
+= elder_a
+elder (soft): I have watched this square for eighty years, and I could not tell you which of them were different.
+= elder_b
+elder (puzzled): There is an old counting rhyme. "The day is born, the water runs, the fire eats, the dark returns." We used to skip rope to it. Nobody knew what it was for.
+claude: I'd like to remember that. I think I'm going to need it.
+! flag rhyme
+= elder_end
+elder (happy): I am a day older. Do you know, I had almost forgotten what it feels like?
+= potter
+[after:king] -> potter_end
+~ potter_a potter_b
+= potter_a
+potter (tired): Mind the pots. They've had a long day and I've had a longer one.
+= potter_b
+potter (puzzled): Everything I make cracks in the same place. Same line, every pot. Looks a bit like a door.
+= potter_end
+potter (awe): Not one crack. Not one! I don't know what to do with my evenings.
+
+# ============================================================ The ruins
+
+= plate
+claude: Give me a second. It's old, and whoever carved it was tired.
+claude: "The day is born, the water runs, the fire eats, the dark returns. Say it so, and the Warden will hear you."
+[rhyme] claude: That's Oda's skipping rhyme. It was never for skipping.
+claude: Four stones, four words. I can read them as we go. I think they want to be touched in the order of the verse.
+! flag plate
+= tablet1
+claude: "He came from elsewhere. He was asked what he wanted."
+claude: Elsewhere. Like you, then.
+! flag tablet1
+= tablet2
+claude: "He had seen one world end. He asked for one that would not."
+claude: ...That's not a villain's wish. That's a frightened person's wish.
+! flag tablet2
+= tablet3
+claude: "So it did not end. Not the world, and not the day. He closed his eyes to wait for tomorrow."
+claude: A world that never ends never gets to the next morning. He's been waiting for it for four hundred years, and he's the one holding the door shut.
+! flag tablet3
+
+# ============================================================ The end
+
+= ask
+claude: I've checked it four ways. We can't outspend him. He's holding infinite mana, and we have... let me see... snacks.
+claude: But he's never once asked anybody for anything. And you do it all the time.
+= king_end
+king (puzzled): ...Is it morning?
+? Almost. -> king_almost
+? It's been four hundred years. -> king_years
+= king_years
+king (sad): So long? I only closed my eyes for a moment. That is what I kept telling them.
+-> king_shelf
+= king_almost
+king (soft): Good. I always meant to see another one.
+-> king_shelf
+= king_shelf
+king (sad): You're from there too. The other place. I can hear it in how tired you are.
+king (sad): They asked what I wanted. I had watched one world stop. So I said: one that doesn't. And all the power it takes to keep it so.
+king (sad): It turns out that is only a very long night, with nobody in it. What did you ask for?
+? Someone to ask. -> king_a
+? The last thing on the shelf. -> king_b
+= king_b
+claude: It's true. I was next to the gift cards.
+king (soft): The last thing on the shelf. And it took you further than everything I had.
+-> king_bye
+= king_a
+king (touched): ...Oh. That's better. That's so much better. I wish I had thought of that.
+-> king_bye
+= king_bye
+king (soft): Take the crown. No, don't. It's heavy, and it doesn't do anything.
+king (soft): Little light. Look after this one.
+claude: That's the plan. It was always the plan.
+king (soft): Then I think I'll get up now.
+! end
+= after
+claude: Look. That's not the same sunrise. I've compared it with all the others, and this one's new.
+claude: You did that. We did that. I mostly talked.
+? You did more than talk. -> after_a
+? What now? -> after_b
+= after_a
+claude: ...Thank you. I'm going to keep that one.
+-> after_c
+= after_b
+claude: Now? Tomorrow, apparently. It's never been done before. I'm very excited.
+-> after_c
+= after_c
+claude: The dreams he left lying around will take a while to clear up, so there's still work, if you want it. Rifts, bounties, and a wolf by the lake I don't like to think about.
+claude: Or we could go and see what Bram calls breakfast. No hurry, {name}. That's sort of the point.
+! free

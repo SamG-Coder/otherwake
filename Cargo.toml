@@ -1,0 +1,46 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/render", "crates/web", "crates/shot", "crates/serve"]
+# `cargo run` on its own serves the built game.
+default-members = ["crates/serve"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace.dependencies]
+glam = { version = "0.34", features = ["bytemuck"] }
+bytemuck = { version = "1.25", features = ["derive", "min_const_generics"] }
+
+# Game code runs optimised even in dev builds: world generation and meshing are
+# far too slow without it.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+panic = "abort"
+debug = false
+
+# Fast rebuilds for the dev tools.
+[profile.quick]
+inherits = "release"
+opt-level = 2
+lto = "off"
+codegen-units = 16
+incremental = true
+
+# The WASM build: same speed as release, smaller download.
+[profile.wasm]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+strip = "debuginfo"
