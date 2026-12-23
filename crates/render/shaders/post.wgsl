@@ -211,6 +211,40 @@ fn blow(y: f32, around: f32, uv: vec2f) -> vec3f {
   return mix(c, vec3f(0.004, 0.003, 0.010), ink);
 }
 
+/// How bright a place looks, for the pen.
+fn seen(uv: vec2f) -> f32 {
+  return sqrt(lum(tonemap(textureSampleLevel(t0, samp_clamp, uv, 0.0).rgb * env.exposure.x * frame.fog_col.w)));
+}
+/// The world as a page of a manga: ink, two screens of dots, paper. What is coral keeps its colour.
+fn page(c: vec3f, uv: vec2f) -> vec3f {
+  // Ink has no colours, but blue and green are felt to be darker than they are.
+  let cool = sat((max(c.g, c.b) - c.r) / max(max(c.g, c.b), 1e-3));
+  let y = pow(max(lum(c), 0.0), 0.4545) * (1.0 - 0.22 * cool);
+  let at = uv * vec2f(frame.size.x / frame.size.y, 1.0);
+  // The pen goes where light and dark meet.
+  let o = 1.1 / frame.size.xy;
+  let gx = seen(uv + vec2f(o.x, 0.0)) - seen(uv - vec2f(o.x, 0.0));
+  let gy = seen(uv + vec2f(0.0, o.y)) - seen(uv - vec2f(0.0, o.y));
+  let pen = smoothstep(0.10, 0.24, length(vec2f(gx, gy)) / (0.35 + y));
+  // Dots on a slanted grid, as large as the tone is dark, and never none at all.
+  let g = vec2f(at.x + at.y, at.y - at.x) * 118.0;
+  let d = length(fract(g) - 0.5);
+  let soft = 118.0 * 1.5 / frame.size.y;
+  let tone = sat((0.66 - y) / 0.38);
+  let dots = (1.0 - smoothstep(-soft, soft, d - mix(0.12, 0.56, tone))) * smoothstep(0.02, 0.12, tone);
+  // Shadows are filled in, and at their edge hatched.
+  let lines = abs(fract((at.x * 0.55 + at.y) * 150.0) - 0.5) * 2.0;
+  let fill = max(1.0 - smoothstep(0.235, 0.255, y), (1.0 - smoothstep(0.30, 0.32, y)) * (1.0 - smoothstep(0.45, 0.75, lines)));
+  let ink = max(max(pen, dots * 0.92), fill);
+  let paper = vec3f(0.895, 0.872, 0.815);
+  let black = vec3f(0.0075, 0.0065, 0.011);
+  // Neither skin nor lamplight: only a red that leans to orange.
+  let r = max(c.r, 1e-4);
+  let keep = (1.0 - smoothstep(0.36, 0.48, c.g / r)) * (1.0 - smoothstep(0.27, 0.39, c.b / r)) * smoothstep(0.010, 0.030, c.r);
+  let coral = vec3f(0.80, 0.175, 0.085) * mix(0.40, 1.0, smoothstep(0.24, 0.28, y));
+  return mix(mix(paper, black, ink), mix(coral, black, pen), keep);
+}
+
 @fragment fn fs_final(v: Full) -> @location(0) vec4f {
   let q = v.uv - 0.5;
   let r2 = dot(q, q);
@@ -260,6 +294,7 @@ fn blow(y: f32, around: f32, uv: vec2f) -> vec3f {
   // Hurt: red closes in.
   let hurt = max(frame.mood.y, frame.mood.z * (0.55 + 0.25 * sin(frame.cam.w * 5.0)));
   c = mix(c, vec3f(0.42, 0.015, 0.02) * (0.4 + y), smoothstep(0.08, 0.60, r2) * hurt * 0.85);
+  if (frame.impact.w > 0.0) { c = mix(c, page(c, v.uv), frame.impact.w); }
   if (frame.impact.z > 0.5) { c = blow(lum(c), lum(halo), v.uv); }
   c = pow(sat3(c), vec3f(1.0 / max(frame.impact_col.w, 0.2)));
   c = srgb(c);

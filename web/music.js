@@ -1,4 +1,4 @@
-// Music made up while it plays: one theme in twelve different clothes.
+// Music made up while it plays: one theme in fourteen different clothes.
 //
 // The theme is a question: it climbs a fifth, looks around and comes back down.
 // In minor it belongs to the clock that stopped; in major, to the morning.
@@ -110,6 +110,34 @@ class Bar {
 const D4 = 62;
 const F4 = 65;
 const MOODS = {
+  // A Tuesday, late: a piano somebody plays a few houses on, and not for anybody.
+  rain: {
+    bpm: 50, beats: 3, key: D4 - 2, scale: MAJOR, chords: [0, 4, 5, 3, 0, 2, 3, 4], gain: 1.25, fade: 3,
+    play(b, n) {
+      const i = n % 16;
+      const all = b.notes(50, 6);
+      all.forEach((m, k) => b.note('piano', m, 0.035 * k, 3, k ? 0.26 : 0.36));
+      if (n % 2) b.note('piano', all[(n >> 1) % all.length] + 12, 2, 1.5, 0.2);
+      b.root('bass', 33, 0, 2.6, 0.24);
+      if (n > 1 && i % 8 < 6) b.sing('piano', i, 1, 0.34);
+      if (n > 7 && i % 4 === 2) b.note('bell', b.step(one([7, 9, 11])), 1.5, 2, 0.12);
+      if (n > 7) b.hold('strings', 57, 0.09, 8);
+    },
+  },
+  // What a waiting room thinks people like.
+  desk: {
+    bpm: 104, beats: 4, key: F4, scale: MAJOR, chords: [0, 5, 1, 4, 2, 5, 1, 4], gain: 1.15, fade: 1,
+    play(b, n) {
+      const i = n % 16;
+      const all = b.notes(57, 6);
+      [0, 1, 2.5].forEach((t, k) => b.root('pizz', 41, t, 0.6, k ? 0.6 : 0.95, b.chord + (k === 1 ? 4 : 0)));
+      [1.5, 3.5].forEach((t) => all.forEach((m, k) => b.note('piano', m, t + 0.012 * k, 0.35, 0.2)));
+      for (let t = 0; t < 4; t += 0.5) b.hit('shaker', t, t % 1 ? 0.34 : 0.18);
+      [1, 2.5].forEach((t) => b.hit('rim', t, 0.2));
+      if (i < 8 || i > 11) b.sing('flute', i, 0, 0.3);
+      else b.roll('bell', 77, i % 2 ? [null, 3, null, 2, null, 1, null, null] : [0, null, 1, null, 2, null, null, null], 0.16);
+    },
+  },
   title: {
     bpm: 88, beats: 3, key: D4, scale: MINOR, chords: DARK, gain: 1.2, fade: 2.5,
     play(b, n) {

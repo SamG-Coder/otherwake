@@ -307,7 +307,11 @@ fn cut(px: vec2f, fade: f32) -> bool {
       trans = shine(v.uv, vec2f(pux, pup), v.wpos, actors[v.who].eye, lean);
       let away = turned(v.wpos, v.who, n);
       let edge = max(fwidth(away), 0.004);
-      if (v.uv.x > 2.0) { alb *= mix(1.0, 0.70, sat(0.5 - (away + 0.085) / edge)); }
+      if (v.uv.x > 2.0) {
+        // On fair hair that shade is violet, or it would look like smoked glass.
+        let fair = smoothstep(0.25, 0.75, max(alb.r, max(alb.g, alb.b))) * (1.0 - smoothstep(0.10, 0.40, max(alb.r, max(alb.g, alb.b)) - min(alb.r, min(alb.g, alb.b))));
+        alb *= mix(vec3f(1.0), mix(vec3f(0.70), vec3f(0.715, 0.710, 0.850), fair), sat(0.5 - (away + 0.085) / edge));
+      }
       alb = strands(alb, v.uv, pux, rough);
       rough = 0.6;
       alb = mix(alb, actors[v.who].line.rgb * 0.55 + vec3f(0.012, 0.010, 0.014), through_hair(v.wpos, v.who, puw));
@@ -441,8 +445,9 @@ fn cut(px: vec2f, fade: f32) -> bool {
 }
 
 // The light on hair: a band round the head at the height of the brow. Every lock carries its own
-// piece of it, round above and torn into teeth below, and here and there one is left out. The edge
-// of a lock that faces the light has a bright line just inside it.
+// piece of it: a long leaf that lies the way the hair runs, crisp below and fading above, and a thin
+// one beside it. None is as high as its neighbour, and here and there one is left out. The edge of a
+// lock that faces the light has a bright line just inside it.
 fn shine(uv: vec2f, px: vec2f, w: vec3f, face: vec4f, lean: f32) -> f32 {
   let id = floor((uv.x + 2.0) * 0.25);
   if (uv.y < 0.02 || px.x > 0.9) { return 0.0; }
@@ -460,15 +465,20 @@ fn shine(uv: vec2f, px: vec2f, w: vec3f, face: vec4f, lean: f32) -> f32 {
   let h = hash22(vec2f(cell, 7.0 + floor(own.x * 90.0)));
   let g = hash22(vec2f(cell + 0.5, 19.0));
   var k = 0.0;
-  if (h.x < 0.80) {
+  if (h.x < 0.82) {
     let up = normalize(frame.cam.xyz - w).y;
-    let c = 0.862 + 0.024 * own.y + 0.050 * (h.y - 0.5) + 0.10 * up;
-    let top = c + 0.022 * a * select(-1.0, 1.0, g.y > 0.5) + 0.012 * abs(fract(a * 1.7 + g.y * 9.0) - 0.5);
-    let saw = abs(fract(a * mix(0.75, 1.25, g.x) + h.x * 5.0) - 0.5) * 2.0;
-    let low = c - 0.004 - 0.075 * mix(0.35, 1.25, g.y) * saw * sqrt(saw);
-    // A hair's breadth of dark runs through it.
-    let gap = abs(a - (g.x - 0.5) * 0.9) - 0.030;
-    k = min(min(sat(0.5 + (top - uv.y) / px.y), sat(0.5 + (uv.y - low) / px.y)), min(sat(0.5 + (0.78 - abs(a)) / pa), sat(0.5 + gap / pa)));
+    let c = 0.850 + 0.024 * own.y + 0.056 * (h.y - 0.5) + 0.10 * up;
+    let big = clamp(px.y / max(pa, 1e-4) * 2.1, 0.030, 0.094) * mix(0.80, 1.20, g.y);
+    for (var i = 0.0; i < 1.5; i += 1.0) {
+      let r = hash22(vec2f(cell * 1.3 + i * 7.1, 31.0 + i * 3.0));
+      let side = select(-1.0, 1.0, g.x > 0.5);
+      let s = side * select(0.14 * r.x - 0.24, 0.40 + 0.16 * r.x, i > 0.5);
+      let long = big * select(1.0, mix(0.50, 0.85, r.y), i > 0.5);
+      let t = (uv.y - c + select(0.0, 0.022 * (r.y - 0.4), i > 0.5)) / long;
+      let wide = select(mix(0.27, 0.38, r.y), mix(0.07, 0.12, r.x), i > 0.5) * max(1.0 - t * t, 0.0) * (1.0 - 0.25 * t);
+      let on = sat(0.5 - (abs(a - s) - wide) / pa) * step(abs(t), 1.0) * smoothstep(0.0, pa * 0.6, wide);
+      k = max(k, on * mix(1.0, 0.30, smoothstep(-0.35, 1.0, t)));
+    }
   }
   if (id >= 1.0) {
     let e = abs(a);
@@ -507,7 +517,7 @@ fn strands(alb: vec3f, uv: vec2f, px: f32, along: f32) -> vec3f {
   return alb * mix(1.0, 0.42, k * smoothstep(0.35, 0.12, px));
 }
 
-/// Brows and lashes show through whatever hair hangs before them, as they do in drawings.
+/// Brows show through whatever hair hangs before them, as they do in drawings.
 fn through_hair(w: vec3f, who: u32, px: f32) -> f32 {
   let h = u32(actors[who].root.x) + 12u;
   let m = mat3x3f(vec3f(joints[h].x, joints[h + 1u].x, joints[h + 2u].x), vec3f(joints[h].y, joints[h + 1u].y, joints[h + 2u].y), vec3f(joints[h].z, joints[h + 1u].z, joints[h + 2u].z));
@@ -536,7 +546,7 @@ fn through_hair(w: vec3f, who: u32, px: f32) -> f32 {
   let pu = px / (size * big) * 1.2;
   // Only as long as one looks at the face: from the side they would hang in the hair.
   let r3 = come_round(k, uv.x, -d.x / max(length(d.xz), 1e-4));
-  return max(brows(uv, pu, r3) * 0.62, lashes(uv, pu, r3, eye_of(uv, r3)) * 0.42) * smoothstep(0.62, 0.80, d.z);
+  return brows(uv, pu, r3) * 0.55 * smoothstep(0.62, 0.80, d.z);
 }
 
 // Ink: the colour of whatever it surrounds, nearly black.

@@ -5,6 +5,7 @@ use super::hero::Act;
 use super::places::Use;
 use super::story::Beat;
 use super::{spell, Btn, Game};
+use crate::cast::Who;
 use crate::math::*;
 use glam::{Vec2, Vec3};
 
@@ -64,6 +65,8 @@ enum Luck {
     Bad,
     /// Closes the page at the start of every chapter and comes back later.
     Busy,
+    /// Opens parcels, and gets to know everybody who comes along.
+    Company,
 }
 
 /// Plays until the story ends. Returns seconds, falls and how often it got stuck.
@@ -113,6 +116,15 @@ fn play_story(g: &mut Game, skill: f32, seed: u64, skip: bool, luck: Luck) -> (f
             let want = if (Beat::King..=Beat::End).contains(&beat) { Beat::Hall } else { beat };
             assert_eq!(g.story.beat, want, "loading changed the chapter");
             w = Walker::new();
+        }
+        if luck == Luck::Company && calm {
+            // The first one that one signs for brings the others along.
+            g.fate.opened = g.fate.opened.max((beat >= Beat::Moss) as u32);
+            if let Some(i) = g.folk.iter().position(|f| matches!(f.who, Who::Souta | Who::Noriko | Who::Idris) && !f.hidden && f.pos.distance(g.hero.pos) < 4.0) {
+                if !g.story.has("met souta") || !g.story.has("met noriko") && g.folk[i].who == Who::Noriko || !g.story.has("met idris") && g.folk[i].who == Who::Idris {
+                    g.begin_talk(["souta", "noriko", "idris"][[Who::Souta, Who::Noriko, Who::Idris].iter().position(|w| *w == g.folk[i].who).unwrap()], Some(i));
+                }
+            }
         }
         while g.sheet.points > 0 && beat >= Beat::Points {
             let n = [0, 2, 0, 1, 0, 3][g.sheet.points as usize % 6];
@@ -219,6 +231,15 @@ mod tests {
         let (t, falls, stuck) = play_story(&mut g, 0.6, 21, true, Luck::Bad);
         println!("finished in {:.1} minutes, {falls} falls, stuck {stuck} times", t / 60.0);
         assert!(falls >= 6, "only {falls} falls");
+    }
+
+    #[test]
+    fn company_never_ends_the_story() {
+        let mut g = real_world();
+        let (t, falls, stuck) = play_story(&mut g, 0.6, 23, true, Luck::Company);
+        let met: Vec<_> = ["met souta", "met noriko", "met idris"].into_iter().filter(|f| g.story.has(f)).collect();
+        println!("finished in {:.1} minutes, {falls} falls, stuck {stuck} times, {met:?}", t / 60.0);
+        assert!(!met.is_empty(), "nobody came along");
     }
 
     #[test]

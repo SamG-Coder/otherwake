@@ -463,6 +463,12 @@ impl Strings {
             row(at(SHIN[s]), at(FOOT[s]), 0.026 + 0.056 * k, 0.026 + 0.046 * k, 6);
         }
         let below = |i: usize| !trunk.contains(&i);
+        // Whoever sits has a lap, and a short jacket lies on it instead of standing round the knees.
+        let seated = [L, R].iter().all(|s| {
+            let d = at(SHIN[*s]) - at(THIGH[*s]);
+            d.y.abs() < 0.36 * d.length()
+        });
+        let legs = trunk.end..balls.len();
         let axis = at(HIPS);
         let steps = 2;
         let h = (dt / steps as f32).min(1.0 / 50.0);
@@ -530,10 +536,11 @@ impl Strings {
                         }
                         Keep::Legs(more) => {
                             let away = outward[ci];
+                            let lap = seated && home.windows(2).map(|w| w[0].distance(w[1])).sum::<f32>() < 0.42 * scale;
                             // How far a point has to move to lie outside the legs.
                             let out = |p: Vec3, down: f32| {
                                 let mut reach = f32::MIN;
-                                for (c, r) in balls.iter().enumerate().filter(|(i, _)| below(*i)).map(|(_, b)| b) {
+                                for (c, r) in balls.iter().enumerate().filter(|(i, _)| below(*i) && !(lap && legs.contains(i))).map(|(_, b)| b) {
                                     let dy = p.y - c.y;
                                     let q = r * r - dy * dy;
                                     if q > 0.0 {
@@ -556,6 +563,15 @@ impl Strings {
                                             p[k - 1] = a + d * (1.0 - t);
                                         }
                                         p[k] = b + d * if k > 1 { t } else { 1.0 };
+                                    }
+                                }
+                                if lap {
+                                    for (c, r) in &balls[legs.clone()] {
+                                        let r = r + 0.5 * more * scale;
+                                        let q = r * r - flat(p[k] - *c).length_squared();
+                                        if q > 0.0 {
+                                            p[k].y = p[k].y.max(c.y + q.sqrt());
+                                        }
                                     }
                                 }
                             }

@@ -28,6 +28,10 @@ pub enum Use {
     Throne,
     Board,
     Rift,
+    /// Somebody in a cardboard box.
+    Cat,
+    /// Something in a cardboard box.
+    Parcel(usize),
 }
 
 const RUNES: [&str; 4] = ["rune dawn", "rune river", "rune flame", "rune night"];
@@ -93,7 +97,14 @@ impl Game {
                 best = Some((score, (u, at + Vec3::Y * up, verb, what)));
             }
         };
+        if self.story.past.is_some() {
+            if let Some(c) = self.near_cat() {
+                offer(1.9, Use::Cat, c, 0.75, "Leave the umbrella", "with the cat".into());
+            }
+            return best.map(|b| b.1);
+        }
         let fight = self.foes.iter().any(|f| f.hostile() && f.aware && f.pos.distance(p) < 16.0);
+        let mate = self.others.along.and_then(|o| self.other(o));
         if in_crypt(p) {
             if !fight {
                 offer(2.6, Use::Return, self.world.spot("crypt return").pos, 1.6, "Go back", "Sunken Ruins".into());
@@ -102,8 +113,8 @@ impl Game {
                 }
             }
         } else if !fight {
-            for (i, f) in self.folk.iter().enumerate() {
-                offer(2.5, Use::Talk(i), f.pos, 1.95 * f.tall(), "Talk to", super::talk::name_of(f.key()).into());
+            for (i, f) in self.folk.iter().enumerate().filter(|(i, f)| !f.hidden && mate != Some(*i)) {
+                offer(2.5, Use::Talk(i), f.pos, 1.95 * f.tall(), "Talk to", self.name_here(i).into());
             }
             for (i, (name, s)) in self.world.waystones.iter().enumerate() {
                 let known = self.story.stones & (1 << i) != 0;
@@ -139,6 +150,9 @@ impl Game {
                     offer(3.2, Use::Rift, r.pos, 1.9, "Open", format!("the rank {} rift", rank(r.lvl)));
                 }
             }
+            for (u, at) in self.parcels_near() {
+                offer(2.1, u, at, 1.15, "Look at", "the parcel".into());
+            }
         }
         if !fight || in_crypt(p) {
             for (i, c) in self.world.chests.iter().enumerate() {
@@ -151,6 +165,14 @@ impl Game {
                 if i > 0 || beat >= Beat::Ruins {
                     offer(2.5, Use::Plate(i), self.world.spot(n).pos, 1.7, "Read", "the inscription".into());
                 }
+            }
+        }
+        // Whoever walks along is always near: only when there is nothing else, and he stands still or turns to them.
+        if let (None, Some(i), false, false) = (&best, mate, fight, in_crypt(p)) {
+            let f = &self.folk[i];
+            let d = flat(f.pos - p);
+            if !f.hidden && d.length() < 2.9 && (self.hero.speed < 0.5 || d.normalize_or(look).dot(look) > 0.75) {
+                return Some((Use::Talk(i), f.pos + Vec3::Y * 1.95 * f.tall(), "Talk to", self.name_here(i).into()));
             }
         }
         best.map(|b| b.1)
@@ -168,6 +190,8 @@ impl Game {
                 let who = self.folk[i].key();
                 self.begin_talk(who, Some(i));
             }
+            Use::Cat => self.give_umbrella(),
+            Use::Parcel(i) => self.look_at_parcel(i),
             Use::Stone(i) => self.touch_stone(i),
             Use::Sword => self.take_sword(),
             Use::Chest(i) => {
@@ -504,6 +528,11 @@ impl Game {
             .filter(|p| p.distance(head) < 5.0)
             .min_by(|a, b| a.distance(head).total_cmp(&b.distance(head)))
             .or(Some(self.claude.pos).filter(|_| self.claude.speaking()));
+        self.use_key();
+    }
+
+    /// Whatever is within reach.
+    pub fn use_key(&mut self) {
         if self.input.take(Btn::Use) {
             if let Some((u, ..)) = self.reach() {
                 if matches!(self.hero.act, Act::Free | Act::Guard) {

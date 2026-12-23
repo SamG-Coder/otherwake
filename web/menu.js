@@ -8,7 +8,7 @@ import { lesson } from './touch.js';
 import { logo } from './logo.js';
 import { badge, feet, make, shut } from './parts.js';
 
-export const VERSION = '1.1.1';
+export const VERSION = '1.2';
 
 /** The level and what goes with it: the same letters as in the core. */
 const rankOf = (lvl) => (lvl < 5 ? 'E' : lvl < 9 ? 'D' : lvl < 13 ? 'C' : lvl < 18 ? 'B' : lvl < 25 ? 'A' : 'S');
@@ -156,6 +156,7 @@ export function pause(ui, part) {
   const names = { settings: 'Settings', controls: 'Controls', hints: 'Hints' };
 
   const summary = () => {
+    if (app.h.past) return '<div class="sum"><h2>Tuesday</h2><p>It is raining. Nothing much is going to happen tonight.</p><p class="by">The story saves itself, but only once there is one.</p></div>';
     const s = ui.ask('sheet');
     const save = app.saves.get(app.saves.slot);
     return `<div class="sum"><div class="me">${badge(s.rank)}<div><h2>${esc(s.name)}</h2><p>Level ${s.lvl}</p></div></div>
@@ -197,7 +198,7 @@ export function pause(ui, part) {
   const draw = () => {
     head.innerHTML = `<span>${part ? names[part].toUpperCase() : 'PAUSED'}</span>${shut.replace('data-shut', 'data-do="go"')}`;
     const pages = Object.entries(names).map(([k, n]) => `<button data-do="${k}" class="${k === part ? 'open' : ''}">${n}</button>`).join('');
-    nav.innerHTML = alone ? `${pages}<button data-do="go">Back</button>` : `<button data-do="go">Resume</button>${pages}<button data-do="quit">Save and quit to title</button>`;
+    nav.innerHTML = alone ? `${pages}<button data-do="go">Back</button>` : `<button data-do="go">Resume</button>${app.h.past ? '<button data-do="skip">Skip the opening</button>' : ''}${pages}<button data-do="quit">${app.h.past ? 'Quit to title' : 'Save and quit to title'}</button>`;
     page.innerHTML = part === 'settings' ? settings() : part === 'controls' ? controls() : part === 'hints' ? `<div class="tips">${app.hints.list()}</div>` : summary();
     page.querySelector('.subtabs .sel')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     explain(null);
@@ -279,6 +280,7 @@ export function pause(ui, part) {
     app.sound.play('pick', 0.6);
     if (d.do === 'go') ui.close();
     else if (d.do === 'quit') app.leave();
+    else if (d.do === 'skip') app.ask(true);
     else if (d.do) {
       part = d.do;
       draw();

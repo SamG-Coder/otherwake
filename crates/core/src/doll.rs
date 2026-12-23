@@ -8,7 +8,7 @@ use crate::cast::{self, Gear, GEAR};
 use crate::math::*;
 use crate::mesh::{SkinMesh, SKETCH};
 use crate::rig::{bone, Pose, Rig, Solved, Strings, R};
-use crate::scene::{joint, part, Actor, Expression, DrawList, Library, Particle};
+use crate::scene::{joint, part, Actor, DrawList, Expression, Joint, Library, Particle};
 use crate::world::World;
 use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
 use std::collections::HashMap;
@@ -53,6 +53,7 @@ impl Stage {
                 (b.mesh, Some(b.rig))
             }
             Kind::Wolf(i) => (beast::wolf(i), None),
+            Kind::Slime(beast::BOX) => (beast::mimic(), None),
             Kind::Slime(i) => (beast::slime(GELS[i as usize].0, GELS[i as usize].1), None),
             Kind::Gear(g) => (cast::gear(g), None),
         };
@@ -246,7 +247,13 @@ impl Mood {
     pub fn of(who: cast::Who) -> Mood {
         use cast::Who::*;
         let (brow, smile, blush) = match who {
-            Hero => (0.0, 0.10, 0.0),
+            Hero | Before => (0.0, 0.10, 0.0),
+            Temp => return Mood { lids: 0.34, ..Mood::new(0.30, -0.12) },
+            Souta => (0.10, 0.45, 0.15),
+            Noriko => return Mood { lids: 0.30, ..Mood::new(0.35, -0.10) },
+            Idris => return Mood { lids: 0.16, ..Mood::new(0.12, 0.25) },
+            Collector => return Mood { lids: 0.18, ..Mood::new(-0.10, -0.25) },
+            Bailiff => return Mood { lids: 0.14, ..Mood::new(-0.45, -0.20) },
             Maren => (-0.12, 0.12, 0.0),
             Dagna => (-0.10, 0.45, 0.25),
             Sylwen => (0.0, 0.25, 0.05),
@@ -292,6 +299,13 @@ impl Mood {
     }
 }
 
+/// Moves what a joint carries by one more transform, in the world.
+fn warp(j: &mut Joint, m: &Mat4) {
+    let r = |i: usize| Vec4::from(j[i]);
+    let old = Mat4::from_cols(r(0), r(1), r(2), Vec4::W).transpose();
+    *j = joint(&(*m * old));
+}
+
 /// Keys of weapons lie this far from their bearer's.
 const GEAR_KEY: u32 = 1 << 20;
 
@@ -301,6 +315,9 @@ pub struct Human {
     pub kind: Kind,
     /// On top of the size built into the skeleton.
     pub size: f32,
+    /// How big the head is, and how deep the whole body: a sheet of paper has next to nothing.
+    pub head: f32,
+    pub depth: f32,
     pub pose: Pose,
     from: Pose,
     fade: f32,
@@ -308,6 +325,8 @@ pub struct Human {
     pub gear: Option<Gear>,
     /// In the hand rather than on the back.
     pub drawn: bool,
+    /// Over the face.
+    pub mask: Option<Gear>,
     /// What the eyes follow.
     pub look: Option<Vec3>,
     gaze: Vec2,
@@ -330,12 +349,15 @@ impl Human {
         Human {
             kind,
             size: 1.0,
+            head: 1.0,
+            depth: 1.0,
             pose,
             from: pose,
             fade: 1.0,
             len: 1.0,
             gear,
             drawn: true,
+            mask: None,
             look: None,
             gaze: Vec2::ZERO,
             speak: 0.0,
@@ -460,6 +482,12 @@ impl Human {
         };
         *world * Mat4::from_rotation_translation(s.rot[b], s.pos[b]) * Mat4::from_translation(-rig.rest[b]) * m
     }
+    /// Where something held in a hand is, modelled like a weapon.
+    pub fn held(&self, stage: &Stage, s: usize) -> Mat4 {
+        let rig = stage.rig(self.kind);
+        let b = bone::HAND[s] as usize;
+        self.world * Mat4::from_rotation_translation(self.solved.rot[b], self.solved.pos[b]) * Mat4::from_translation(-rig.rest[b]) * grip(rig, s)
+    }
     /// Guard and tip of the blade.
     pub fn blade(&self, stage: &Stage) -> (Vec3, Vec3) {
         self.blade_of(stage, &self.solved, &self.world)
@@ -476,6 +504,34 @@ impl Human {
         self.blade_of(stage, &rig.solve(pose), &world)
     }
 
+    /// Head, mouth, lids and every strand of hair grow around the top of the neck.
+    fn swell(&self, rig: &Rig, joints: &mut [Joint]) {
+        if (self.head - 1.0).abs() < 1e-3 {
+            return;
+        }
+        let c = self.joint(bone::HEAD);
+        let m = Mat4::from_translation(c) * Mat4::from_scale(Vec3::splat(self.head)) * Mat4::from_translation(-c);
+        for b in [bone::HEAD, bone::MOUTH, bone::LIDS] {
+            warp(&mut joints[b as usize], &m);
+        }
+        let mut i = bone::COUNT;
+        for c in &rig.chains {
+            let n = c.pts.len() - 1;
+            if c.parent == bone::HEAD {
+                joints[i..i + n].iter_mut().for_each(|j| warp(j, &m));
+            }
+            i += n;
+        }
+    }
+    /// What makes a sheet of paper out of him: everything pressed into the plane he stands in.
+    fn pressed(&self) -> Option<Mat4> {
+        (self.depth < 0.999).then(|| {
+            let (s, r, t) = self.world.to_scale_rotation_translation();
+            let at = Mat4::from_rotation_translation(r, t + r * Vec3::NEG_Z * 0.02 * s.x);
+            at * Mat4::from_scale(Vec3::new(1.0, 1.0, self.depth)) * at.inverse()
+        })
+    }
+
     pub fn draw(&self, stage: &Stage, key: u32, look: &Look, list: &mut DrawList) {
         let rig = stage.rig(self.kind);
         let start = list.joints.len() as u32;
@@ -483,8 +539,13 @@ impl Human {
         if !rig.chains.is_empty() {
             self.strings.joints(rig, &self.solved, &self.world, &mut list.joints);
         }
+        self.swell(rig, &mut list.joints[start as usize..]);
+        let flat = self.pressed();
+        if let Some(m) = &flat {
+            list.joints[start as usize..].iter_mut().for_each(|j| warp(j, m));
+        }
         let center = self.joint(bone::SPINE);
-        let radius = 1.9 * rig.scale * self.size;
+        let radius = 1.9 * rig.scale * self.size * self.head.max(1.0);
         let n = list.joints.len() as u32 - start;
         let (s, m) = (&self.solved, self.felt);
         // A drop at the temple does not stay where it is.
@@ -505,9 +566,23 @@ impl Human {
         }
         if let Some(g) = self.gear {
             let start = list.joints.len() as u32;
-            list.joints.push(joint(&self.weapon(stage, &self.solved, &self.world)));
+            let m = self.weapon(stage, &self.solved, &self.world);
+            list.joints.push(joint(&flat.map_or(m, |f| f * m)));
             list.actors.push(look.actor(key + GEAR_KEY, stage.mesh(Kind::Gear(g)), (start, 1), center, radius + 1.5));
         }
+        if let Some(g) = self.mask {
+            let start = list.joints.len() as u32;
+            let m = self.visor(stage);
+            list.joints.push(joint(&flat.map_or(m, |f| f * m)));
+            list.actors.push(look.actor(key + 2 * GEAR_KEY, stage.mesh(Kind::Gear(g)), (start, 1), center, radius));
+        }
+    }
+    /// Where the middle of the head is, for whatever is worn on it: modelled for a head of size one.
+    pub fn visor(&self, stage: &Stage) -> Mat4 {
+        let rig = stage.rig(self.kind);
+        let b = bone::HEAD as usize;
+        let size = rig.head * self.head;
+        self.world * Mat4::from_rotation_translation(self.solved.rot[b], self.solved.pos[b]) * Mat4::from_scale_rotation_translation(Vec3::splat(size), Quat::IDENTITY, Vec3::new(0.0, 0.117, -0.008) * size)
     }
 }
 
@@ -596,6 +671,10 @@ impl Blob {
     pub fn new(gel: u8, size: f32) -> Blob {
         Blob { gel, size, jelly: Jelly::default(), v_squash: 0.0, v_lean: Vec3::ZERO, world: Mat4::IDENTITY }
     }
+    /// How high its top is, for whatever stands on it.
+    pub fn tall(&self) -> f32 {
+        self.size * self.jelly.squash
+    }
     /// A push: positive squash speeds stretch it upwards.
     pub fn kick(&mut self, squash: f32, lean: Vec3) {
         self.v_squash += squash;
@@ -607,7 +686,9 @@ impl Blob {
         let h = dt / n;
         for _ in 0..n as i32 {
             self.v_squash += ((rest - self.jelly.squash) * 230.0 - self.v_squash * 9.0) * h;
-            self.jelly.squash = (self.jelly.squash + self.v_squash * h).clamp(0.35, 1.8);
+            // Cardboard gives less than jelly does.
+            let (lo, hi) = if self.gel == crate::beast::BOX { (0.66, 1.35) } else { (0.35, 1.8) };
+            self.jelly.squash = (self.jelly.squash + self.v_squash * h).clamp(lo, hi);
             self.v_lean += (-self.jelly.lean * 190.0 - self.v_lean * 8.0) * h;
             self.jelly.lean = (self.jelly.lean + self.v_lean * h).clamp_length_max(0.5);
         }

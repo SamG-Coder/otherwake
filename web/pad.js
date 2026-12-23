@@ -32,7 +32,7 @@ export function steer(i, top, press) {
   const mine = top?.contains(el);
   const chat = top?.classList.contains('console');
   if (i === 0) {
-    const name = mine && el.closest('.name');
+    const name = mine && el.closest('.form');
     if (name) name.querySelector('button').click();
     else if (mine && el instanceof HTMLButtonElement) el.click();
     else if (chat) top.querySelector('.chips button')?.click();

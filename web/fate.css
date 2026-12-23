@@ -1,0 +1,142 @@
+/* Parcels from the Reincarnation Desk: the slip that comes with one, and what is still going on. */
+[data-s='curse'] { --s: 190 132 255; --stamp: #6a2bb8; }
+[data-s='gift'] { --s: 255 204 110; --stamp: #a86a08; }
+[data-s='event'] { --s: 130 212 255; --stamp: #1e64a8; }
+
+#slip {
+  text-shadow: none;
+  position: absolute; left: max(var(--side), calc(50% - 36rem)); top: 12.2rem; width: 26rem; padding: 0.9rem 1.4rem 1.5rem 3.3rem;
+  color: var(--ink); font-family: var(--f-sys); rotate: -1.4deg; filter: drop-shadow(0 0.7rem 1.1rem rgb(0 0 0 / 0.5));
+}
+/* Paper, torn off along the bottom. */
+#slip::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(178deg, #fffaf0, #f0e4cf 70%, #e6d6bb);
+  -webkit-mask: conic-gradient(from -45deg at 50% 100%, transparent, #000 1deg 89deg, transparent 90deg) 50% 0 / 0.86rem 100%;
+  mask: conic-gradient(from -45deg at 50% 100%, transparent, #000 1deg 89deg, transparent 90deg) 50% 0 / 0.86rem 100%;
+}
+#slip .code {
+  position: absolute; left: 0.95rem; top: 1rem; bottom: 1.7rem; width: 1.35rem; opacity: 0.88;
+  background: linear-gradient(var(--ink) 0 5%, transparent 0 8%, var(--ink) 0 9.500%, transparent 0 14%, var(--ink) 0 21%, transparent 0 23%, var(--ink) 0 25%, transparent 0 30%, var(--ink) 0 31.500%, transparent 0 34%, var(--ink) 0 42%, transparent 0 46%, var(--ink) 0 48%, transparent 0 51%, var(--ink) 0 52.500%, transparent 0 59%, var(--ink) 0 63%, transparent 0 66%, var(--ink) 0 74%, transparent 0 76%, var(--ink) 0 77.500%, transparent 0 83%, var(--ink) 0 86%, transparent 0 90%, var(--ink) 0 92%, transparent 0 95%, var(--ink) 0) 0 0 / 100% 5.4rem;
+}
+#slip .hole { position: absolute; right: 1.1rem; top: 0.85rem; width: 0.95rem; height: 0.95rem; border-radius: 50%; background: rgb(20 26 40 / 0.82); box-shadow: inset 0 0.12rem 0.2rem #000, 0 0 0 0.16rem #d9c6a4; }
+#slip header { display: flex; flex-direction: column; padding-right: 1.6rem; line-height: 1.25; }
+#slip header b { font-size: 0.95rem; letter-spacing: 0.17em; text-transform: uppercase; }
+#slip header span { font-size: 0.86rem; color: var(--ink-2); }
+
+/* The names that run past. */
+#slip .reel { position: relative; height: 3.3rem; margin: 0.55rem 0 0.1rem; overflow: hidden; border-block: 0.13rem solid var(--ink); }
+#slip .reel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(110 84 56 / 0.5), transparent 26% 74%, rgb(110 84 56 / 0.5)); transition: opacity 0.2s; }
+#slip ol { list-style: none; padding: 0; will-change: transform; }
+#slip li { display: flex; align-items: center; gap: 0.65rem; height: 3.04rem; white-space: nowrap; opacity: 0.6; }
+#slip li b { font-size: calc(1.9rem * var(--k, 1)); line-height: 1; text-transform: uppercase; letter-spacing: 0.01em; }
+#slip li svg.i { flex: none; width: 2.2rem; height: 2.2rem; color: var(--stamp); }
+#slip li svg.i .o { stroke: none; }
+#slip li.on { opacity: 1; }
+#slip.open .reel::after { opacity: 0; }
+#slip.open li.on { animation: landed 0.34s cubic-bezier(0.2, 1.5, 0.4, 1); }
+
+/* The rest of it, once it has stopped. */
+#slip .fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.3, 1); }
+#slip.open .fold { grid-template-rows: 1fr; }
+#slip .text { overflow: hidden; }
+#slip p { margin-top: 0.5rem; font-size: 1.1rem; line-height: 1.32; }
+#slip p.what { font-size: 1.22rem; font-weight: 600; }
+#slip p b { display: block; font-size: 0.82rem; font-weight: 600; letter-spacing: 0.11em; text-transform: uppercase; color: var(--ink-2); }
+#slip p i { font-style: normal; font-weight: 600; }
+#slip .out { color: var(--stamp); font-weight: 600; }
+#slip .why { min-height: 3.1rem; padding-right: 9rem; }
+#slip .why q { font: italic 1.08rem/1.3 var(--f-book); quotes: none; }
+#slip > em {
+  position: absolute; right: 1.2rem; bottom: 1.9rem; padding: 0.05em 0.42em 0.02em; font: 700 1.95rem/1.15 var(--f-sys); letter-spacing: 0.09em; text-transform: uppercase;
+  color: var(--stamp); border: 0.2rem solid; border-radius: 0.35rem; rotate: -11deg; opacity: 0; mix-blend-mode: multiply;
+  -webkit-mask: radial-gradient(circle at 22% 34%, rgb(0 0 0 / 0.45) 0 4%, #000 9%), radial-gradient(#000, #000); mask: radial-gradient(circle at 22% 34%, rgb(0 0 0 / 0.45) 0 4%, #000 9%);
+}
+#slip.open > em { animation: stamped 0.32s 0.12s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+#slip.in { animation: slip-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+#slip.leave { animation: slip-out 0.42s cubic-bezier(0.6, 0, 0.9, 0.6) both; }
+/* Somebody small and grey has sat on this one. */
+#slip.cat header span::after { content: " \00b7 cat hair"; }
+@keyframes slip-in { from { transform: translateY(2.2rem) rotate(5deg) scale(0.86); opacity: 0; } }
+@keyframes slip-out { to { transform: translate(-15rem, -7rem) rotate(-7deg) scale(0.25); opacity: 0; } }
+@keyframes stamped { from { transform: scale(2.6) rotate(9deg); opacity: 0; } 70% { opacity: 1; } to { transform: none; opacity: 0.92; } }
+@keyframes landed { from { transform: scale(1.12); } }
+
+/* What has not worn off yet, below one's own bars. */
+#fates { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 0.35rem; }
+#fates:not(:empty) { margin-top: 0.4rem; }
+.fate {
+  position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.6rem; width: 18.5rem; padding: 0.3rem 0.75rem 0.36rem 0.35rem;
+  background: linear-gradient(90deg, rgb(10 22 44 / 0.9), rgb(10 22 44 / 0.62)); animation: tag 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+.fate .pic {
+  display: grid; place-items: center; width: 2.65rem; height: 2.65rem; border-radius: 50%; color: rgb(var(--s));
+  background: radial-gradient(closest-side, #0c1a34 80%, transparent 83%), conic-gradient(rgb(var(--s)) calc(var(--n, 0) * 360deg), rgb(255 255 255 / 0.17) 0);
+}
+.fate .pic svg.i { width: 1.65rem; height: 1.65rem; }
+.fate b { display: block; font-size: 1.08rem; line-height: 1.2; font-weight: 600; color: #fff; }
+.fate small { display: block; font-size: 0.94rem; line-height: 1.22; color: #c3d7ea; }
+.fate small i { font-style: normal; font-weight: 600; color: rgb(var(--s)); white-space: nowrap; }
+.fate small s { text-decoration: none; opacity: 0.6; margin: 0 0.1em; }
+.fate time { font-size: 1.05rem; font-weight: 600; color: #e6f1fc; }
+.fate u { position: absolute; left: 0; right: 0; bottom: 0; height: 0.16rem; transform: scaleX(var(--l, 1)); transform-origin: 0 0; background: rgb(var(--s)); }
+.fate.step .pic { animation: bump 0.3s; }
+.fate.soon time { color: #ffb29c; animation: nudge 0.5s ease-in-out infinite; }
+.fate.won { background: linear-gradient(90deg, rgb(var(--s) / 0.62), rgb(10 22 44 / 0.7)); }
+.fate.won small { color: #fff; }
+.fate.lost { filter: grayscale(0.8); }
+.fate.leave { animation: tag-out 0.4s ease-in both; }
+@keyframes tag { from { transform: translateX(-3rem); opacity: 0; } }
+@keyframes tag-out { to { transform: translateX(-3rem); opacity: 0; } }
+#gained { top: calc(8.8rem + var(--rows, 0) * 3.75rem); }
+
+/* Toast, map and book. */
+.toast.box { --el: 226 176 113; }
+.mark.parcel, .mark2.parcel { color: #a5672a; }
+.mark.parcel svg.i { width: 1.35rem; height: 1.35rem; }
+.mark.person, .mark2.person { color: #2d6fb4; }
+.mark.person svg.i { width: 1.5rem; height: 1.5rem; }
+.card[data-s] { --el: var(--s); }
+.card .out b, .card .why b { font-family: var(--f-sys); font-size: 0.92em; font-weight: 600; color: rgb(var(--el)); margin-right: 0.35em; }
+.card .why { opacity: 0.78; font-style: italic; }
+.card .why b { font-style: normal; }
+
+/* On a phone, or in a low window, the slip lies at the top, where the compass was. */
+:is(.touch, .low) #slip { left: 50%; top: 0.5rem; width: 27rem; margin-left: -13.5rem; padding: 0.45rem 1rem 0.95rem 2.7rem; rotate: -0.6deg; }
+:is(.touch, .low) #slip .code { left: 0.75rem; top: 0.6rem; bottom: 1.1rem; width: 1.15rem; }
+:is(.touch, .low) #slip :is(header, .hole, .but b, .out b, .why) { display: none; }
+:is(.touch, .low) #slip .reel { height: 2.5rem; margin-top: 0; }
+:is(.touch, .low) #slip li { height: 2.24rem; }
+:is(.touch, .low) #slip li b { font-size: calc(1.5rem * var(--k, 1)); }
+:is(.touch, .low) #slip li svg.i { width: 1.7rem; height: 1.7rem; }
+:is(.touch, .low) #slip p { margin-top: 0.2rem; font-size: 1.02rem; line-height: 1.25; }
+:is(.touch, .low) #slip p.what { font-size: 1.08rem; }
+:is(.touch, .low) #slip > em { right: 0.7rem; bottom: auto; top: 0.55rem; font-size: 1.35rem; }
+.touch #slip { top: calc(var(--st) * 0.6 + 0.3rem); width: min(27rem, var(--mw)); margin-left: calc(min(27rem, var(--mw)) / -2); }
+.touch #slip:not([hidden]) ~ #mid { top: calc(var(--st) + 10rem); }
+@keyframes tag-in-touch { from { transform: translateY(-0.6rem); opacity: 0; } }
+.touch #fates { flex-flow: row wrap; gap: 0.3rem; }
+.touch .fate { width: auto; gap: 0.35rem; padding: 0.2rem 0.55rem 0.26rem 0.25rem; border-radius: 0.2rem; animation-name: tag-in-touch; pointer-events: auto; }
+.touch .fate .pic { width: 2.1rem; height: 2.1rem; }
+.touch .fate .pic svg.i { width: 1.35rem; height: 1.35rem; }
+.touch .fate b { display: none; }
+.touch .fate small { font-size: 0; }
+.touch .fate small i { font-size: 1rem; }
+.touch .fate time { font-size: 1rem; }
+.touch #hud #toasts { top: calc(var(--st) + 6.8rem + var(--rows, 0) * 2.6rem); }
+.touch #hud #gained { top: calc(var(--st) + 6.95rem + var(--rows, 0) * 2.6rem); }
+/* The other customers: blue where a foe would be red, and no colour at all for whoever never got any. */
+#card.person .slab::before { border-color: #3d8be8; background: linear-gradient(90deg, rgb(4 12 28 / 0.95) 62%, transparent); }
+#card.person .slab::after { -webkit-text-stroke-color: rgb(120 190 255 / 0.3); }
+#card.person span { background: #1f6fd0; }
+#card.person h2 { text-shadow: 0.15rem 0.15rem 0 #1f6fd0; }
+#card.person p { color: #d5e6fa; }
+#close.person { --a: #fff; --b: #fff; }
+#close.person h2 span { background: #040308; color: #fff; padding: 0 0.25em; }
+/* While Claude is in somebody else's pocket. */
+#hud.lost :is(#s-assist, #s-focus, #s-reso) { filter: grayscale(1) brightness(0.55); }
+#hud.lost #say .spark { filter: grayscale(1) brightness(0.8); opacity: 0.4; }
+#hud.lost #say .spark svg * { animation: none; }
+#hud.lost #say p { filter: grayscale(1); opacity: 0.8; min-height: 0; padding-block: 0.2rem 0.5rem; font-size: 2.2rem; line-height: 1; letter-spacing: 0.1em; }
+@media (prefers-reduced-motion: reduce) {
+  #slip, #slip > em, .fate { animation-duration: 0.01s !important; }
+}

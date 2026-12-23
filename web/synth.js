@@ -344,6 +344,14 @@ const murmur = (b, base, syllables, wide = 1) => {
   }
 };
 
+/** Something with a treatment of its own, laid over the rest from `at` on. */
+const lay = (b, at, sec, go) => {
+  const w = buffer(sec);
+  go(w);
+  const from = Math.round(at * RATE);
+  for (let i = 0; i < w.length && from + i < b.length; i++) b[from + i] += w[i];
+};
+
 // ------------------------------------------------------------ The list: seconds, loudness in dB, recipe
 
 const S = {
@@ -909,13 +917,325 @@ const S = {
     for (const at of [0, 0.24]) tone(b, { at, dur: 0.17, f: 168, shape: 'pulse', env: stay(0.17, 0.01, 0.03), gain: 0.5 });
     pass(b, 'low', 700);
   }],
-  truck: [2.75, -13, (b) => {
-    const near = (t) => Math.min(1, 0.03 + (t / 2.6) ** 3.2);
-    for (const f of [46, 69.4, 92.5]) tone(b, { dur: 2.7, f: (t) => f * (1 + 0.05 * t), shape: 'saw', env: near, gain: 0.5 });
-    noise(b, { dur: 2.7, f: path([0, 300], [2.7, 2200]), q: 0.6, env: near, gain: 1.1, kind: 'low' });
-    for (const f of [311, 370, 466]) tone(b, { at: 0.95, dur: 1.75, f: f * 1.02, shape: 'saw', env: (t) => stay(1.75, 0.04, 0.03)(t) * near(t + 0.95) * 1.2, gain: 0.55 });
-    noise(b, { at: 1.35, dur: 1.35, f: (t) => 2300 + 260 * Math.sin(t * 21), q: 14, env: (t) => stay(1.35, 0.1, 0.02)(t) * near(t + 1.35), gain: 2.2 });
+  // The evening before all this
+  sent: [0.24, -30, (b) => {
+    tone(b, { dur: 0.2, f: path([0, 520], [0.12, 1180]), env: swell(0.2, 0.3), gain: 0.6 });
+    noise(b, { dur: 0.18, f: path([0, 900], [0.16, 3600]), q: 1.2, env: swell(0.18, 0.6), gain: 0.25 });
+  }],
+  // The green light, for those who listen for it.
+  signal: [1.5, -29, (b) => {
+    for (let k = 0; k < 3; k++) {
+      const at = 0.02 + k * 0.42;
+      tone(b, { at, dur: 0.11, f: path([0, 2350], [0.1, 1760]), env: hit(0.05, 0.004), gain: 0.5 });
+      tone(b, { at: at + 0.13, dur: 0.09, f: path([0, 2090], [0.08, 1570]), env: hit(0.04, 0.004), gain: 0.4 });
+    }
+    echo(b, 0.11, 0.3, 0.3);
+  }],
+  brolly: [0.75, -24, (b) => {
+    noise(b, { dur: 0.2, f: path([0, 500], [0.12, 1900], [0.2, 700]), q: 0.8, env: swell(0.2, 0.55), gain: 1 });
+    thump(b, { at: 0.13, f: 150, to: 70, tau: 0.05, gain: 0.7, dirt: 900 });
+    ring(b, { at: 0.14, f: 1850, on: BAR, tau: 0.02, gain: 0.35 });
+    for (let k = 0; k < 9; k++) noise(b, { at: 0.2 + rnd() * 0.45, dur: 0.02, f: between(1100, 2600), q: 3, env: hit(0.004, 0.0006), gain: between(0.1, 0.4) });
+  }],
+  meow: [0.72, -24, (b) => {
+    const mouth = [[path([0, 320], [0.16, 860], [0.42, 780], [0.64, 420]), 5, 1], [path([0, 2300], [0.16, 1900], [0.42, 1300], [0.64, 900]), 6, 0.7], [3400, 7, 0.18]];
+    voice(b, { dur: 0.66, f: path([0, 560], [0.14, 780], [0.36, 700], [0.64, 470]), env: swell(0.66, 0.35, 0.8), form: mouth, breath: 0.09, tilt: 3200, wobble: 0.01 });
+  }],
+  horn: [1.7, -13, (b) => {
+    // Three trumpets on a roof, coming closer.
+    const env = (t) => stay(1.6, 0.03, 0.1)(t) * (0.35 + 0.65 * Math.min(1, t / 1.1));
+    for (const f of [311, 370, 466]) for (const d of [0.997, 1.004]) tone(b, { dur: 1.6, f: path([0, f * d * 1.045], [1.6, f * d * 1.06]), shape: 'saw', env, gain: 0.32 });
+    pass(b, 'low', 2600);
+    noise(b, { dur: 1.6, f: path([0, 160], [1.6, 460]), q: 0.6, env: (t) => (t / 1.6) ** 1.5 * Math.min(1, (1.6 - t) * 12), gain: 0.9, kind: 'low' });
+    drive(b, 1.6);
+    echo(b, 0.19, 0.4, 0.28);
+  }],
+  skid: [2.3, -13, (b) => {
+    const env = stay(1.55, 0.05, 0.25);
+    const shiver = (f, k) => (t) => f * (1 - 0.16 * (t / 1.55)) + 90 * k * Math.sin(t * 27 * k) + 50 * Math.sin(t * 71);
+    noise(b, { dur: 1.55, f: shiver(1180, 1), q: 16, env, gain: 2.1 });
+    noise(b, { dur: 1.55, f: shiver(2140, 1.3), q: 18, env, gain: 1.3 });
+    noise(b, { dur: 1.55, f: 5200, q: 0.8, env, gain: 0.3 });
+    noise(b, { dur: 1.7, f: path([0, 240], [1.7, 70]), q: 0.7, env: stay(1.7, 0.05, 0.4), gain: 1.4, kind: 'low' });
+    // Four tonnes lean forward and sit down again.
+    thump(b, { at: 1.52, f: 84, to: 38, tau: 0.16, gain: 1.3, dirt: 300 });
+    voice(b, { at: 1.6, dur: 0.5, f: path([0, 180], [0.2, 260], [0.5, 150]), env: swell(0.5, 0.3), gain: 0.3, form: [[900, 9, 1], [2100, 12, 0.5]], rough: 0.6, wobble: 0.05 });
+    drive(b, 1.3);
+  }],
+  hiss: [1.3, -22, (b) => {
+    noise(b, { dur: 0.95, f: path([0, 5200], [0.2, 6800], [0.9, 3600]), q: 0.7, env: (t) => Math.min(1, t / 0.012) * Math.exp(-t / 0.26), gain: 1, kind: 'high' });
+    noise(b, { at: 0.02, dur: 0.25, f: 1500, q: 0.8, env: hit(0.05), gain: 0.5 });
+    noise(b, { at: 0.98, dur: 0.24, f: 5600, q: 0.8, env: hit(0.06, 0.004), gain: 0.4, kind: 'high' });
+  }],
+  sign: [1.0, -28, (b) => {
+    for (const [at, d, f] of [[0, 0.12, 3200], [0.14, 0.07, 4100], [0.23, 0.16, 3000], [0.42, 0.06, 4300], [0.5, 0.09, 3500], [0.64, 0.28, 2700]]) {
+      noise(b, { at, dur: d, f: (t) => f * (1 + 0.3 * Math.sin((t / d) * 5)), q: 2.2, env: (t) => swell(d, 0.4, 0.7)(t) * (0.6 + 0.4 * rnd()), gain: 0.8 });
+    }
+    ring(b, { at: 0.93, f: 1500, on: BAR, tau: 0.015, gain: 0.3 });
+  }],
+  portal: [2.6, -17, (b) => {
+    for (const [n, at] of [['D4', 0], ['A4', 0.12], ['D5', 0.26], ['E5', 0.42], ['A5', 0.6]]) {
+      for (const d of [0.996, 1.005]) tone(b, { at, dur: 2.5 - at, f: hz(n) * d, shape: 'tri', env: swell(2.5 - at, 0.35), gain: 0.16 });
+    }
+    noise(b, { dur: 2.4, f: path([0, 400], [1.2, 3400], [2.4, 5200]), q: 2.2, env: swell(2.4, 0.5), gain: 0.5 });
+    thump(b, { f: 98, to: 41, tau: 0.3, gain: 1, dirt: 260 });
+    sparkle(b, { at: 0.2, dur: 1.9, n: 34, gain: 0.16, tau: 0.25, up: 1 });
+  }],
+  vortex: [2.6, -14, (b) => {
+    noise(b, { dur: 2.5, f: (t) => 260 * (9 ** (t / 2.5)) * (1 + 0.32 * Math.sin(t * t * 11)), q: 1.7, env: (t) => (0.15 + 0.85 * (t / 2.4) ** 1.6) * Math.min(1, (2.5 - t) * 9), gain: 1.3 });
+    noise(b, { dur: 2.5, f: path([0, 90], [2.5, 420]), q: 0.8, env: (t) => (t / 2.5) * Math.min(1, (2.5 - t) * 9), gain: 1.1, kind: 'low' });
+    tone(b, { dur: 2.4, f: path([0, 73], [2.4, 294]), shape: 'saw', env: (t) => (t / 2.4) ** 2 * (0.7 + 0.3 * Math.sin(t * t * 17)) * Math.min(1, (2.4 - t) * 9), gain: 0.2 });
+    // Gone.
+    thump(b, { at: 2.36, f: 150, to: 34, tau: 0.05, gain: 0.8, dirt: 700 });
+  }],
+  hum: [5, -31, (b) => {
+    for (const [f, g] of [[100, 1], [200, 0.55], [300, 0.22], [600, 0.08]]) tone(b, { dur: 4.9, f, env: (t) => stay(4.9, 0.9, 1.6)(t) * (0.92 + 0.08 * Math.sin(t * 13)), gain: g * 0.5 });
+    noise(b, { dur: 4.9, f: 260, q: 0.6, env: stay(4.9, 1.2, 1.8), gain: 0.3, kind: 'low' });
+  }],
+  ding: [2.4, -21, (b) => {
+    ring(b, { f: 520, on: BAR, tau: 0.012, gain: 0.5 });
+    ring(b, { at: 0.012, f: hz('D7'), on: [1, 1.004, 2.74, 5.38], amps: [1, 0.7, 0.4, 0.12], tau: [0.85, 0.8, 0.3, 0.09], gain: 0.8, soft: 0.0008 });
+  }],
+  jar: [1.7, -22, (b) => {
+    thump(b, { f: 170, to: 95, tau: 0.045, gain: 0.8, dirt: 700 });
+    ring(b, { at: 0.004, f: 1240, on: GLASS, tau: 0.22, gain: 0.8 });
+    [['D5', 0.22], ['A5', 0.34], ['E6', 0.46]].forEach(([n, at]) => chime(b, at, hz(n), 0.35, 0.45));
+  }],
+  stamp: [0.55, -16, (b) => {
+    thump(b, { f: 165, to: 52, tau: 0.075, gain: 1.4, dirt: 900 });
+    ring(b, { f: 285, on: ROCK, tau: 0.05, gain: 0.5 });
+    noise(b, { dur: 0.06, f: 2600, env: hit(0.012, 0.0006), gain: 0.6 });
+    ring(b, { at: 0.26, f: 640, on: BAR, tau: 0.02, gain: 0.25 });
     drive(b, 1.5);
+  }],
+  lever: [0.9, -18, (b) => {
+    for (let k = 0; k < 6; k++) metal(b, { at: 0.02 + 0.06 * k, f: 820 + 40 * k, tau: 0.02, gain: 0.35 + 0.05 * k, bite: 0.5 });
+    thump(b, { at: 0.42, f: 140, to: 52, tau: 0.1, gain: 1.3, dirt: 800 });
+    metal(b, { at: 0.42, f: 330, tau: 0.12, gain: 0.7 });
+  }],
+  trapdoor: [1.3, -14, (b) => {
+    for (const at of [0, 0.075]) {
+      thump(b, { at, f: 150, to: 44, tau: 0.14, gain: 1.4, dirt: 800 });
+      ring(b, { at, f: 190, on: ROCK, tau: 0.09, gain: 0.6 });
+    }
+    voice(b, { at: 0.08, dur: 0.7, f: path([0, 210], [0.25, 120], [0.45, 190], [0.7, 90]), env: stay(0.7, 0.03, 0.4), gain: 0.4, form: [[760, 9, 1], [1500, 12, 0.6], [2700, 12, 0.3]], rough: 0.6, wobble: 0.05 });
+    drive(b, 1.4);
+  }],
+  fall: [1.9, -19, (b) => {
+    whoosh(b, { dur: 1.7, lo: 2600, hi: 1500, to: 180, peak: 0.12, q: 1.4 });
+    tone(b, { dur: 1.7, f: path([0, 1250], [1.7, 170]), env: swell(1.7, 0.08), gain: 0.28, shape: 'tri' });
+  }],
+  leaf: [0.7, -23, (b) => {
+    noise(b, { dur: 0.55, f: path([0, 1600], [0.3, 4200], [0.55, 2400]), q: 0.8, env: (t) => swell(0.55, 0.6)(t) * (0.55 + 0.45 * Math.sin(t * 160 + 3 * Math.sin(t * 37))), gain: 1 });
+    noise(b, { at: 0.46, dur: 0.14, f: 900, q: 0.7, env: hit(0.03, 0.004), gain: 0.8 });
+  }],
+  // Nothing between a pair of ears and the wind.
+  rush: [6.5, -19, (b) => {
+    const air = (t) => stay(6.4, 0.35, 2.4)(t) * (0.75 + 0.25 * Math.sin(t * 2.3 + Math.sin(t * 5.1)));
+    noise(b, { dur: 6.4, f: (t) => 620 + 260 * Math.sin(t * 1.7) + 140 * Math.sin(t * 6.3), q: 0.7, env: air, gain: 1 });
+    noise(b, { dur: 6.4, f: (t) => 2300 + 700 * Math.sin(t * 2.9), q: 1, env: air, gain: 0.35 });
+    noise(b, { dur: 6.4, f: 150, q: 0.7, env: air, gain: 0.9, kind: 'low' });
+  }],
+  whoosh: [0.6, -21, (b) => whoosh(b, { dur: 0.56, lo: 380, hi: 1900, to: 420, peak: 0.4 })],
+
+  // Parcels. Cardboard is mostly low knocks and a dry rustle.
+  incoming: [2.1, -21, (b) => {
+    tone(b, { dur: 1.7, f: (t) => 1500 * 0.36 ** (t / 1.7) * (1 + 0.012 * Math.sin(t * 38)), env: swell(1.7, 0.25), gain: 0.4, shape: 'tri' });
+    whoosh(b, { dur: 1.7, lo: 2400, hi: 1700, to: 500, peak: 0.3, gain: 0.5 });
+    ['E6', 'A5'].forEach((n, k) => chime(b, 1.35 + 0.2 * k, hz(n), 0.4, 0.5));
+  }],
+  parcel: [1.7, -20, (b) => {
+    // Somebody at the door, in the middle of a meadow.
+    [['A5', 0], ['E5', 0.3]].forEach(([n, at]) => {
+      ring(b, { at, f: hz(n), on: [1, 2.76, 5.4], amps: [1, 0.35, 0.12], tau: [0.6, 0.2, 0.06], gain: 0.8, soft: 0.001 });
+      ring(b, { at, f: hz(n) / 2, on: BAR, tau: 0.03, gain: 0.3 });
+    });
+  }],
+  parcel_open: [2.2, -17, (b) => {
+    // The tape, then the flaps, then whatever was waiting in there.
+    noise(b, { dur: 0.42, f: path([0, 1500], [0.4, 5200]), q: 0.9, env: (t) => stay(0.42, 0.02, 0.06)(t) * (0.35 + 0.65 * rnd()), gain: 1 });
+    for (const [at, f] of [[0.46, 150], [0.55, 128], [0.66, 164], [0.74, 140]]) {
+      thump(b, { at, f, to: f * 0.6, tau: 0.04, gain: 0.8, dirt: 1100 });
+      noise(b, { at, dur: 0.12, f: 1900, q: 0.8, env: hit(0.03, 0.002), gain: 0.4 });
+    }
+    for (const [n, at] of [['A4', 0.7], ['E5', 0.84], ['A5', 0.98], ['D6', 1.12]]) tone(b, { at, dur: 2.1 - at, f: hz(n), shape: 'tri', env: swell(2.1 - at, 0.3), gain: 0.2 });
+    sparkle(b, { at: 0.75, dur: 1.2, n: 20, gain: 0.16, tau: 0.2, up: 1 });
+  }],
+  parcel_growl: [1.3, -17, (b) => {
+    voice(b, { dur: 1.15, f: path([0, 48], [0.45, 70], [1.15, 44]), env: swell(1.15, 0.35, 0.7), rough: 0.9, breath: 0.3, wobble: 0.06, form: [[260, 3, 1], [610, 4, 0.7], [1300, 6, 0.2]], tilt: 1100 });
+    pass(b, 'low', 900);
+    for (const at of [0.08, 0.22, 0.31, 0.52, 0.6, 0.85]) thump(b, { at, f: 135, to: 78, tau: 0.03, gain: 0.55, dirt: 700 });
+    drive(b, 1.8);
+  }],
+  parcel_hum: [1.7, -21, (b) => {
+    [['A3', 0, 0.55], ['D4', 0.42, 0.5], ['E4', 0.8, 0.8]].forEach(([n, at, d]) => {
+      voice(b, { at, dur: d, f: (t) => hz(n) * (1 + 0.008 * Math.sin(t * 34)), env: swell(d, 0.4), gain: 0.8, form: [[310, 5, 1], [900, 8, 0.12]], breath: 0.04, tilt: 700 });
+    });
+    chime(b, 1.0, hz('E6'), 0.14, 0.4);
+  }],
+  parcel_rattle: [0.95, -18, (b) => {
+    for (let k = 0; k < 9; k++) {
+      const at = 0.02 + 0.085 * k + between(-0.015, 0.015);
+      thump(b, { at, f: between(150, 230), to: 95, tau: 0.022, gain: between(0.5, 1), dirt: 1400 });
+      ring(b, { at: at + 0.01, f: between(700, 1500), on: k % 3 ? ROCK : BAR, tau: 0.02, gain: 0.35 });
+    }
+  }],
+  cursed: [2.6, -16, (b) => {
+    thump(b, { f: 92, to: 32, tau: 0.32, gain: 1.3, dirt: 260 });
+    for (const n of ['D3', 'Eb3', 'Ab3']) tone(b, { dur: 2.4, f: (t) => hz(n) * (1 - 0.018 * t), shape: 'saw', env: swell(2.4, 0.12), gain: 0.16 });
+    pass(b, 'low', 1500);
+    for (let k = 0; k < 7; k++) noise(b, { at: 0.12 + 0.22 * k, dur: 0.3, f: between(2200, 5200), q: 3, env: swell(0.3, 0.4), gain: 0.22 });
+    [['Ab5', 0.05], ['Eb5', 0.24], ['D5', 0.43]].forEach(([n, at]) => chime(b, at, hz(n), 0.32, 0.6));
+  }],
+  gifted: [2.3, -18, (b) => {
+    ['D5', 'E5', 'A5', 'D6', 'E6', 'A6'].forEach((n, k) => chime(b, 0.075 * k, hz(n), 0.6, 0.65));
+    for (const n of ['D4', 'A4', 'E5']) tone(b, { dur: 2.1, f: hz(n), shape: 'tri', env: swell(2.1, 0.2), gain: 0.14 });
+    sparkle(b, { at: 0.4, dur: 1.5, n: 26, gain: 0.15, tau: 0.2, up: 1 });
+  }],
+  eventful: [1.9, -17, (b) => {
+    for (const [at, d, notes] of [[0, 0.13, ['D4', 'A4']], [0.17, 0.13, ['D4', 'A4']], [0.34, 1.2, ['E4', 'A4', 'D5']]]) {
+      for (const n of notes) for (const k of [0.997, 1.004]) tone(b, { at, dur: d, f: hz(n) * k, shape: 'saw', env: stay(d, 0.014, d > 0.5 ? 0.7 : 0.05), gain: 0.15 });
+      thump(b, { at, f: 120, to: 54, tau: 0.09, gain: 0.8, dirt: 600 });
+    }
+    pass(b, 'low', 3200);
+    noise(b, { at: 0.34, dur: 1.4, f: 7200, q: 0.7, env: hit(0.35, 0.003), gain: 0.28, kind: 'high' });
+  }],
+  uncursed: [2.6, -16, (b) => {
+    // It cracks, and lets go.
+    for (let k = 0; k < 11; k++) ring(b, { at: 0.05 * rnd() + 0.011 * k, f: between(1500, 5200), on: GLASS, tau: between(0.04, 0.2), gain: 0.32 });
+    thump(b, { f: 170, to: 52, tau: 0.08, gain: 1, dirt: 1200 });
+    ['A4', 'D5', 'E5', 'A5', 'D6'].forEach((n, k) => chime(b, 0.3 + 0.085 * k, hz(n), 0.55, 0.9));
+    for (const n of ['D4', 'A4', 'D5']) tone(b, { at: 0.25, dur: 2.2, f: hz(n), shape: 'tri', env: swell(2.2, 0.25), gain: 0.15 });
+  }],
+  expired: [1.2, -23, (b) => {
+    ['A4', 'E4'].forEach((n, k) => ring(b, { at: 0.2 * k, f: hz(n), on: BAR, tau: 0.16, gain: 0.7 }));
+    noise(b, { at: 0.42, dur: 0.55, f: path([0, 1900], [0.55, 700]), q: 0.8, env: (t) => swell(0.55, 0.2)(t) * (0.4 + 0.6 * rnd()), gain: 0.5 });
+  }],
+  night: [3.4, -17, (b) => {
+    for (const n of ['D2', 'A2', 'D3', 'E3']) tone(b, { dur: 3.3, f: hz(n), shape: 'saw', env: swell(3.3, 0.35), gain: 0.16 });
+    pass(b, 'low', 620);
+    whoosh(b, { dur: 2.2, lo: 300, hi: 900, to: 120, peak: 0.4, gain: 0.7 });
+    // Something with large eyes.
+    [[1.5, 0.22], [1.86, 0.5]].forEach(([at, d]) => voice(b, { at, dur: d, f: path([0, 330], [d * 0.3, 352], [d, 318]), env: swell(d, 0.3), gain: 0.5, form: [[350, 4, 1], [720, 7, 0.1]], breath: 0.14, tilt: 700 }));
+  }],
+  shout: [0.55, -18, (b) => {
+    const f = between(0.92, 1.1);
+    voice(b, { dur: 0.36, f: path([0, 180 * f], [0.05, 262 * f], [0.36, 168 * f]), env: swell(0.36, 0.14, 0.6), rough: 0.35, breath: 0.25, form: [[path([0, 640], [0.1, 840], [0.36, 700]), 4, 1], [1320, 6, 0.75], [2650, 8, 0.3]], tilt: 3400 });
+    drive(b, 1.6);
+    echo(b, 0.11, 0.25, 0.22);
+  }],
+  hic: [0.3, -19, (b) => {
+    voice(b, { dur: 0.13, f: path([0, 210], [0.09, 470], [0.13, 520]), env: (t) => Math.min(1, t / 0.008) * (t < 0.115 ? 1 : 0), form: [[path([0, 420], [0.12, 760]), 5, 1], [2100, 7, 0.4]], breath: 0.1, tilt: 2600 });
+    thump(b, { at: 0.115, f: 240, to: 120, tau: 0.016, gain: 0.5, dirt: 1500 });
+  }],
+  // The other customers
+  talk_sword: [0.95, -27, (b) => {
+    // Steel that has learned to speak, but not how to whisper.
+    metal(b, { f: between(540, 600), tau: 0.3, gain: 0.5, bite: 0.35 });
+    let t = 0.02;
+    for (let k = 0; k < 4; k++) {
+      const d = between(0.1, 0.15);
+      const f = 118 * between(0.94, 1.06) * (1 - 0.05 * k);
+      voice(b, { at: t, dur: d, f, env: swell(d, 0.2, 0.5), form: [[any([480, 620, 760]), 6, 1], [any([1250, 1500]), 8, 0.6], [2700, 9, 0.3]], rough: 0.5, breath: 0.03, tilt: 3200, gain: 1.2 });
+      ring(b, { at: t, f: f * 4, on: STEEL, tau: 0.12, gain: 0.22 });
+      t += d * 1.08;
+    }
+    drive(b, 1.7);
+  }],
+  talk_mask: [0.95, -30, (b) => {
+    // Read out from behind paper, after the beep.
+    lay(b, 0.12, 0.8, (w) => {
+      murmur(w, 132, 5, 0.86);
+      pass(w, 'low', 1000);
+    });
+    tone(b, { dur: 0.075, f: 1980, env: stay(0.075, 0.003, 0.02), gain: 0.1, shape: 'pulse' });
+  }],
+  intro: [2.3, -17, (b) => {
+    whoosh(b, { dur: 0.3, lo: 500, hi: 4200, to: 2600, peak: 0.85, gain: 0.5 });
+    for (const n of ['D4', 'A4', 'E5']) for (const d of [0.996, 1.004]) tone(b, { at: 0.24, dur: 2, f: hz(n) * d, shape: 'saw', env: hit(0.42, 0.01), gain: 0.12 });
+    pass(b, 'low', 4200);
+    thump(b, { at: 0.24, f: 130, to: 46, tau: 0.16, gain: 1.1, dirt: 700 });
+    metal(b, { at: 0.24, f: 620, tau: 0.25, gain: 0.3 });
+    [['A5', 0.3], ['E6', 0.4], ['D6', 0.52]].forEach(([n, at]) => chime(b, at, hz(n), 0.4, 0.8));
+  }],
+  stab: [1.5, -15, (b) => {
+    thump(b, { f: 150, to: 48, tau: 0.09, gain: 1.4, dirt: 1100 });
+    noise(b, { dur: 0.16, f: path([0, 3800], [0.16, 900]), q: 0.8, env: hit(0.04, 0.001), gain: 0.9 });
+    debris(b, { at: 0.03, dur: 0.5, n: 14, lo: 400, hi: 1900, gain: 0.3 });
+    // And it goes on humming about it.
+    ring(b, { at: 0.02, f: 466, on: STEEL, tau: 0.5, gain: 0.34 });
+    tone(b, { at: 0.02, dur: 1.4, f: (t) => 466 * (1 + 0.01 * Math.sin(t * 62)), env: hit(0.4, 0.01), gain: 0.2 });
+  }],
+  mask_break: [2, -14, (b) => {
+    ring(b, { f: 1240, on: ROCK, tau: 0.03, gain: 0.7 });
+    thump(b, { at: 0.04, f: 210, to: 70, tau: 0.06, gain: 1.2, dirt: 1800 });
+    for (const at of [0, 0.04, 0.11]) noise(b, { at, dur: 0.07, f: 3400, env: hit(0.012, 0.0005), gain: 0.7 });
+    debris(b, { at: 0.05, dur: 1.4, n: 42, lo: 1500, hi: 6800, tau: 0.05, gain: 0.5, on: GLASS, dense: 2 });
+    chime(b, 0.6, hz('A5'), 0.14, 1.1);
+  }],
+  tally: [0.6, -21, (b) => {
+    ring(b, { f: 2350, on: [1, 2.4], tau: 0.02, gain: 0.3 });
+    chime(b, 0, hz('A5'), 0.5, 0.14);
+    chime(b, 0.07, hz('E6'), 0.6, 0.24);
+  }],
+  rewind: [2.3, -16, (b) => {
+    // Everything backwards, and then one tick in the usual direction.
+    lay(b, 0, 1.5, (w) => {
+      thump(w, { at: 0.03, f: 120, to: 40, tau: 0.25, gain: 1, dirt: 600 });
+      ['D6', 'A5', 'E5', 'D5', 'A4'].forEach((n, k) => chime(w, 0.1 + 0.12 * k, hz(n), 0.5, 0.5));
+      noise(w, { dur: 1.4, f: path([0, 4200], [1.4, 500]), q: 1, env: hit(0.4, 0.004), gain: 0.5 });
+      flip(w);
+    });
+    for (let k = 0; k < 9; k++) ring(b, { at: 1.42 * (k / 9) ** 1.6, f: 1700 + 60 * k, on: BAR, tau: 0.012, gain: 0.35 });
+    ring(b, { at: 1.52, f: 2150, on: BAR, tau: 0.02, gain: 1 });
+    ring(b, { at: 1.53, f: hz('A5'), on: [1, 2.004, 3.01], tau: 0.4, gain: 0.5, soft: 0.001 });
+  }],
+  taken: [3, -14, (b) => {
+    // Claude, going out.
+    lay(b, 0.5, 2.4, (w) => {
+      thump(w, { f: 88, to: 26, tau: 0.5, gain: 1.6, dirt: 240 });
+      for (const n of ['D2', 'A2', 'Eb3']) tone(w, { dur: 2.3, f: hz(n), shape: 'saw', env: swell(2.3, 0.1), gain: 0.2 });
+      pass(w, 'low', 900);
+    });
+    ['A6', 'E6', 'D6', 'A5', 'E5', 'D5'].forEach((n, k) => chime(b, 0.085 * k, hz(n) * (1 - 0.012 * k), 0.6 - 0.07 * k, 0.45));
+    tone(b, { at: 0.3, dur: 1.6, f: path([0, 587], [1.5, 92]), shape: 'tri', env: swell(1.6, 0.15), gain: 0.3 });
+  }],
+  freed: [3, -14, (b) => {
+    whoosh(b, { dur: 0.4, lo: 500, hi: 6000, to: 5200, peak: 0.9, gain: 0.4 });
+    for (const n of ['D3', 'A3', 'D4', 'E4', 'A4']) for (const d of [0.996, 1.004]) tone(b, { at: 0.32, dur: 2.5, f: hz(n) * d, shape: 'saw', env: hit(0.7, 0.02), gain: 0.09 });
+    pass(b, 'low', 5200);
+    thump(b, { at: 0.32, f: 110, to: 40, tau: 0.3, gain: 1.4, dirt: 500 });
+    ['D5', 'A5', 'D6', 'E6', 'A6'].forEach((n, k) => chime(b, 0.32 + 0.07 * k, hz(n), 0.7, 1));
+    sparkle(b, { at: 0.4, dur: 1.8, n: 30, gain: 0.14, tau: 0.3, up: 1 });
+  }],
+  light: [1.3, -23, (b) => {
+    ring(b, { f: hz('A5'), on: [1, 2.004, 3.01, 5.4], amps: [1, 0.4, 0.2, 0.1], tau: [0.5, 0.3, 0.16, 0.06], gain: 0.9, soft: 0.001 });
+    chime(b, 0.06, hz('E6'), 0.4, 0.5);
+  }],
+  mimic: [1.1, -15, (b) => {
+    for (const at of [0, 0.07, 0.13]) thump(b, { at, f: 190, to: 90, tau: 0.035, gain: 0.9, dirt: 1500 });
+    voice(b, { at: 0.12, dur: 0.85, f: path([0, 88], [0.2, 142], [0.85, 70]), env: swell(0.85, 0.2, 0.7), rough: 0.95, breath: 0.5, wobble: 0.07, form: [[520, 3, 1], [1250, 4, 0.9], [2700, 6, 0.4]], tilt: 3200 });
+    drive(b, 2.6);
+  }],
+  crunch: [0.36, -18, (b) => {
+    thump(b, { f: 175, to: 92, tau: 0.035, gain: 1.1, dirt: 1300 });
+    noise(b, { dur: 0.22, f: path([0, 2300], [0.22, 900]), q: 0.8, env: (t) => hit(0.06, 0.001)(t) * (0.35 + 0.65 * rnd()), gain: 0.9 });
+  }],
+  crumple: [1.0, -17, (b) => {
+    for (const [at, g] of [[0, 1], [0.09, 0.8], [0.2, 0.9], [0.34, 0.6], [0.5, 0.45]]) {
+      thump(b, { at, f: between(130, 190), to: 80, tau: 0.04, gain: g, dirt: 1000 });
+      noise(b, { at, dur: 0.24, f: between(1300, 3200), q: 0.8, env: (t) => hit(0.07, 0.002)(t) * (0.3 + 0.7 * rnd()), gain: g * 0.8 });
+    }
+    voice(b, { at: 0.05, dur: 0.6, f: path([0, 170], [0.6, 62]), env: swell(0.6, 0.15), rough: 0.8, breath: 0.4, gain: 0.35, form: [[600, 4, 1], [1400, 6, 0.5]], tilt: 2000 });
+  }],
+  // Two bars on a whistle that is too small for it, and somebody beats time on a pot.
+  parade: [2, -21, (b) => {
+    const tune = any([['D6', 'D6', 'E6', 'A5', 'D6', 'E6', 'G6', 'E6'], ['A5', 'D6', 'D6', 'E6', 'G6', 'E6', 'D6', 'A5'], ['G6', 'E6', 'D6', 'E6', 'A5', 'A5', 'D6', 'D6']]);
+    tune.forEach((n, k) => voice(b, { at: 0.02 + 0.24 * k, dur: 0.17, f: (t) => hz(n) * 0.5 * (1 + 0.012 * Math.sin(t * 60)), env: swell(0.17, 0.25, 0.6), gain: 0.55, form: [[1150, 4, 1], [2300, 7, 0.3]], breath: 0.16, tilt: 2600 }));
+    for (let k = 0; k < 8; k++) {
+      if (k % 2 === 0) thump(b, { at: 0.24 * k, f: 150, to: 84, tau: 0.05, gain: 0.7, dirt: 500 });
+      if (k % 4 !== 0) ring(b, { at: 0.24 * k, f: 1750, on: STEEL, tau: 0.022, gain: 0.3 });
+    }
   }],
 };
 ['D4', 'G4', 'A4', 'D5'].forEach((n, k) => {
@@ -1177,13 +1497,13 @@ const PLAYERS = {
 
 const hash = (s) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
 /** Things heard all the time come in several versions. */
-const MANY = { step_grass: 5, step_dirt: 4, step_stone: 4, step_wood: 4, step_water: 3, swing: 4, impact: 3, cut: 3, yap: 3, squish: 3, splat: 2, block: 2, armour: 3, stone: 2, talk_high: 4, talk_mid: 4, talk_low: 4, talk_king: 2, ward_hit: 2 };
+const MANY = { parade: 3, shout: 3, hic: 2, parcel_rattle: 2, crunch: 2, step_grass: 5, step_dirt: 4, step_stone: 4, step_wood: 4, step_water: 3, swing: 4, impact: 3, cut: 3, yap: 3, squish: 3, splat: 2, block: 2, armour: 3, stone: 2, talk_high: 4, talk_mid: 4, talk_low: 4, talk_king: 2, talk_sword: 3, talk_mask: 2, ward_hit: 2 };
 
 /** All there is to make, the most urgent first. */
 export function jobs() {
   const list = [];
   const late = [];
-  const early = ['pick', 'point', 'next', 'buzz', 'truck', 'system', 'deny'];
+  const early = ['pick', 'point', 'next', 'system', 'deny', 'rumble', 'boss_down', 'charge', 'sent', 'buzz', 'signal', 'horn', 'skid', 'nightfall', 'boom'];
   for (const [n, p] of Object.entries(PLAYERS)) p[0].forEach((_, k) => list.push(['note', n, k]));
   for (const n of [...early, ...Object.keys(S).filter((n) => !early.includes(n))]) for (let k = 0; k < (MANY[n] ?? 1); k++) (k ? late : list).push(['sound', n, k]);
   const loops = Object.keys(LOOPS).map((n) => ['loop', n, 0]);

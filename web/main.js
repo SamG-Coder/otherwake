@@ -5,7 +5,7 @@ import { Ui } from './ui.js';
 import { Sound } from './sound.js';
 import { Hints } from './hints.js';
 import { Saves } from './saves.js';
-import { intro } from './intro.js';
+import { Past } from './past.js';
 import { icon, spark } from './icons.js';
 import { CORE, DEFAULTS, TEXT } from './options.js';
 import { device, doing, handheld, onNames, ownKeys, padded, touched, useKeys } from './keys.js';
@@ -76,18 +76,18 @@ const app = {
   begin(slot) {
     app.wide();
     ui.closeAll();
-    app.busy = true;
-    app.freeze = true;
-    lock(false);
-    intro(app).then((name) => {
-      app.freeze = false;
-      app.saves.use(slot);
-      app.secs = 0;
-      app.hints.forget();
-      box.drop('hints');
-      app.start(() => app.command(`new ${name}`));
-    });
+    app.saves.use(slot);
+    app.secs = 0;
+    app.hints.forget();
+    box.drop('hints');
+    app.start(() => app.command('past'));
   },
+  /** The form in the opening, or the short way past all of it. */
+  ask(skip = false) {
+    ui.closeAll();
+    ui.show('form', { skip });
+  },
+  born: (name) => app.start(() => app.command(`new ${name}`)),
   resume(slot) {
     const s = app.saves.get(slot);
     if (!s) return;
@@ -102,6 +102,7 @@ const app = {
     app.busy = false;
     app.playing = true;
     hud.clear();
+    past.clear();
     ui.talk.clear();
     forget();
     go();
@@ -126,6 +127,7 @@ const app = {
     app.h = { m: 'title' };
     app.hints.hush();
     hud.clear();
+    past.clear();
     ui.talk.draw(app.h);
     ui.show('title');
     stay(false);
@@ -187,6 +189,7 @@ const app = {
 const hud = new Hud(sound, settings, (t) => ui.talk.note('claude', 'Claude', t));
 const ui = new Ui(app);
 app.hints = new Hints(app);
+const past = new Past(app);
 
 // ------------------------------------------------------------ Keys
 
@@ -226,6 +229,8 @@ function release(gone) {
 }
 /** Is the hero listening to keys right now? */
 const hands = () => app.playing && !ui.open && !app.busy;
+/** Can he be led around? In the opening that is all he can do. */
+const free = () => app.h.m === 'play' || app.h.m === 'walk';
 
 /** An action begins, whatever was pressed for it. */
 function begin(id) {
@@ -247,6 +252,10 @@ function end(id) {
 function page(id) {
   if (id === 'pause') return pause();
   if (app.h.m !== 'play') return;
+  if (id === 'parcels') {
+    ui.tab = id;
+    id = 'system';
+  }
   app.hints.press(id);
   if (id === 'system') sound.play('system', 0.7);
   if (!ui.show(id)) sound.play('deny');
@@ -424,7 +433,7 @@ addEventListener('blur', () => release(true));
 document.addEventListener('visibilitychange', () => {
   sound.sleep(document.hidden);
   if (handheld && !document.hidden && app.playing) stay(true);
-  if (document.hidden && app.playing && !ui.open && app.h.m === 'play') pause();
+  if (document.hidden && app.playing && !ui.open && free()) pause();
 });
 addEventListener('pagehide', () => {
   if (app.playing && app.h.m === 'play' && !app.h.danger && !app.h.boss) app.store();
@@ -454,7 +463,7 @@ addEventListener('pointerdown', (e) => {
   touch.last = performance.now();
   using('touch');
   if (!app.game || !hands() || e.target.closest?.(PAGE)) return;
-  if (app.h.m === 'play') touch.down(e);
+  if (free()) touch.down(e);
   else if (app.h.m === 'talk' && !ui.talk.picks) ui.talk.next();
 });
 addEventListener('pointermove', (e) => finger(e) && touch.move(e));
@@ -536,12 +545,8 @@ function pad(dt) {
   if (used) using(p);
   if (fresh.length) sound.wake();
   if (menu) {
-    const top = app.busy ? document.querySelector('.intro') : ui.stack.at(-1)?.el;
-    const press = (code, i) => {
-      // Leaving the opening should not happen by accident.
-      if (code === 'Escape' && app.busy && i !== 9) return;
-      dispatchEvent(new KeyboardEvent('keydown', { code, key: code, cancelable: true }));
-    };
+    const top = ui.stack.at(-1)?.el;
+    const press = (code) => dispatchEvent(new KeyboardEvent('keydown', { code, key: code, cancelable: true }));
     for (const i of fresh) steer(i, top, press);
     return scroll(p.axes[3], top, dt);
   }
@@ -563,6 +568,7 @@ function pad(dt) {
   }
   for (const i of fresh) {
     if (i === 9) return pause();
+    if (m === 'walk' && PAD[i]) begin(PAD[i]);
     if (m !== 'play') continue;
     const page = { 8: 'map', 14: 'system', 12: 'console' }[i];
     if (page) {
@@ -691,7 +697,7 @@ function happen(e) {
     case 'travel':
       return ui.show('map', e.at);
     default:
-      return hud.event(e);
+      return past.event(e) || hud.event(e);
   }
 }
 
@@ -703,6 +709,7 @@ function tick(dt) {
   if (!app.freeze) {
     game.update(dt);
     game.draw(dt);
+    past.look(view);
     app.h = JSON.parse(game.hud(innerWidth, innerHeight));
     for (const e of JSON.parse(game.events())) happen(e);
   }
@@ -710,7 +717,7 @@ function tick(dt) {
   const open = ui.open;
   if (app.playing && !app.paused && !app.freeze) app.secs += dt;
   if (grip.run && !moving()) loose();
-  if (hands() && h.m === 'play' && moving()) {
+  if (hands() && free() && moving()) {
     hints.walked += dt;
     if (grip.run || touch.running || (performance.now() - grip.since > 350 && [...down].some((c) => doing(c) === 'dodge'))) hints.sprinted += dt;
   }
@@ -719,9 +726,10 @@ function tick(dt) {
   else if (h.m !== 'dead' && open === 'fallen') ui.close();
   const quiet = open && open !== 'fallen' && open !== 'console';
   hud.draw(h, dt, quiet);
-  touch.draw(h, hands() && h.m === 'play' && h.close === undefined && !h.ink, dt);
+  touch.draw(h, hands() && free() && h.close === undefined && !h.ink, dt);
   if (app.playing) hints.step(h, dt, quiet || !$('again').hidden);
   ui.talk.draw(h);
+  past.step(h, dt);
   ui.step(dt);
   sound.frame(h, dt, { paused: app.paused, still: app.freeze });
 }
@@ -827,7 +835,7 @@ async function raise(game) {
 
 // For tests: the parts, and time by hand.
 window.otherwake = {
-  app, ui, hud, sound, pace,
+  app, ui, hud, sound, pace, past,
   step(sec, dt = 1 / 60) {
     for (let t = 0; t < sec; t += dt) tick(dt);
   },

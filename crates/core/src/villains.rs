@@ -1,7 +1,7 @@
 //! Everyone who would rather fight: goblins, the sleepless guard and their king.
 
 use crate::body::*;
-use crate::cast::{apron, arms, belt, gold, hands, legs, skirt, sole, top, Top};
+use crate::cast::{apron, arms, belt, gold, legs, palms, skirt, sole, top, Top};
 use crate::head::*;
 use crate::math::*;
 use crate::mesh::*;
@@ -415,7 +415,7 @@ pub fn goblin(job: Job) -> Body {
     }
     // Hands and feet a size too large.
     b.build.bulk = k * if boss { 1.35 } else { 1.60 };
-    hands(&mut b, green, 0.85);
+    palms(&mut b, green, 0.85, 0.35, 0.0066);
     b.build.bulk = k;
     if boss {
         b.boots(0.016, 0.70, leather(0x3a2a20), sole(), Some(leather(0x6a4a30)));

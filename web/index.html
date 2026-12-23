@@ -24,6 +24,8 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cg stroke='%23d97757' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M0-10V-3M0 10V3M-10 0H-3M10 0H3M-7-7-2.2-2.2M7 7 2.2 2.2M7-7 2.2-2.2M-7 7-2.2 2.2'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="past.css">
+<link rel="stylesheet" href="fate.css">
 <link rel="stylesheet" href="touch.css">
 <link rel="modulepreload" href="otherwake.js">
 </head>
@@ -43,6 +45,7 @@
     <b id="p-gain"></b>
     <div id="p-edge" hidden></div>
     <div id="p-points" data-do="system" hidden><kbd data-k="Tab">Tab</kbd> <span></span></div>
+    <div id="fates"></div>
   </section>
   <div id="gained" aria-live="polite" hidden></div>
 
@@ -67,6 +70,7 @@
     <div class="skill twin" id="s-reso" data-do="resonate" hidden><i></i><kbd data-k="V">V</kbd><small></small></div>
   </section>
 
+  <div id="slip" class="slip" aria-live="polite" hidden></div>
   <div id="mid">
     <div id="think" hidden><b>Extended Thinking</b><span></span></div>
     <section id="say" class="gone" aria-live="polite" hidden>
@@ -97,6 +101,7 @@
 <div id="skip" role="button" hidden><kbd data-k="Space">Space</kbd> Skip</div>
 <div id="saved" aria-live="polite">Saved</div>
 
+<div id="past"></div>
 <div id="fade" aria-hidden="true"></div>
 <div id="screens"></div>
 <div id="boot"><div class="spinner"></div><p id="boot-text">Reincarnating</p><div class="track"><i></i></div></div>

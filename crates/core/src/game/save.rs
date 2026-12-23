@@ -22,7 +22,7 @@ impl Game {
     pub fn save(&mut self) {
         // Nothing to come back to before the first steps, and whoever stands on the hill
         // behind the title is nobody's hero.
-        if self.title_on || self.story.beat <= Beat::Sword {
+        if self.title_on || self.story.beat <= Beat::Sword || self.story.past.is_some() {
             return;
         }
         let d = self.store();
@@ -33,6 +33,10 @@ impl Game {
     }
 
     pub fn store(&self) -> String {
+        // What was before the story is not worth keeping.
+        if self.story.past.is_some() {
+            return String::new();
+        }
         let (s, q) = (&self.sheet, &self.story);
         let mut o = vec![
             "v=1".to_string(),
@@ -60,6 +64,8 @@ impl Game {
             format!("hour={:.2}", self.hour),
             format!("mercy={:.2}", self.mercy),
             format!("harm={:.2}", self.harm),
+            format!("fate={}", self.fate.store()),
+            format!("others={}", self.others.store()),
             format!("pos={:.2},{:.2},{:.2},{:.2}", self.hero.pos.x, self.hero.pos.y, self.hero.pos.z, self.hero.yaw),
         ];
         for (i, x) in s.spells.iter().enumerate() {
@@ -144,6 +150,10 @@ impl Game {
         self.mercy = real("mercy", 1.0).clamp(0.5, 2.5);
         self.harm = real("harm", 1.0).clamp(0.2, 2.0);
         self.reset();
+        self.fate.forget();
+        self.fate.restore(map.get("fate").unwrap_or(&""));
+        self.others.forget();
+        self.others.restore(map.get("others").unwrap_or(&""));
         self.settle_world();
         let start = self.world.spot("start");
         let (pos, yaw) = at.unwrap_or((start.pos, start.yaw));

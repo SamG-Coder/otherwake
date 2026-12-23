@@ -232,6 +232,10 @@ impl Body {
             grid(&mut b, &stand, &|p| (c - p) * v3(1.0, 0.0, 1.0));
             b.with(mat);
             grid(&mut b, &fall, &|p| (p - c) * v3(1.0, 0.0, 1.0) + Vec3::Y * 0.02);
+            // Its edge, or white lies on white and nobody sees a collar.
+            b.with(mat.tint(0.40));
+            let edge: Vec<Vec3> = fall[4].iter().zip(&fall[3]).map(|(p, q)| *p + (*p - *q).normalize_or(Vec3::Y) * 0.0004).collect();
+            b.tube(&edge, &[0.0011; 27], 5, 1.0, Vec3::Y, true);
         }
         self.attach(CHEST, b);
     }

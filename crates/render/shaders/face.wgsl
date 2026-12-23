@@ -131,16 +131,19 @@ fn lashes(p: vec2f, px: f32, k: Actor, e: Eye) -> f32 {
   // The point by the nose.
   let q = vec2f(e.x * hw, e.y);
   let inner = mix(-0.36, -0.46, lids) * hh;
-  ink = max(ink, inside(thorn(q, vec2f(-0.97 * hw, inner + thick * 0.4), vec2f(-1.12 * hw, inner - hh * 0.24), full * 0.20), px));
+  ink = max(ink, inside(needle(q, vec2f(-0.90 * hw, inner + hh * mix(0.17, 0.05, lids)), vec2f(-1.13 * hw, inner - hh * 0.25), full * 0.13), px));
   // The corner, where the stroke turns down round the outside.
   let dc = (abs(e.y - e.low) - full * 0.34 * smoothstep(0.42, 1.0, e.x)) * 0.8;
   ink = max(ink, inside(dc, px) * step(e.x, 1.0) * smoothstep(0.42, 0.58, e.x));
   if (k.extra.y > 0.7) {
     let r = hh * 0.62;
     let edge = mix(-0.04, -0.10, lids) * hh;
-    ink = max(ink, inside(thorn(q, vec2f(0.62 * hw, hh * mix(0.62, 0.20, lids) + full * 0.6), vec2f(0.86 * hw, hh * mix(0.62, 0.20, lids) + full * 0.6 + r * 0.72), full * 0.26), px));
-    ink = max(ink, inside(thorn(q, vec2f(0.84 * hw, hh * mix(0.36, 0.08, lids) + full * 0.5), vec2f(1.20 * hw, hh * mix(0.36, 0.08, lids) + full * 0.5 + r * 0.50), full * 0.30), px));
-    ink = max(ink, inside(thorn(q, vec2f(0.98 * hw, edge + full * 0.3), vec2f(1.40 * hw, edge + r * 0.36), full * 0.30), px));
+    // They grow out of the stroke and never into the white of the eye.
+    let over = max((e.top - e.y) * step(e.x, 0.99), -step(0.99, e.x));
+    let l0 = thorn(q, vec2f(0.60 * hw, hh * mix(0.62, 0.20, lids) + full * 0.5), vec2f(0.88 * hw, hh * mix(0.62, 0.20, lids) + full * 0.6 + r * 0.72), full * 0.30);
+    let l1 = thorn(q, vec2f(0.80 * hw, hh * mix(0.36, 0.08, lids) + full * 0.4), vec2f(1.22 * hw, hh * mix(0.36, 0.08, lids) + full * 0.5 + r * 0.50), full * 0.34);
+    let l2 = thorn(q, vec2f(0.95 * hw, edge + full * 0.3), vec2f(1.42 * hw, edge + r * 0.36), full * 0.34);
+    ink = max(ink, inside(max(min(l0, min(l1, l2)), over), px));
     // And two below.
     ink = max(ink, inside(thorn(q, vec2f(0.70 * hw, -hh * mix(0.60, 0.16, lids)), vec2f(0.86 * hw, -hh * mix(0.60, 0.16, lids) - r * 0.36), full * 0.13), px) * 0.9);
     ink = max(ink, inside(thorn(q, vec2f(0.87 * hw, -hh * mix(0.38, 0.14, lids)), vec2f(1.10 * hw, -hh * mix(0.38, 0.14, lids) - r * 0.30), full * 0.13), px) * 0.9);
@@ -200,6 +203,18 @@ fn draw_face(p: vec2f, px: f32, skin: vec3f, face: Actor, turn: f32, sun: f32) -
   // where the light comes from.
   let off = select(-1.0, 1.0, sun - turn * 0.6 < 0.0);
 
+  // ---- What an airbrush leaves on the paint: the brow a little deeper under the hair, the sides
+  // of the jaw too, and a breath of red below the eyes and on the tip of the nose.
+  {
+    let q = vec2f(abs(p.x), p.y);
+    let under_hair = smoothstep(k.eye.y + k.eye.w + 0.0060, k.eye.y + k.eye.w + 0.0420, q.y);
+    let jaw = smoothstep(0.0360, 0.0600, q.x) * smoothstep(k.eye.y - 0.004, k.eye.y - 0.040, q.y);
+    o.col = mix(o.col, skin * vec3f(0.95, 0.79, 0.75), 0.42 * under_hair + 0.40 * jaw);
+    let c = (q - vec2f(k.eye.x + 0.0050, k.eye.y - k.eye.w - 0.0085)) / vec2f(0.0200, 0.0105);
+    let n = (q - vec2f(0.0, tip + 0.0015)) / vec2f(0.0085, 0.0065);
+    o.col = mix(o.col, skin * vec3f(1.03, 0.76, 0.72), 0.34 * exp(-dot(c, c) * 1.6) + 0.26 * exp(-dot(n, n) * 1.4));
+  }
+
   // ---- Cheeks
   let blush = sat(k.extra.x + k.mood.z);
   if (blush > 0.0) {
@@ -243,7 +258,11 @@ fn draw_face(p: vec2f, px: f32, skin: vec3f, face: Actor, turn: f32, sun: f32) -
     let a = needle(q, vec2f(0.0165, tip + 0.0010), vec2f(0.0262, k.mouth.x + 0.0030), 0.00062);
     let b = needle(q, vec2f(k.eye.x - 0.016, k.eye.y - k.eye.w - 0.0045), vec2f(k.eye.x + 0.006, k.eye.y - k.eye.w - 0.0095), 0.00052);
     let c = needle(q, vec2f(0.0500, k.eye.y - 0.020), vec2f(0.0420, k.mouth.x - 0.004), 0.00050);
-    o.col = mix(o.col, mix(warm, dark, 0.3), max(max(inside(a, px), inside(b, px)), inside(c, px) * 0.7) * min(k.extra.z, 1.0));
+    // Up to a half it is only a want of sleep: nothing but the rings under the eyes.
+    let old = smoothstep(0.5, 0.6, k.extra.z);
+    let bag = length((q - vec2f(k.eye.x - 0.003, k.eye.y - k.eye.w - 0.0030)) / vec2f(0.0150, 0.0062)) - 1.0;
+    o.col = mix(o.col, skin * vec3f(0.80, 0.68, 0.80), inside(max(bag, (q.y - k.eye.y + k.eye.w * 0.7) / 0.006) * 0.006, px) * (1.0 - old) * 0.75);
+    o.col = mix(o.col, mix(warm, dark, 0.3), max(max(inside(a, px) * old, inside(b, px)), inside(c, px) * 0.7 * old) * min(k.extra.z + 0.2, 1.0));
   }
 
   // ---- Mouth
@@ -292,8 +311,8 @@ fn draw_face(p: vec2f, px: f32, skin: vec3f, face: Actor, turn: f32, sun: f32) -
       o.col = mix(o.col, vec3f(1.0, 0.94, 0.92), inside(needle(p, vec2f(-0.0022, low - 0.0022), vec2f(0.0016, low - 0.0024), 0.00050), px) * k.mouth.w * 0.8);
     }
     // The shade beneath the lower lip: one short stroke.
-    let under = needle(p, vec2f(-w * 0.26, low - 0.0062), vec2f(w * 0.26, low - 0.0062), mix(0.00085, 0.00065, grace));
-    o.col = mix(o.col, mix(skin, warm, 0.85), inside(under, px) * 0.9);
+    let under = needle(p, vec2f(-w * 0.34, low - 0.0060), vec2f(w * 0.34, low - 0.0060), mix(0.00072, 0.00056, grace));
+    o.col = mix(o.col, mix(skin, warm, 0.72), inside(under, px) * 0.85);
     // The line itself is thin in the middle and presses down at the corners.
     let t = 0.00022 + 0.00062 * smoothstep(0.20, 0.88, abs(x)) * smoothstep(1.04, 0.92, abs(x));
     let l = min(abs(p.y - up) - t, select(1.0, abs(p.y - low) - 0.00046, gape > 0.05));
@@ -341,7 +360,9 @@ fn draw_face(p: vec2f, px: f32, skin: vec3f, face: Actor, turn: f32, sun: f32) -
       // White, in the shade of the lashes.
       let shade = inside((e.top - hh * mix(0.42, 0.34, soft) - y), px * 2.0);
       var c = mix(vec3f(0.93, 0.93, 0.95), vec3f(0.55, 0.54, 0.70), shade * 0.85);
-      c = mix(c, vec3f(0.80, 0.62, 0.62), smoothstep(-0.84, -1.0, x) * 0.7);
+      // It is a ball: greyer towards both corners, and pink in the one by the nose.
+      c *= mix(vec3f(1.0), vec3f(0.80, 0.81, 0.90), smoothstep(0.45, 1.0, abs(x)) * 0.7);
+      c = mix(c, vec3f(0.80, 0.55, 0.55), smoothstep(-0.82, -0.98, x) * 0.8);
       // Iris: taller than wide, and cut off by the lid.
       let small = mix(1.0, 0.36, k.more.x);
       let ry = hh * k.cut.z * small;
@@ -352,14 +373,30 @@ fn draw_face(p: vec2f, px: f32, skin: vec3f, face: Actor, turn: f32, sun: f32) -
       let pr = px / rx;
       let deep = select(k.iris.rgb, own * own * 0.42, two);
       let clear = select(k.iris_low.rgb, own, two);
-      // Dark above, its own colour below, and a crescent of light at the bottom.
-      var ir = mix(deep, clear, smoothstep(0.35, -0.55, q.y) * 0.75);
-      let belly = max(length(q) - 0.84, 0.92 - length(q - vec2f(0.0, 0.42)));
-      ir = mix(ir, clear * 1.25 + vec3f(0.10), inside(belly * 1.0, pr) * 0.95);
-      ir = mix(ir, deep * 0.22, inside(0.16 + 0.16 * q.x * q.x - q.y, pr * 1.5));
-      ir = mix(ir, deep * 0.10, inside(0.87 - r, pr));
+      // Dark above, its own colour below, and at the bottom a crescent of light in a neighbouring
+      // colour with a brighter one inside it.
+      let near = smoothstep(0.13, 0.045, pr);
       let slit = select(k.iris.w, 0.0, k.mood.w < -0.5);
-      let pupil = length((q - vec2f(0.0, 0.03)) / mix(vec2f(0.34, 0.40), vec2f(0.13, 0.74), slit)) - 1.0;
+      let hole = mix(vec2f(0.34, 0.40), vec2f(0.13, 0.74), slit);
+      let pupil = length((q - vec2f(0.0, 0.03)) / hole) - 1.0;
+      var ir = mix(deep, clear, smoothstep(0.42, -0.55, q.y) * 0.78);
+      // Threads that run from the pupil to the rim, and get lost before they reach it.
+      let turnd = atan2(q.y, q.x);
+      let thread = sin(turnd * 31.0 + 0.7) * 0.5 + sin(turnd * 19.0 + 2.1) * 0.3 + sin(turnd * 53.0) * 0.2;
+      ir *= 1.0 + 0.55 * thread * near * smoothstep(0.90, 0.60, r) * smoothstep(0.30, -0.20, q.y);
+      let beside = mix(clear, clear.brg, 0.24);
+      let belly = max(r - 0.86, 0.90 - length(q - vec2f(0.0, 0.42)));
+      ir = mix(ir, beside * 1.20 + vec3f(0.07), inside(belly, pr) * 0.92);
+      let heart = max(r - 0.78, 1.04 - length(q - vec2f(0.0, 0.44)));
+      ir = mix(ir, clear * 1.35 + vec3f(0.24), inside(heart, pr) * 0.90);
+      // The lid's shade, with a breath of sky in it.
+      let shut = 0.16 + 0.16 * q.x * q.x - q.y;
+      ir = mix(ir, deep * 0.22, inside(shut, pr * 1.5));
+      ir = mix(ir, deep * 0.55 + vec3f(0.05, 0.09, 0.17), inside(max(max(shut + 0.13, r - 0.76), 0.50 + 0.18 * q.x * q.x - q.y * 1.6 + 0.10), pr) * near * 0.65);
+      // A fine bright ring inside of the dark one.
+      ir = mix(ir, clear * 1.15 + vec3f(0.10), inside(abs(r - 0.80) - 0.022, pr) * near * 0.55 * smoothstep(0.25, -0.35, q.y));
+      ir = mix(ir, deep * 0.10, inside(0.87 - r, pr));
+      ir = mix(ir, deep * 0.50 + clear * 0.10, inside(pupil * mix(0.34, 0.13, slit) - 0.055, pr) * step(slit, 1.5) * near * 0.8);
       ir = mix(ir, deep * 0.04, inside(pupil * mix(0.34, 0.13, slit), pr) * step(slit, 1.5));
       // Power: the whole iris burns, white in the middle, and lights the white of the eye.
       let hot = smoothstep(0.35, 1.0, glow);
@@ -370,9 +407,13 @@ fn draw_face(p: vec2f, px: f32, skin: vec3f, face: Actor, turn: f32, sun: f32) -
       o.emis += glow * disc * (0.35 + 0.65 * smoothstep(1.0, 0.2, r)) * ball + hot * 0.12 * ball;
       // Glints sit on the same side of both eyes, towards the light.
       let g = vec2f(q.x * side, q.y);
-      let g1 = length((g - vec2f(-0.34, 0.36)) / vec2f(0.27, 0.35)) - 1.0;
+      let gt = vec2f(0.970 * (g.x + 0.34) + 0.243 * (g.y - 0.36), 0.970 * (g.y - 0.36) - 0.243 * (g.x + 0.34));
+      let g1 = length(gt / vec2f(0.26, 0.36)) - 1.0;
       let g2 = length((g - vec2f(0.40, -0.40)) / vec2f(0.13, 0.15)) - 1.0;
-      let spark = max(inside(g1 * 0.30, pr), inside(g2 * 0.14, pr) * 0.9) * inside(r - 1.05, pr) * (1.0 - smoothstep(0.55, 0.8, k.more.x));
+      let g3 = length(g - vec2f(0.10, 0.56)) - 0.075;
+      let g4 = length(g - vec2f(0.56, -0.16)) - 0.055;
+      let small_ones = max(inside(g3, pr), inside(g4, pr) * 0.8) * near;
+      let spark = max(max(inside(g1 * 0.30, pr), inside(g2 * 0.14, pr) * 0.9), small_ones) * inside(r - 1.05, pr) * (1.0 - smoothstep(0.55, 0.8, k.more.x));
       c = mix(c, vec3f(1.0), spark);
       o.emis += spark * 0.10 * ball;
       o.col = mix(o.col, c, ball);

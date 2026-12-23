@@ -187,7 +187,9 @@ impl Game {
         c.still = if turn.length_squared() > 1e-8 { 0.0 } else { c.still + dt };
         // Follow the hero, softly in height so that steps do not shake the view.
         let low = matches!(self.hero.act, super::hero::Act::Down | super::hero::Act::Dead);
-        let goal = me + Vec3::Y * if low { 0.9 } else { 1.52 };
+        // Somebody half as tall is looked at from half as high, and from nearer by.
+        let short = if self.story.past.is_some() { 1.0 } else { self.hero.body.size.min(1.0) };
+        let goal = me + Vec3::Y * if low { 0.9 } else { 1.52 } * lerp(short, 1.0, 0.15);
         let goal = goal + c.lean * self.world.clear(goal, goal + c.lean, 0.3);
         let d = goal - c.focus;
         if d.length() > 9.0 {
@@ -215,7 +217,7 @@ impl Game {
         let shoulder = lerp(lerp(0.52, 0.25, smoothstep(4.0, 9.0, c.dist)), 0.75, if target.is_some() { 0.0 } else { c.fight }) * c.side;
         let side = right * shoulder * self.world.clear(c.focus, c.focus + right * shoulder, 0.2);
         let pivot = c.focus + side;
-        let len = c.dist + c.room + big * 1.1 + if self.hero.sprint { 0.35 } else { 0.0 };
+        let len = c.dist * lerp(short, 1.0, 0.45) + c.room + big * 1.1 + if self.hero.sprint { 0.35 } else { 0.0 };
         let mut back = -dir * len;
         if in_crypt(pivot) {
             // Keep the head under the vault.

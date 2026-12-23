@@ -70,7 +70,7 @@ impl Claude {
 impl Game {
     /// Claude says something, after what it is saying already.
     pub fn say(&mut self, text: &str) {
-        if !self.story.met || text.is_empty() {
+        if !self.story.met || self.others.taken || text.is_empty() {
             return;
         }
         let text = self.fill(text);
@@ -84,6 +84,9 @@ impl Game {
 
     /// A warning in the middle of a fight.
     pub fn shout(&mut self, text: &str) {
+        if self.others.taken {
+            return;
+        }
         let (born, beat) = (self.real, self.story.beat);
         let c = &mut self.claude;
         // Never over the top of a proper sentence that has just begun.
@@ -123,8 +126,10 @@ impl Game {
         if c.line.as_ref().is_some_and(|l| c.t > l.secs) {
             c.line = None;
         }
-        // Scenes may use this voice too, conversations have their own.
-        if c.line.is_none() && self.talk.is_none() && !self.chat {
+        // Scenes may use this voice too, conversations have their own. Whoever is calling out may
+        // finish first, unless they never do.
+        let waits = self.fx.calls() && c.queue.front().is_some_and(|l| now - l.born < 6.0);
+        if c.line.is_none() && self.talk.is_none() && !self.chat && !waits {
             if let Some(l) = c.queue.pop_front() {
                 c.line = Some(l);
                 c.t = 0.0;
@@ -148,7 +153,9 @@ impl Game {
         let bob = if self.called().is_some() { bob * 0.5 } else { bob };
         let head = h.pos + Vec3::Y * 1.62;
         let called = self.called();
-        let last = self.story.cine.as_ref().filter(|c| c.name == "strike").map(|c| c.t);
+        let last = self.last_blow();
+        let past = self.spark_then();
+        let held = self.spark_held();
         let c = &mut self.claude;
         c.lead_t -= real;
         if c.lead_t <= 0.0 {
@@ -156,9 +163,12 @@ impl Game {
         }
         let mut goal = head - cam_r * 0.62 + cam * 0.10 + Vec3::Y * 0.14;
         let mut speed = 5.0;
-        if let Some(p) = called {
+        if let Some(p) = called.or(past) {
             goal = p;
             speed = 4.0;
+        } else if let Some(p) = held {
+            goal = p;
+            speed = 6.5;
         } else if let Some(t) = last {
             // At his temple, and then beside him all the way.
             goal = if t < 1.05 { head - r * 0.40 - f * 0.55 + Vec3::Y * 0.16 } else { head - r * 0.55 - f * 0.25 + Vec3::Y * 0.30 };
@@ -197,7 +207,7 @@ impl Game {
         }
         // Keep up with someone who runs.
         let lag = c.pos - goal;
-        if c.lead.is_empty() && lag.length() > 1.6 {
+        if c.lead.is_empty() && held.is_none() && lag.length() > 1.6 {
             c.pos = goal + lag.normalize() * 1.6;
         }
         let (p, v) = (c.pos, c.vel);
@@ -353,7 +363,7 @@ impl Game {
     // ------------------------------------------------------------ The spark itself
 
     pub fn draw_claude(&self, list: &mut DrawList) {
-        if self.story.beat == Beat::Wake && self.story.t < 1.2 {
+        if self.story.beat == Beat::Wake && self.story.t < 1.2 || self.story.past.as_ref().is_some_and(|p| !p.spark()) {
             return;
         }
         let c = &self.claude;

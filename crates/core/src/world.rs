@@ -1,7 +1,7 @@
 //! Puts the built world on the terrain and answers "can I stand here?".
 
 use crate::built::*;
-use crate::{foliage, halls, kit, wilds};
+use crate::{city, foliage, halls, kit, wilds};
 use crate::kit::*;
 use crate::market::{self, Trade};
 use crate::math::*;
@@ -137,6 +137,8 @@ pub struct Movers {
     pub assayer: [u16; 4],
     /// First drawing of a blue and of a warm fire; the others follow.
     pub flames: [u16; 2],
+    /// What the scenes in the other places move about.
+    pub sets: city::Sets,
 }
 
 pub struct World {
@@ -305,6 +307,7 @@ impl World {
         camp(&mut p);
         den(&mut p, &wild);
         crypt_rooms(&mut p);
+        elsewhere(&mut p);
         landmarks(&mut p);
         wayside(&mut p, &wild);
         w.index();
@@ -340,6 +343,9 @@ impl World {
     pub fn floor(&self, p: Vec3) -> f32 {
         if in_crypt(p) {
             return crypt_floor(p);
+        }
+        if city::away(p) {
+            return city::floor(p);
         }
         let mut y = self.terrain.height(p.x, p.z);
         for d in &self.decks {
@@ -428,7 +434,7 @@ impl World {
         for i in 1..=n {
             let t = i as f32 / n as f32;
             let p = a.lerp(b, t);
-            let ground = if in_crypt(p) { crypt_floor(p) } else { self.terrain.height(p.x, p.z).max(-0.1) };
+            let ground = if in_crypt(p) { crypt_floor(p) } else if city::away(p) { city::floor(p) } else { self.terrain.height(p.x, p.z).max(-0.1) };
             let hit = p.y < ground + r
                 || self.near(p).iter().any(|&i| if i & WALL != 0 { self.walls[(i & !WALL) as usize].holds(p, r) } else { blocks(&self.posts[i as usize], p) });
             if hit {
@@ -1547,6 +1553,40 @@ fn crypt_rooms(p: &mut Placer) {
     spot("throne", crypt(0.0, HALL_Y + THRONE_Y, -145.0), PI);
     spot("hall centre", crypt(0.0, HALL_Y, -122.0), 0.0);
     p.w.chests.push(Spot { pos: crypt(-13.2, 0.0, -56.0), yaw: PI * 0.5 });
+}
+
+/// The crossing in the rain and the office behind it.
+fn elsewhere(p: &mut Placer) {
+    for piece in city::street().into_iter().chain(city::office()) {
+        let m = if piece.shell { p.shell(piece.name, piece.mesh, 420.0) } else { p.model(piece.name, piece.mesh, 420.0) };
+        for (at, yaw) in piece.at {
+            p.lib.place(m, Inst::new(at, yaw, 1.0));
+            for &(q, r, c) in &piece.lights {
+                p.lamp(at + Quat::from_rotation_y(yaw) * q, r, c, LampKind::Always);
+            }
+        }
+    }
+    for (c, half, h) in city::solid() {
+        p.wall(c, half, 0.0, -1.0, h);
+    }
+    let m: HashMap<&str, u16> = city::moved().into_iter().map(|(name, mesh)| (name, p.model(name, mesh, 260.0))).collect();
+    p.w.movers.sets = city::Sets {
+        truck: m["truck"],
+        train: m["train"],
+        signal: [m["signal wait"], m["signal walk"]],
+        trap: [m["trapdoor"], m["open trapdoor"]],
+        cloud: m["cloud"],
+        umbrella: m["umbrella"],
+        sheet: m["sheet"],
+        pane: m["system pane"],
+        parcel: [m["parcel"], m["open parcel"]],
+        crate_: m["cardboard box"],
+        cat: [m["cat"], m["cat head"], m["sleepy cat head"]],
+        jar: m["jar"],
+        returns: m["returns"],
+    };
+    p.w.spots.insert("street", Spot { pos: city::city(6.6, city::KERB, 40.5), yaw: 0.0 });
+    p.w.spots.insert("desk", Spot { pos: city::DESK + city::TRAP, yaw: 0.0 });
 }
 
 #[cfg(test)]

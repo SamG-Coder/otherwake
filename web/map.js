@@ -15,7 +15,7 @@ function paint(game) {
   return drawn;
 }
 
-const LEGEND = [['goal', 'goal', 'Where the quest goes'], ['stone on', 'stone', 'Waystone that knows you'], ['stone', 'stone', 'Waystone you have not touched'], ['rift', 'rift2', 'Rift'], ['camp', 'camp', 'Goblins'], ['chest', 'chest', 'Opened chest']];
+const LEGEND = [['goal', 'goal', 'Where the quest goes'], ['stone on', 'stone', 'Waystone that knows you'], ['stone', 'stone', 'Waystone you have not touched'], ['rift', 'rift2', 'Rift'], ['camp', 'camp', 'Goblins'], ['chest', 'chest', 'Opened chest'], ['parcel', 'parcel', 'Parcel, unopened'], ['person', 'person', 'Somebody from our side']];
 
 export function map(ui) {
   const { app } = ui;
@@ -29,7 +29,7 @@ export function map(ui) {
     const [a, b] = at(x, z);
     return `left:${a.toFixed(2)}%;top:${b.toFixed(2)}%`;
   };
-  const pic = { goal: 'goal', rift: 'rift2', camp: 'camp', chest: 'chest' };
+  const pic = { goal: 'goal', rift: 'rift2', camp: 'camp', chest: 'chest', parcel: 'parcel', person: 'person' };
   const free = m.travel;
   let html = '';
   if (m.trail.length > 1) {

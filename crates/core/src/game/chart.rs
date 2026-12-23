@@ -3,7 +3,7 @@
 use super::command::SHEET;
 use crate::math::*;
 use crate::terrain::{paths, place};
-use crate::world::{in_crypt, World};
+use crate::world::World;
 use glam::{Vec2, Vec3};
 
 const PAPER: Vec3 = Vec3::new(0.925, 0.895, 0.835);
@@ -104,7 +104,7 @@ pub fn chart(w: &World, n: usize) -> Vec<u8> {
         }
     }
     // Everything with walls.
-    for b in w.walls.iter().filter(|b| !in_crypt(Vec3::new(b.c.x, 0.0, b.c.y))) {
+    for b in w.walls.iter().filter(|b| b.c.length() < 2500.0) {
         if b.half.max_element() < 0.7 {
             continue;
         }

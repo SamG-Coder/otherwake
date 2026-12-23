@@ -28,6 +28,8 @@ fn cel(f: Figure, pos: vec3f, vdir: vec3f, uv: vec2f, px: vec2f, z: f32) -> vec3
   // ---- In the sun or not
   var sun = frame.light_col.rgb;
   var lit = 0.0;
+  // How far from the border: on skin the light is warmest right beside the shade.
+  var deep_in = 1.0;
   if (lum(sun) > 1e-4) {
     if (indoor) { sun *= opening(through(pos)); } else { sun *= cloud_shadow(pos); }
     lit = border(dot(f.n, l), 0.05, 0.035) * open;
@@ -35,11 +37,13 @@ fn cel(f: Figure, pos: vec3f, vdir: vec3f, uv: vec2f, px: vec2f, z: f32) -> vec3
       // Hair and collar draw no map of shadows on a face.
       let q = select(pos + l * 0.045, pos + l * 0.30, face);
       // Blurred first and cut afterwards: small islands of light and shade go under.
-      lit *= border(sun_shadow_wide(q, f.n, px, 12.0, 1.35), 0.50, 0.15);
+      let free = sun_shadow_wide(q, f.n, px, 12.0, 1.35);
+      lit *= border(free, 0.50, 0.15);
+      deep_in = border(dot(f.n, l), 0.135, 0.035) * border(free, 0.80, 0.12);
       if (face) {
-        // The fringe throws a narrow band of shade: whatever hair lies a finger's
-        // breadth towards the light on the screen is in the way.
-        let s = vec2f(dot(l, right) * 0.7, -max(dot(l, up), 0.45)) * 0.013 / (z * frame.cam_up.w * 2.0) * frame.size.y;
+        // The fringe throws a band of shade: whatever hair lies a finger's breadth
+        // towards the light on the screen is in the way.
+        let s = vec2f(dot(l, right) * 0.7, -max(dot(l, up), 0.45)) * 0.019 / (z * frame.cam_up.w * 2.0) * frame.size.y;
         let q2 = clamp(vec2i(px + s), vec2i(0), vec2i(frame.size.xy) - 1);
         let over = u32(textureLoad(g_normal, q2, 0).w * 3.0 + 0.5) == 3u && textureLoad(g_mat, q2, 0).a > 0.018;
         let near = view_z(max(textureLoad(g_depth, q2, 0), 1e-6)) < z + 0.01;
@@ -74,13 +78,15 @@ fn cel(f: Figure, pos: vec3f, vdir: vec3f, uv: vec2f, px: vec2f, z: f32) -> vec3
   var shade = rich * soft * form;
   shade *= mix(deep, 1.0, open);
   if (f.kind == 2u) {
-    // Skin in the shade is redder, not darker: it takes after its own light.
-    let warm = f.alb * key * mix(vec3f(0.64, 0.475, 0.470), vec3f(0.58, 0.56, 0.68), f.extra * f32(face)) * mix(vec3f(0.56, 0.44, 0.40), vec3f(1.0), open);
+    // Skin in the shade is redder, not darker: it takes after its own light, and only half of
+    // the colour of the sky, or a violet evening would paint it pink.
+    let warm = f.alb * mix(key, vec3f(lum(key)), 0.5) * mix(vec3f(0.64, 0.475, 0.470), vec3f(0.58, 0.56, 0.68), f.extra * f32(face)) * mix(vec3f(0.56, 0.44, 0.40), vec3f(1.0), open);
     shade = mix(warm, shade, 0.15);
     // Right under the jaw a drawing is all but black.
     shade *= mix(vec3f(0.20, 0.15, 0.20), vec3f(1.0), max(border(f.ao, 0.13, 0.03), f32(face)));
   }
   var light = f.alb * key;
+  if (f.kind == 2u) { light *= mix(vec3f(1.06, 0.80, 0.72), vec3f(1.0), max(deep_in, f.extra)); }
 
   if (metal > 0.5) {
     // Steel as it is drawn: a dark belt between the light of the sky above and of the
@@ -101,7 +107,7 @@ fn cel(f: Figure, pos: vec3f, vdir: vec3f, uv: vec2f, px: vec2f, z: f32) -> vec3
   }
   if (f.kind == 3u) {
     // Its own colour, only lighter; black hair shines blue.
-    let glint = f.alb * 1.45 + mix(vec3f(0.030, 0.050, 0.105), vec3f(0.150, 0.125, 0.085), smoothstep(0.04, 0.35, peak));
+    let glint = f.alb * 1.45 + mix(vec3f(0.042, 0.066, 0.135), vec3f(0.150, 0.125, 0.085), smoothstep(0.04, 0.35, peak));
     light = mix(light, glint * key, f.extra);
     shade = mix(shade, glint * dim, f.extra * 0.40 * open);
   }

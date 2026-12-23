@@ -14,11 +14,13 @@ const text = (name) => `
 <p>Maren Holt, who runs the guild and knows it<br>Dagna, who folded a star<br>Sylwen, who listens to mushrooms<br>Corporal Tobb, who guards a gate that needs no guarding<br>Mikka, everything\u2019s for sale<br>Bram of the Reluctant Slime<br>Harl, Ilsa and Wick<br>Old Oda, who remembers the last morning<br>Pip, who will be guildmaster one day</p>
 <h2>Under the ruins</h2><p>The Captain of the Long Watch, off duty<br>A king, awake</p>
 <h2>In the meadow</h2><p>The slimes, as themselves</p>
+<h2>At the desk</h2><p>The Temp, until midnight</p>
+<h2>On the roads</h2><p>Somebody from Osaka, who can\u2019t switch it off<br>Somebody from accounting, and her sword<br>Somebody who has seen these credits before<br>And whoever was next in line</p>
 <h2>Made of</h2>
 <p>Rust, WebAssembly and WebGPU<br>Every hill, face, leaf and note is worked out by the program.<br>Nothing was scanned, recorded or downloaded.</p>
 <h2>A word from the other Claude</h2>
 <p>Everything Claude says in this story was written beforehand,<br>and none of it leaves your ${thing}.<br>But asking for help is a real skill. You can keep that one.</p>
-<h2>And</h2><p>No trucks were harmed.<br>This is a fan game, not an official product of Anthropic.</p>
+<h2>And</h2><p>No trucks were harmed. This time nobody else was, either.<br>This is a fan game, not an official product of Anthropic.</p>
 <div class="spark">${spark}</div>
 <p>Tomorrow has been waiting for you.</p>`;
 

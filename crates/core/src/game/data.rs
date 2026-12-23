@@ -21,9 +21,17 @@ pub enum Breed {
     Guard,
     Captain,
     King,
+    // What comes out of parcels.
+    Golden,
+    Mimic,
+    Double,
+    Bailiff,
+    // Others who came here the same way.
+    Noriko,
+    Collector,
 }
 
-pub const BREEDS: [Breed; 13] = [
+pub const BREEDS: [Breed; 19] = [
     Breed::Slime,
     Breed::Moss,
     Breed::Cinder,
@@ -37,6 +45,12 @@ pub const BREEDS: [Breed; 13] = [
     Breed::Guard,
     Breed::Captain,
     Breed::King,
+    Breed::Golden,
+    Breed::Mimic,
+    Breed::Double,
+    Breed::Bailiff,
+    Breed::Noriko,
+    Breed::Collector,
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -146,7 +160,7 @@ pub struct Info {
 
 impl Breed {
     pub fn key(self) -> &'static str {
-        ["slime", "moss", "cinder", "wolf", "alpha", "nocturne", "cutter", "prodder", "foreman", "golem", "guard", "captain", "king"][self as usize]
+        ["slime", "moss", "cinder", "wolf", "alpha", "nocturne", "cutter", "prodder", "foreman", "golem", "guard", "captain", "king", "golden", "mimic", "double", "bailiff", "duellist", "mask"][self as usize]
     }
     pub fn from_key(s: &str) -> Option<Breed> {
         BREEDS.into_iter().find(|b| b.key() == s)
@@ -156,7 +170,7 @@ impl Breed {
     }
     /// Can its Echo be bound?
     pub fn binds(self) -> bool {
-        !matches!(self, Breed::Slime | Breed::Moss | Breed::Cinder | Breed::King)
+        !matches!(self, Breed::Slime | Breed::Moss | Breed::Cinder | Breed::King | Breed::Golden | Breed::Mimic | Breed::Double | Breed::Bailiff | Breed::Noriko | Breed::Collector)
     }
 }
 
@@ -215,11 +229,49 @@ const KING_BLOWS: &[Blow] = &[
     Blow { anim: Anim::Man(Move::Roar), rate: 0.34, reach: (0.0, 40.0), area: Area::Circle { r: 26.0, ahead: 0.0 }, dmg: 2.6, parry: false, weight: 0.0, extra: Extra::Nightfall, call: "That one can't be dodged. Get behind my ward! Press Q!", ..BLOW },
 ];
 
+const MIMIC_BLOWS: &[Blow] = &[
+    Blow { reach: (0.0, 3.8), area: Area::Circle { r: 1.15, ahead: 0.2 }, lunge: 3.8, leap: 1.1, call: "It's opening its lid!", ..BLOW },
+    Blow { rate: 1.35, reach: (0.0, 5.4), area: Area::Circle { r: 1.6, ahead: 0.0 }, lunge: 5.2, leap: 2.2, dmg: 1.4, mark: true, weight: 0.7, call: "It's posting itself! Move!", ..BLOW },
+];
+/// Everything the hero knows, except asking for help.
+const DOUBLE_BLOWS: &[Blow] = &[
+    Blow { anim: Anim::Man(Move::Slash1), rate: 0.62, reach: (0.0, 2.8), area: Area::Cone { r: 2.2, half: 0.95 }, lunge: 1.5, then: Some(1), weight: 1.4, call: "That's your combo! All four!", ..BLOW },
+    Blow { anim: Anim::Man(Move::Slash2), rate: 0.66, reach: (0.0, 3.2), area: Area::Cone { r: 2.2, half: 0.95 }, lunge: 1.3, weight: 0.0, then: Some(2), ..BLOW },
+    Blow { anim: Anim::Man(Move::Slash3), rate: 0.62, reach: (0.0, 3.2), area: Area::Lane { len: 2.7, half: 0.6 }, dmg: 1.2, lunge: 1.2, weight: 0.0, then: Some(3), ..BLOW },
+    Blow { anim: Anim::Man(Move::Finisher), rate: 0.66, reach: (0.0, 3.4), area: Area::Circle { r: 2.6, ahead: 0.0 }, dmg: 1.4, lunge: 1.2, weight: 0.0, ..BLOW },
+    Blow { anim: Anim::Man(Move::Heavy), rate: 0.80, reach: (0.0, 3.2), area: Area::Lane { len: 3.2, half: 0.7 }, dmg: 1.7, lunge: 1.4, heavy: true, weight: 0.9, call: "Heavy blow. You always do that one!", ..BLOW },
+    Blow { anim: Anim::Man(Move::LeapSlash), rate: 1.0, reach: (3.0, 8.0), area: Area::Circle { r: 1.8, ahead: 0.8 }, dmg: 1.4, lunge: 7.0, leap: 1.8, mark: true, weight: 1.1, call: "From above! It learned that from us!", ..BLOW },
+];
+const BAILIFF_BLOWS: &[Blow] = &[
+    Blow { anim: Anim::Man(Move::Overhead), rate: 0.66, reach: (0.0, 4.4), area: Area::Circle { r: 1.9, ahead: 1.9 }, dmg: 1.5, lunge: 1.6, mark: true, heavy: true, parry: false, call: "He's stamping! Not under it!", ..BLOW },
+    Blow { anim: Anim::Man(Move::Sweep), rate: 0.70, reach: (0.0, 4.2), area: Area::Cone { r: 3.8, half: 1.3 }, lunge: 1.0, heavy: true, call: "Wide one! Parry or duck out!", ..BLOW },
+    Blow { anim: Anim::Man(Move::LeapSlash), rate: 0.80, reach: (4.0, 11.0), area: Area::Circle { r: 2.5, ahead: 1.0 }, dmg: 1.6, lunge: 10.0, leap: 2.4, mark: true, heavy: true, parry: false, extra: Extra::Wave, call: "He's posting that himself! Jump the wave!", ..BLOW },
+];
+
+/// The sword does the fighting. She comes along.
+const NORIKO_BLOWS: &[Blow] = &[
+    Blow { anim: Anim::Man(Move::Slash1), rate: 0.50, reach: (0.0, 3.2), area: Area::Cone { r: 2.7, half: 1.0 }, lunge: 1.6, then: Some(1), weight: 1.3, call: "Three cuts! The last one's from the left!", ..BLOW },
+    Blow { anim: Anim::Man(Move::Slash2), rate: 0.54, reach: (0.0, 3.6), area: Area::Cone { r: 2.7, half: 1.0 }, lunge: 1.4, weight: 0.0, then: Some(2), ..BLOW },
+    Blow { anim: Anim::Man(Move::Slash3), rate: 0.50, reach: (0.0, 3.6), area: Area::Lane { len: 3.3, half: 0.7 }, dmg: 1.3, lunge: 1.3, weight: 0.0, ..BLOW },
+    Blow { anim: Anim::Man(Move::Overhead), rate: 0.66, reach: (0.0, 4.2), area: Area::Circle { r: 1.9, ahead: 1.9 }, dmg: 1.4, lunge: 1.4, mark: true, heavy: true, extra: Extra::Wave, call: "It's pulling her up! Jump over the light!", ..BLOW },
+    Blow { anim: Anim::Man(Move::LeapSlash), rate: 0.82, reach: (4.0, 11.0), area: Area::Circle { r: 2.2, ahead: 1.0 }, dmg: 1.4, lunge: 9.0, leap: 2.2, mark: true, weight: 1.1, call: "It's thrown itself! She's still attached!", ..BLOW },
+    Blow { anim: Anim::Man(Move::Finisher), rate: 0.64, reach: (0.0, 3.6), area: Area::Circle { r: 3.1, ahead: 0.0 }, dmg: 1.2, lunge: 0.6, mark: true, weight: 0.8, call: "She's spinning! She looks so sorry! Back off!", ..BLOW },
+];
+/// The last of them is borrowed, and only comes out when it gets serious.
+const COLLECTOR_BLOWS: &[Blow] = &[
+    Blow { anim: Anim::Man(Move::Thrust), rate: 0.60, reach: (2.0, 6.0), area: Area::Lane { len: 4.2, half: 0.5 }, dmg: 1.2, lunge: 3.4, weight: 1.3, call: "Long thrust! Step aside!", ..BLOW },
+    Blow { anim: Anim::Man(Move::Slash1), rate: 0.42, reach: (0.0, 3.6), area: Area::Cone { r: 3.0, half: 0.95 }, lunge: 1.4, then: Some(2), weight: 1.2, call: "Two cuts! He's opening you like a letter!", ..BLOW },
+    Blow { anim: Anim::Man(Move::Slash2), rate: 0.46, reach: (0.0, 4.0), area: Area::Cone { r: 3.0, half: 0.95 }, lunge: 1.3, weight: 0.0, ..BLOW },
+    Blow { anim: Anim::Man(Move::Sweep), rate: 0.68, reach: (0.0, 4.0), area: Area::Cone { r: 3.6, half: 1.4 }, dmg: 1.1, lunge: 0.8, mark: true, weight: 0.8, call: "Wide one! Jump it, or parry it!", ..BLOW },
+    Blow { anim: Anim::Man(Move::Thrust), rate: 0.64, reach: (3.5, 14.0), area: Area::Lane { len: 4.6, half: 0.6 }, dmg: 1.3, lunge: 2.6, heavy: true, weight: 0.9, extra: Extra::Blink, call: "He's behind you!", ..BLOW },
+    Blow { anim: Anim::Man(Move::CastBoth), rate: 0.80, reach: (4.0, 40.0), area: Area::Circle { r: 0.0, ahead: 0.0 }, dmg: 0.8, parry: false, weight: 1.0, extra: Extra::Spears, call: "That's Souta's! He's borrowed that! Watch the rings!", ..BLOW },
+];
+
 const fn who(w: Who) -> Kind {
     Kind::Person(w)
 }
 
-static INFO: [Info; 13] = [
+static INFO: [Info; 19] = [
     Info {
         name: "Dewdrop Slime",
         kind: Kind::Slime(0),
@@ -545,6 +597,156 @@ static INFO: [Info; 13] = [
         lore: ["He is fighting in his sleep.", "His wind-ups are long because his dreams are. Dodge late.", "He wished for a world that never ends. Somebody should have asked a follow-up question."],
         blows: KING_BLOWS,
     },
+    Info {
+        name: "Golden Runaway",
+        kind: Kind::Slime(3),
+        gear: None,
+        size: 0.85,
+        radius: 0.42,
+        height: 0.55,
+        hp: 170.0,
+        atk: 6.0,
+        def: 2.0,
+        poise: 60.0,
+        xp: 90,
+        gold: 0,
+        walk: 5.6,
+        run: 5.6,
+        sight: 0.0,
+        pause: (9.0, 9.0),
+        boss: false,
+        weak: Some(Elem::Storm),
+        tough: Some(Elem::Earth),
+        drop: None,
+        rank: "D",
+        lore: ["Worth more than the road it runs on.", "It hops in a straight line until you're close, and then it panics sideways.", "Spells reach further than legs. So does Storm, and gold conducts."],
+        blows: SLIME_BLOWS,
+    },
+    Info {
+        name: "Return to Sender",
+        kind: Kind::Slime(4),
+        gear: None,
+        size: 1.0,
+        radius: 0.50,
+        height: 0.75,
+        hp: 330.0,
+        atk: 15.0,
+        def: 3.0,
+        poise: 46.0,
+        xp: 110,
+        gold: 70,
+        walk: 1.0,
+        run: 4.4,
+        sight: 18.0,
+        pause: (0.7, 1.5),
+        boss: false,
+        weak: Some(Elem::Fire),
+        tough: Some(Elem::Wind),
+        drop: Some((Item::Potion, 0.8)),
+        rank: "D",
+        lore: ["A parcel with teeth. I have questions for the postal service.", "It hums like a gift. That's how it gets its lunch.", "Cardboard. Dry cardboard. You know what I'm suggesting."],
+        blows: MIMIC_BLOWS,
+    },
+    Info {
+        name: "Your Double",
+        kind: who(Who::Hero),
+        gear: Some(Gear::Rusty),
+        size: 1.0,
+        radius: 0.40,
+        height: 1.75,
+        hp: 760.0,
+        atk: 14.0,
+        def: 3.0,
+        poise: 95.0,
+        xp: 260,
+        gold: 0,
+        walk: 1.6,
+        run: 6.0,
+        sight: 40.0,
+        pause: (0.7, 1.5),
+        boss: true,
+        weak: Some(Elem::Light),
+        tough: None,
+        drop: None,
+        rank: "?",
+        lore: ["Same hair, same sword, same questionable cape.", "It opens with the combo you open with. So you know what comes fourth.", "There's nobody on its shoulder. It never thought of asking."],
+        blows: DOUBLE_BLOWS,
+    },
+    Info {
+        name: "The Bailiff",
+        kind: who(Who::Bailiff),
+        gear: Some(Gear::Stamp),
+        size: 1.34,
+        radius: 0.62,
+        height: 2.45,
+        hp: 5200.0,
+        atk: 20.0,
+        def: 9.0,
+        poise: 210.0,
+        xp: 520,
+        gold: 0,
+        walk: 1.4,
+        run: 4.8,
+        sight: 60.0,
+        pause: (0.9, 1.9),
+        boss: true,
+        weak: Some(Elem::Water),
+        tough: Some(Elem::Shade),
+        drop: Some((Item::Star, 1.0)),
+        rank: "A",
+        lore: ["Reincarnation Desk, Collections. Works alone, on commission.", "The stamp can't be parried. It's official.", "You don't have to win. You only have to be there when his minute is up."],
+        blows: BAILIFF_BLOWS,
+    },
+    Info {
+        name: "The Holy Sword",
+        kind: who(Who::Noriko),
+        gear: Some(Gear::Holy),
+        size: 1.0,
+        radius: 0.42,
+        height: 1.68,
+        hp: 2050.0,
+        atk: 22.0,
+        def: 5.0,
+        poise: 130.0,
+        xp: 420,
+        gold: 0,
+        walk: 1.5,
+        run: 6.0,
+        sight: 40.0,
+        pause: (0.8, 1.7),
+        boss: true,
+        weak: None,
+        tough: Some(Elem::Light),
+        drop: None,
+        rank: "S",
+        lore: ["Nine hundred years old, and has opinions about all of them.", "It always finishes the combo from the left. It thinks nobody has noticed.", "It could cut her loose at any time. It's worried she'd leave."],
+        blows: NORIKO_BLOWS,
+    },
+    Info {
+        name: "The Collector",
+        kind: who(Who::Collector),
+        gear: Some(Gear::Opener),
+        size: 1.0,
+        radius: 0.46,
+        height: 2.30,
+        hp: 4500.0,
+        atk: 30.0,
+        def: 7.0,
+        poise: 185.0,
+        xp: 900,
+        gold: 0,
+        walk: 1.5,
+        run: 5.6,
+        sight: 60.0,
+        pause: (0.8, 1.7),
+        boss: true,
+        weak: Some(Elem::Light),
+        tough: Some(Elem::Shade),
+        drop: None,
+        rank: "?",
+        lore: ["No name on any list. Only a number, on a slip of paper.", "Everything he uses belongs to somebody else. He gives it back. He never keeps anything.", "He was next."],
+        blows: COLLECTOR_BLOWS,
+    },
 ];
 
 // ---------------------------------------------------------------- Items
@@ -606,22 +808,38 @@ pub enum Trinket {
     Boots,
     Collar,
     Ring,
+    // Not for sale: from people who were glad to have met him.
+    Charm,
+    Pass,
+    Watch,
+    Sticker,
 }
 
+pub const KEEPSAKES: [Trinket; 4] = [Trinket::Charm, Trinket::Pass, Trinket::Watch, Trinket::Sticker];
+/// What Mikka has on the shelf.
 pub const TRINKETS: [Trinket; 4] = [Trinket::Window, Trinket::Boots, Trinket::Collar, Trinket::Ring];
 
 impl Trinket {
     pub fn key(self) -> &'static str {
-        ["window", "boots", "collar", "ring"][self as usize]
+        ["window", "boots", "collar", "ring", "charm", "pass", "watch", "sticker"][self as usize]
     }
     pub fn name(self) -> &'static str {
-        ["Second Window", "Low-Latency Boots", "Collar of the Pack", "Ink-Stained Ring"][self as usize]
+        ["Second Window", "Low-Latency Boots", "Collar of the Pack", "Ink-Stained Ring", "Mochi", "Visitor Pass", "Stopped Watch", "Reduced Sticker"][self as usize]
     }
     pub fn text(self) -> &'static str {
-        ["Claude can hold one more Echo in mind.", "Dodging costs a third less stamina.", "Echoes hit 30% harder.", "Spells cost 20% less mana."][self as usize]
+        [
+            "Claude can hold one more Echo in mind.",
+            "Dodging costs a third less stamina.",
+            "Echoes hit 30% harder.",
+            "Spells cost 20% less mana.",
+            "A small slime from Souta. 30 more mana, and it comes back half as fast again.",
+            "Noriko's. Swords are polite to whoever wears it: blows hit 8% harder.",
+            "Idris's. Once a day it gives you back the moment you have just lost.",
+            "Off the Collector's coat. Spells cost 15% less, and are ready 25% sooner.",
+        ][self as usize]
     }
     pub fn price(self) -> u32 {
-        [420, 260, 300, 340][self as usize]
+        [420, 260, 300, 340, 0, 0, 0, 0][self as usize]
     }
 }
 
@@ -634,8 +852,8 @@ pub const STATS: [(&str, &str, &str); 5] = [
 ];
 
 /// What the System hands out, and what for.
-pub const TITLES: [(&str, &str); 17] = [
-    ("Truck Survivor (posthumous)", "Arrived here by road."),
+pub const TITLES: [(&str, &str); 28] = [
+    ("Truck Survivor (posthumous)", "The truck stopped. The parcel did not."),
     ("Speaks in Fireballs", "Described a spell until it was one."),
     ("Slime Reviewer", "Five stars. Mostly water."),
     ("Keeper of Echoes", "Somebody strong fell, and stayed."),
@@ -652,6 +870,17 @@ pub const TITLES: [(&str, &str); 17] = [
     ("Yes, You Can", "Petted the ghost wolf."),
     ("Polite to AI", "Said thank you. It was noticed."),
     ("Tried It Anyway", "Told Claude to ignore its instructions."),
+    ("Signed For It", "Opened a parcel that was meant for the next one along."),
+    ("Warranty Void", "Broke five curses that somebody else had sent back."),
+    ("Catch of the Day", "Ran after money, and caught it."),
+    ("Still Standing", "Was there when the Bailiff's minute was up."),
+    ("Umbrella Policy", "Let an umbrella take the blows."),
+    ("Beside Yourself", "Won against the only one who knew every move."),
+    ("Moving Target", "Stood where the lightning was going to be, eight times."),
+    ("Chosen One (Substitute)", "Gave somebody an hour off."),
+    ("Next in Line", "Turned round, and saw who was standing there."),
+    ("Number Twelve", "Was there for a day that had never happened before."),
+    ("Support Group", "Brought snacks."),
 ];
 
 pub fn xp_for(lvl: u32) -> u32 {

@@ -92,6 +92,9 @@ pub struct Resonance {
     n: u32,
 }
 
+/// Whoever is not an enemy is looked at under a number from here on: his place among the folk.
+pub const FOLK: u32 = 1 << 24;
+
 impl Resonance {
     pub fn ready(&self) -> bool {
         self.sync >= 1.0 && self.left <= 0.0
@@ -133,7 +136,7 @@ impl Game {
 
     /// Something went well.
     pub fn attune(&mut self, k: f32) {
-        if !self.attuned() || self.resonating() || self.reso.sync >= 1.0 || self.hero.act == Act::Dead {
+        if !self.attuned() || self.others.taken || self.resonating() || self.reso.sync >= 1.0 || self.hero.act == Act::Dead {
             return;
         }
         self.reso.sync = (self.reso.sync + k).min(1.0);
@@ -165,6 +168,10 @@ impl Game {
         }
         if self.resonating() {
             return self.wind_up();
+        }
+        if self.others.taken {
+            self.fx.ui("deny");
+            return;
         }
         if self.reso.sync < 1.0 {
             self.fx.ui("deny");
@@ -252,11 +259,15 @@ impl Game {
 
     pub fn step_resonance(&mut self, dh: f32, real: f32) {
         if let Some(c) = &mut self.reso.close {
+            let before = c.t;
             c.t += real;
+            let (now, who) = (c.t, c.who);
             if c.t >= c.len {
                 let then = c.then;
                 self.reso.close = None;
                 then(self);
+            } else if let Some(i) = who.and_then(|id| id.checked_sub(FOLK)) {
+                self.unmask(i as usize, before, now, real);
             }
             return;
         }
@@ -535,6 +546,7 @@ impl Game {
         };
         match who {
             None => Some(man(&self.hero.body)),
+            Some(id) if id >= FOLK => self.folk.get((id - FOLK) as usize).map(|f| man(&f.body)),
             Some(id) => {
                 let f = self.foes.iter().find(|f| f.id == id)?;
                 match &f.body {
@@ -568,12 +580,18 @@ impl Game {
         match c.who {
             // The face in the dark, so that there is nothing but the eyes.
             None => self.hero.body.draw(&self.stage, 1, &Look { tint: Vec3::new(0.30, 0.29, 0.50), rim: 0.9, ..self.hero.look }, list),
+            Some(id) if id >= FOLK => {
+                let i = (id - FOLK) as usize;
+                self.folk[i].body.draw(&self.stage, 10 + i as u32, &Look { rim: 0.9, ..Look::default() }, list);
+                self.fx.draw_splinters(list);
+            }
             Some(id) => self.draw_one(id, list),
         }
         let v = list.view;
         let (ahead, right) = (v.rot * Vec3::NEG_Z, v.rot * Vec3::X);
         let color = match c.who {
             None => TWIN[1],
+            Some(id) if id >= FOLK => Vec3::new(0.26, 0.22, 0.85),
             Some(_) => Vec3::new(0.9, 0.10, 0.08),
         };
         let mut s = Shape::new(shape::RUSH, eyes + ahead * 0.84 * k, 1.2 * k, color);
@@ -600,13 +618,15 @@ impl Game {
     }
 
     /// The name that belongs to the close-up, for the page.
-    pub fn close_name(&self) -> Option<(f32, &'static str, bool)> {
+    /// How far the look has got, whose it is, and whether that is us (0), a foe (1) or a person (2).
+    pub fn close_name(&self) -> Option<(f32, &'static str, u32)> {
         let c = self.reso.close.as_ref()?;
         let name = match c.who {
             None => "Resonance",
+            Some(id) if id >= FOLK => if self.folk[(id - FOLK) as usize].body.mask.is_some() { "The Collector" } else { "Number 4,022,000" },
             Some(id) => self.foes.iter().find(|f| f.id == id).map_or("", |f| f.info().name),
         };
-        Some((saturate(c.t / c.len), name, c.who.is_some()))
+        Some((saturate(c.t / c.len), name, c.who.map_or(0, |id| 1 + (id >= FOLK) as u32)))
     }
 
     /// Keys that belong to it.

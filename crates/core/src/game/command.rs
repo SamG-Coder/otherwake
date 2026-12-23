@@ -135,6 +135,22 @@ impl Game {
                 self.new_story(arg);
                 yes(true)
             }
+            // What was before that: from the beginning, and what the page answers on the way.
+            "past" => {
+                self.show_title(false);
+                self.begin_past();
+                // Whoever builds it does not want to watch all of it every time.
+                if let Some((p, _)) = super::past::PARTS.iter().find(|p| p.1 == arg) {
+                    self.part(*p);
+                }
+                yes(true)
+            }
+            "still" => yes(self.draw_still(n)),
+            "turned" => {
+                self.turned();
+                yes(true)
+            }
+            "named" => yes(self.named(arg)),
             "load" => {
                 self.show_title(false);
                 yes(self.restore(arg))
@@ -149,7 +165,7 @@ impl Game {
             self.chat = false;
             return yes(true);
         }
-        if self.quiet() || !self.story.met || self.title_on || matches!(self.hero.act, Act::Dead | Act::Lie) {
+        if self.quiet() || !self.story.met || self.others.taken || self.title_on || matches!(self.hero.act, Act::Dead | Act::Lie) {
             return yes(false);
         }
         self.chat = true;
@@ -210,6 +226,7 @@ impl Game {
             .collect();
         let trinkets: Vec<String> = TRINKETS
             .iter()
+            .chain(&KEEPSAKES)
             .filter(|t| s.has(**t))
             .map(|t| {
                 object(|j| {
@@ -268,6 +285,7 @@ impl Game {
             j.num("atk", s.atk()).num("mag", s.magic()).num("def", s.def()).num("crit", s.crit() * 100.0).num("cd", s.crit_dmg() * 100.0).num("think", s.focus_time());
             j.raw("now", &sums(s)).list("next", &next).list("fresh", &self.fresh.map(|n| n.to_string())).list("quests", &self.diary()).str("place", self.place_name());
             j.list("stats", &stats).list("bag", &bag).list("trinkets", &trinkets).list("spells", &spells).list("echoes", &echoes).int("window", s.window() as u32);
+            j.list("lots", &self.fate_book()).int("lotn", super::fate::LOTS.len() as u32).int("opened", self.fate.opened).int("broken", self.fate.broken);
             j.list("notes", &notes).int("creatures", BREEDS.len() as u32).strs("titles", &s.titles).strs("why", &why).str("quest", quest).str("task", &task).yes("thinking", q.thinking).yes("binding", q.binding);
             j.obj("weapon", |j| {
                 j.str("k", ["sword0", "sword1", "sword2"][s.weapon]).str("t", w.name).int("plus", s.plus).int("atk", (w.atk + 3.0 * s.plus as f32) as u32).str("x", w.text);
@@ -299,6 +317,12 @@ impl Game {
         }
         if let Some(r) = &q.rift {
             add("rift", r.pos, &format!("Rift, rank {}", rank(r.lvl)), 0, true);
+        }
+        for (i, p) in self.fate.parcels.iter().enumerate().filter(|(_, p)| p.lies()) {
+            add("parcel", p.pos, if p.shaken { p.lot.sort().word() } else { "A parcel" }, i, true);
+        }
+        for (i, (p, name, known)) in self.people_about().enumerate() {
+            add("person", p, name, i, known);
         }
         if q.has("camp") && !q.has("campdone") {
             add("camp", self.world.spot("camp").pos, "Goblin camp", 0, true);

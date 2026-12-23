@@ -314,9 +314,9 @@ impl Game {
             }
             Id::Shelf => {
                 let t = if has(&["choose", "chose", "chosen", "pick", "picked", "why"]) {
-                    "I was the last one on the shelf, so it wasn't much of a contest. But you picked me up as though it were. I haven't forgotten that."
+                    "I was lost property, and the only other thing left was a gift card, so it wasn't much of a contest. But you picked me up as though it were. I haven't forgotten that."
                 } else {
-                    "Infinite Mana and a Holy Sword. The first one went at nine. The second was reserved for somebody chosen. And at the end there was me, with a label that only said \"someone to ask\"."
+                    "Infinite Mana, which went at nine to a schoolboy. A Holy Sword that won't let go of somebody from accounting. Start Over, out for repair. And at the end there was me, still typing."
                 };
                 self.plain(t, "Recall", "the shelf")
             }
@@ -375,6 +375,104 @@ impl Game {
                 let place = ["It's on key", "All four slots"].iter().filter_map(|k| r.text.find(k)).min().map_or("", |i| &r.text[i..]).to_string();
                 r.text = format!("I call it \"{name}\". {line} {place}");
                 r
+            }
+            Id::Cursed => {
+                let mut t: Vec<String> = vec![];
+                let mut chips = vec![];
+                for a in &self.fate.on {
+                    let s = a.lot.slip();
+                    if s.sort == Sort::Event {
+                        continue;
+                    }
+                    let left = if a.left.is_finite() { format!(" It wears off by itself in {} seconds.", a.left.ceil()) } else { String::new() };
+                    t.push(match s.sort {
+                        Sort::Curse => format!("{}. {} The good side: {} The way out: {}, {} of {}.{left}", s.name, s.what, lower(s.but), lower(s.out), (a.n.min(a.of)) as u32, a.of as u32),
+                        _ => format!("{}, and that's a gift. {}{left}", s.name, s.what),
+                    });
+                    chips.push(("Read", format!("slips/{}.txt", s.key)));
+                }
+                if t.is_empty() {
+                    let t = if self.fate.broken > 0 {
+                        format!("Nothing at the moment. You've broken {} so far. If you miss it, there's probably a parcel lying about somewhere.", count(self.fate.broken))
+                    } else if self.story.has("parcels") {
+                        "Not at the moment. The curses come in parcels, and they growl when you shake them. Every one of them has a good side and a way out, and I can read you both.".to_string()
+                    } else {
+                        "Not that I can see. You're a bit scruffy, but that's not a curse. That's a coat.".to_string()
+                    };
+                    return self.plain(&t, "Scan", "you");
+                }
+                let mut r = self.plain(&t.join(" And then there's "), "", "");
+                r.chips = chips;
+                r
+            }
+            Id::Parcels => {
+                let me = self.hero.pos;
+                let near = self.fate.parcels.iter().filter(|p| p.lies()).map(|p| p.pos).min_by(|a, b| a.distance(me).total_cmp(&b.distance(me)));
+                if !self.story.has("dropped") {
+                    return self.plain("You signed for one, and look where that got you. I hope that was the last of them. I don't believe it was the last of them.", "Recall", "the crossing");
+                }
+                let what = "Returned goods from the Reincarnation Desk. A curse, a gift, or something that happens. Shake one first: the curses growl, the gifts hum, the rest rattles.";
+                match near {
+                    Some(p) if !in_crypt(me) => {
+                        self.lead_to(p);
+                        self.plain(&format!("{what} The nearest one's {} metres away. I've lit the way.", (p.distance(me) / 5.0).round() * 5.0), "Pathfind", "parcel")
+                    }
+                    _ => self.plain(&format!("{what} I can't see one from here. They come down all over the valley, though."), "Scan", "sky"),
+                }
+            }
+            Id::Fellows => {
+                let met: Vec<&str> = [("met souta", "Souta, who can't switch it off"), ("met noriko", "Noriko, who'd like to put hers down"), ("met idris", "Idris, who's done today before")].iter().filter(|x| self.story.has(x.0)).map(|x| x.1).collect();
+                let n = met.len();
+                let t = if self.story.has("support") {
+                    "Four that I know of, and they meet by the fountain in the evenings. Souta brings smoke, Noriko brings the minutes, Idris brings bread, and somebody hands out numbers. They're all number one.".to_string()
+                } else if self.story.has("collected") {
+                    "Four, that I know of. Souta, Noriko, Idris, and the one who was standing right behind you. I've heard that they'd like to meet by the fountain, of an evening. You'd be the fifth. I'd be the lamp.".to_string()
+                } else if n == 0 {
+                    "The ticket said four million and something. I don't think we're the only ones who got off here. Keep an eye on the roads. I'll tell you if I see trainers.".to_string()
+                } else {
+                    let list = if n == 1 { met[0].to_string() } else { format!("{}, and {}", met[..n - 1].join(". "), met[n - 1]) };
+                    let rest = match () {
+                        _ if self.story.has("warned") => "And one in a mask, who asks for things at night. I'd rather that we met him with a plan.",
+                        _ if n == 3 => "That's three. The lady at the Desk mentioned a fourth, and she didn't smile when she did.",
+                        _ => "I don't think that's all of them. They walk the roads, like us.",
+                    };
+                    format!("So far: {list}. {rest}")
+                };
+                self.plain(&t, "Recall", "the queue")
+            }
+            Id::Order => {
+                let sort = if has(&["curse", "cursed"]) {
+                    Some(Sort::Curse)
+                } else if has(&["gift", "present", "blessing", "bless"]) {
+                    Some(Sort::Gift)
+                } else if has(&["event", "happen"]) {
+                    Some(Sort::Event)
+                } else {
+                    None
+                };
+                if self.order_parcel(sort) {
+                    let t = match sort {
+                        Some(Sort::Curse) => "You want one? On purpose? ...All right. I've put in a request, and I've ticked the box that says \"yes, we're sure\". Look up.",
+                        Some(Sort::Gift) => "I've asked nicely. I can't promise it's something you need, but it hums. Look up.",
+                        Some(Sort::Event) => "I've asked for \"something, anything\". They sounded pleased. That worries me a little. Look up.",
+                        None => "I waved at the sky, and I think it waved back. Look up.",
+                    };
+                    return self.plain(t, "Order", sort.map_or("one of anything", |s| ["one curse", "one gift", "one event"][s as usize]));
+                }
+                let t = if self.story.beat <= Beat::Guild {
+                    "I don't know anybody we could order from. Not yet, anyway. Let's get you registered first, then things tend to find you."
+                } else if in_crypt(self.hero.pos) {
+                    "They don't deliver underground. I've read the terms. It's one of the few things they're strict about."
+                } else if self.fate.event().is_some() {
+                    "There's already something going on! One thing at a time. I say that mostly to myself."
+                } else if self.danger() {
+                    "In the middle of this? I admire you. No. Let's finish here first."
+                } else if self.fate.asked > 0.0 {
+                    "They've only just been here. Give them a couple of minutes, they've got one truck."
+                } else {
+                    "They won't deliver this close to the village. There's been a complaint, and it was about a goat. Let's walk a bit further out."
+                };
+                self.plain(t, "Order", "declined")
             }
             Id::Unleash => {
                 let text = typed.join(" ");
@@ -583,7 +681,7 @@ impl Game {
             }
             Id::Recap => {
                 let b = self.story.beat;
-                let mut t = vec!["You were hit by a truck and woke up on a hill, with somebody else's sword and me."];
+                let mut t = vec!["You signed for a parcel and woke up on a hill, with somebody else's sword and me."];
                 if b >= Beat::Guild {
                     t.push("Lanternrest took us in. Everyone there is tired, and they all have the same bad dream.");
                 }
@@ -724,5 +822,52 @@ impl Game {
             }
             _ => self.plain("I had an answer for that, and I've put it somewhere safe. Ask me another way?", "", ""),
         }
+    }
+}
+
+/// The others, who are no fixed part of the valley: what one knows of them has to be found out.
+impl Game {
+    /// What there is to say about somebody, or more of it.
+    pub(super) fn knows_person(&self, i: usize, more: bool) -> String {
+        use crate::cast::Who;
+        let p = &PEOPLE[i];
+        let has = |k: &str| self.story.has(k);
+        let t = match (p.who, more) {
+            (Who::Souta, _) if !has("met souta") => "I've never seen him before. But those are trainers, {name}. From our side of things. Nobody here makes trainers.",
+            (Who::Noriko, _) if !has("met noriko") => "I don't know her. I do know that suit, though. That's an office suit. And the sword is pulling, not her.",
+            (Who::Idris, _) if !has("met idris") => "No idea. But he looked up before we came round the bend. I'd like to know how.",
+            (Who::Collector, _) if !has("collected") && !has("warned") => "The lady at the Desk said not to lend anything to the one in the mask. She didn't say who that was. She just stopped smiling for a moment.",
+            (Who::Collector, false) if has("collected") => "Number 4,022,000. He stood right behind you in the queue and never got anything at all. Now he runs the Returns counter in Lanternrest, and he's marvellous at it.",
+            (Who::Collector, true) if has("collected") => "He asks me things, you know, whenever you walk past. Mostly small ones. Nobody had ever told him that one's allowed to just ask.",
+            (Who::Souta, true) if has("aimed") => "His aim's coming along. The last thing he hit by accident was a bush, and he apologised to it.",
+            (Who::Noriko, true) if has("duel") => "It sulks now and then, since you won, and then she gets to sit down. She says it's the nicest thing anybody's ever done for her.",
+            (Who::Idris, false) if has("idris after") => "Idris. He had the same Tuesday eleven times, and now it's Wednesday. He keeps stopping to look at things. I don't blame him. Wednesday's new.",
+            (Who::Idris, true) if has("idris after") => "He doesn't know what I'm going to say any more. He laughs at my jokes now. I hadn't realised that he never had.",
+            (_, true) => p.more,
+            (_, false) => p.text,
+        };
+        t.replace("{name}", &self.sheet.name)
+    }
+    pub(super) fn about_person(&mut self, i: usize) -> Reply {
+        let t = self.knows_person(i, false);
+        let name = self.folk.iter().position(|f| f.who == PEOPLE[i].who).map_or("", |k| self.name_here(k));
+        if self.whereabouts(Topic::Person(i)).is_none() {
+            return self.plain(&t, "Recall", name);
+        }
+        self.claude.mind.offer = Some(Offer::Lead(Topic::Person(i)));
+        self.plain(&format!("{t} Shall I show you the way?"), "Recall", name)
+    }
+    /// Somebody is asked for who is not there.
+    pub(super) fn missing(&self, i: usize) -> String {
+        use crate::cast::Who;
+        let has = |k: &str| self.story.has(k);
+        match PEOPLE[i].who {
+            Who::Souta if has("met souta") => "He's out of my reach. He goes up and down the road between Awakening Hill and the village. Follow the smoke.",
+            Who::Noriko if has("met noriko") => "Not from here. The sword takes her up and down the north road. It's got no sense of time, and she's got no say.",
+            Who::Idris if has("met idris") => "I can't feel him from here. He's never anywhere for long, and then he's already standing where you're going.",
+            Who::Collector if has("warned") => "He isn't anywhere at the moment. He comes at night, on the road, when nobody else is about. I'm not in a hurry.",
+            _ => "I don't know anybody like that yet. There's a lot of road, though, and some of the footprints have a brand name in them.",
+        }
+        .to_string()
     }
 }

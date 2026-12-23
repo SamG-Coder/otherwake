@@ -16,7 +16,7 @@ struct Frame {
   cam_fwd: vec4f,            // xyz, w = near plane
   size: vec4f,               // render width, height and their inverses
   jitter: vec4f,             // xy = jitter in clip units, z = frame index, w = delta time
-  light_dir: vec4f,          // towards the sun, or the moon at night
+  light_dir: vec4f,          // towards the sun, or the moon at night; w = how hard it rains
   light_col: vec4f,          // its colour at the ground, w = shadow softness
   sun_dir: vec4f,            // the sun itself, even below the horizon; w = night 0..1
   moon_dir: vec4f,           // w = cloud cover
@@ -34,7 +34,7 @@ struct Frame {
   tiles: vec4f,              // light tiles across and down, light count, cloud shadow strength
   window: vec4f,             // indoors: centre and radius of the opening the light falls through
   dial: vec4f,               // turns of the short and long hand, 1 if it is the clock
-  impact: vec4f,             // where on the screen a heavy blow lands, which of its two drawings is up
+  impact: vec4f,             // where on the screen a heavy blow lands, which of its two drawings is up, how much the world is a page of manga
   impact_col: vec4f,         // its colour, w = how bright the player wants the picture
   lens: vec4f,               // for scenes: sharp this far away, how much the rest blurs, depth of the sharp part, 1 if nothing fades before it
   hero: vec4f,               // the hero's chest, and how much of whatever stands before it thins out

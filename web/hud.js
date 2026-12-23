@@ -4,6 +4,7 @@
 import { icon, spark, esc } from './icons.js';
 import { kbd, keyName, keyed, rich, touched } from './keys.js';
 import { $, clamp, replay } from './parts.js';
+import { Fates } from './fate.js';
 
 const TAU = Math.PI * 2;
 const ease = (a, b, x) => {
@@ -46,7 +47,11 @@ const POPS = {
   block: [1.15, '#a9d8ff', 600, SYS],
   word: [1.5, '#fff1d8', 600, `italic ${BOOK}`],
   alert: [2.6, '#ffd64a', 700, SYS],
+  shout: [2.35, '#fff6ea', 800, `italic ${SYS}`, 'rgb(172 38 24 / .96)'],
 };
+
+/** Where Claude's line reaches while it is not in anybody's way. */
+const NONE = { right: 0, bottom: 0 };
 
 export class Hud {
   /** `heard` is told whatever Claude says. */
@@ -74,6 +79,7 @@ export class Hud {
       $('slots').append(el);
       return el;
     });
+    this.fates = new Fates(sound);
     this.clear();
     this.resize();
   }
@@ -117,11 +123,13 @@ export class Hud {
     this.old = {};
     this.lines = { say: -1, call: -1 };
     this.said = null;
+    this.lid = NONE;
     this.hurt = 0;
     this.scared = false;
     /** What waits for the middle of the screen, and how long that is taken. */
     this.queue = [];
     this.taken = 0;
+    this.fates.clear();
     this.had = { potion: false, spell: false };
     for (const id of ['toasts', 'notices']) $(id).replaceChildren();
     for (const id of ['region', 'card', 'gained']) show($(id), false);
@@ -153,6 +161,10 @@ export class Hud {
     this.skills(h);
     this.boss(h);
     this.voice(h, dt);
+    if (play) {
+      this.fates.draw(h, dt);
+      vary(this.root, '--rows', this.fates.rows);
+    }
     mark($('say'), 'away', h.chat);
     const press = h.chat ? '' : h.strike ? 'strike' : h.plea ? 'plea' : '';
     if (press !== this.pressing) {
@@ -165,7 +177,8 @@ export class Hud {
     show($('think'), h.think);
     if (h.think) text($('think').lastElementChild, `${h.thought.toFixed(1)} s`);
     if (play && !quiet && !eyes) this.next(h, dt);
-    this.canvas(h, dt, play && !quiet && !eyes);
+    if (h.m === 'walk' && !quiet) this.stroll(h, dt);
+    else this.canvas(h, dt, play && !quiet && !eyes);
     this.old = h;
   }
 
@@ -315,13 +328,13 @@ export class Hud {
     const k = h.close;
     if (el.who !== h.cn || el.hidden) {
       el.who = h.cn;
-      el.classList.toggle('foe', !!h.cf);
+      el.className = ['', 'foe', 'person'][h.cf];
       const [small, name] = el.lastElementChild.children;
-      small.textContent = h.cf ? (h.boss ? `Rank ${h.boss.r}` : '') : 'You and Claude';
+      small.textContent = h.cf ? (h.cf === 1 && h.boss ? `Rank ${h.boss.r}` : '') : 'You and Claude';
       name.textContent = h.cn;
     }
     vary(el, '--o', ease(0, 0.1, k) * (1 - ease(0.94, 1, k)));
-    vary(el, '--n', 1 - (1 - ease(h.cf ? 0.12 : 0.3, h.cf ? 0.34 : 0.5, k)) ** 2);
+    vary(el, '--n', 1 - (1 - (h.cf ? ease(0.12, 0.34, k) : ease(0.3, 0.5, k))) ** 2);
     vary(el, '--k', k);
   }
 
@@ -343,6 +356,16 @@ export class Hud {
   voice(h, dt) {
     const s = h.say;
     const el = $('say');
+    // Where somebody always had an answer there is nothing now.
+    if (!h.lost !== !this.old.lost) {
+      this.said = null;
+      this.lid = NONE;
+      mark(this.root, 'lost', h.lost);
+      el.lastElementChild.innerHTML = h.lost ? '\u2026' : '';
+      show(el, true);
+      mark(el, 'gone', !h.lost);
+      mark(el, 'talking', false);
+    }
     if (s && s.c) {
       if (this.lines.call !== s.n) {
         this.lines.call = s.n;
@@ -365,10 +388,14 @@ export class Hud {
       if (k !== l.k) {
         l.k = k;
         el.lastElementChild.innerHTML = `${esc(l.all.slice(0, k))}<i>${esc(l.all.slice(k))}</i>`;
+        // On a phone this hangs from the top, and whoever else is speaking keeps below it.
+        l.lid ??= touched() ? el.getBoundingClientRect() : NONE;
+        this.lid = l.lid;
       }
       if (k === l.all.length) mark(el, 'talking', false);
       if (!s || (s.c && l.n > l.all.length + 60)) {
         this.said = null;
+        this.lid = NONE;
         mark(el, 'gone', true);
       }
     }
@@ -379,7 +406,7 @@ export class Hud {
   event(e) {
     switch (e.e) {
       case 'toast': {
-        const k = { quest: ['note', ''], note: ['note', 'warm'], title: ['title', 'gold'], rift: ['rift2', 'rift'], stone: ['stone', ''], lore: ['note', 'warm'] }[e.k] ?? ['star', ''];
+        const k = { quest: ['note', ''], note: ['note', 'warm'], title: ['title', 'gold'], rift: ['rift2', 'rift'], stone: ['stone', ''], lore: ['note', 'warm'], parcel: ['parcel', 'box'], person: ['person', ''] }[e.k] ?? ['star', ''];
         return this.toast(k[0], e.t, e.x, k[1]);
       }
       case 'item': {
@@ -395,10 +422,12 @@ export class Hud {
         return this.later(3 + e.l.join('').length * 0.045, () => this.notice(`<h3>${esc(e.t)}</h3>${e.l.map((l) => `<p>${esc(l)}</p>`).join('')}`));
       case 'level':
         return this.level(e);
+      case 'fate':
+        return this.fates.event(e);
       case 'thought':
         return this.toast('think', `Thought for ${e.t.toFixed(1)} seconds`, '', 'warm');
       case 'boss':
-        return this.card(e.n, e.s, e.r, e.d);
+        return this.card(e.n, e.s, e.r, e.d, e.k);
       case 'region':
         return this.later(e.new ? 5.2 : 3, () => this.banner(e.t, e.x, !e.new));
       case 'tool':
@@ -470,9 +499,10 @@ export class Hud {
     this.later(3.2, () => this.notice(`<h3>${e.up ? 'Rank up' : 'Level up'}</h3><div class="big">${line}</div><p>${e.up ? `Level ${e.n}. ` : ''}Three points to spend. ${rich('Press Tab')}</p>`));
   }
 
-  /** Someone with a name of their own. */
-  card(name, sub, rank, secs) {
+  /** Someone with a name of their own: to fight, or, as a `person`, to talk to. */
+  card(name, sub, rank, secs, kind = '') {
     const el = $('card');
+    el.className = kind;
     el.style.setProperty('--d', `${secs}s`);
     const [r, h, p] = el.firstElementChild.children;
     data(r, 'rank', rank);
@@ -540,6 +570,17 @@ export class Hud {
     for (const b of h.behind ?? []) this.behind(b);
     if (h.use) touched() ? this.spot(h.use) : this.prompt(h.use);
     for (const p of h.pops ?? []) this.pop(p);
+  }
+
+  /** Before all this there is nothing to see but what is in reach, and the way for whoever has lost it. */
+  stroll(h, dt) {
+    this.wipe();
+    this.stale = true;
+    const { goal, use } = h;
+    if (!this.far || !goal || Math.abs(goal[2] - this.far) > 1.5) [this.far, this.lost] = [goal?.[2], 0];
+    this.lost += dt;
+    if (goal && this.lost > 7) this.goal(goal);
+    if (use) touched() ? this.spot(use) : this.prompt(use);
   }
 
   /** Gold with a white edge: where the quest goes. */
@@ -611,11 +652,22 @@ export class Hud {
         this.words(d < 1000 ? `${d} m` : `${(d / 1000).toFixed(1)} km`, x, my + u * 1.3, u * 0.95, '#ffe9b4', 600, SYS, 'rgb(0 0 0 / .7)');
         continue;
       }
-      g.fillStyle = { stone: '#8fd0ff', rift: '#b58cff', foe: `rgb(${PERIL[this.settings.peril] ?? PERIL[0]})` }[kind];
+      if (kind === 'event') {
+        this.star(x, my, u * 0.62);
+        continue;
+      }
+      g.fillStyle = { stone: '#8fd0ff', rift: '#b58cff', parcel: '#e6b577', person: '#d9ecff', foe: `rgb(${PERIL[this.settings.peril] ?? PERIL[0]})` }[kind];
       g.strokeStyle = 'rgb(4 8 18 / .8)';
       g.lineWidth = 2;
       g.beginPath();
       if (kind === 'foe') g.arc(x, my, u * 0.24, 0, TAU);
+      else if (kind === 'parcel') g.rect(x - u * 0.34, my - u * 0.26, u * 0.68, u * 0.56);
+      else if (kind === 'person') {
+        // A head, and shoulders below it.
+        g.arc(x, my - u * 0.22, u * 0.21, 0, TAU);
+        g.moveTo(x + u * 0.38, my + u * 0.44);
+        g.arc(x, my + u * 0.44, u * 0.38, 0, Math.PI, true);
+      }
       else {
         const w = u * (kind === 'stone' ? 0.24 : 0.3);
         g.moveTo(x, my - u * 0.46);
@@ -629,6 +681,20 @@ export class Hud {
       g.fill();
     }
     g.globalAlpha = 1;
+  }
+
+  /** Four points, for things that happen now and not for long. */
+  star(x, y, r) {
+    const { g } = this;
+    g.beginPath();
+    for (let k = 0; k < 8; k++) {
+      const [a, d] = [(k * TAU) / 8, k % 2 ? r * 0.36 : r];
+      g.lineTo(x + Math.sin(a) * d, y - Math.cos(a) * d);
+    }
+    g.closePath();
+    g.stroke();
+    g.fillStyle = '#ffe08a';
+    g.fill();
   }
 
   /** A sign over the place itself, on a thin stalk. */
@@ -790,18 +856,108 @@ export class Hud {
     this.words(t, left + kw + u, py + u * 0.05, u * 1.12, '#ffffff', 500, SYS, null, 'left');
   }
 
+  /**
+   * What somebody calls out: a bubble with its tail at the mouth it came from. The sword has edges
+   * even here, and hangs below, so that both can be read at once.
+   */
+  bubble(x, y, d, t, sharp, age) {
+    const { g, u } = this;
+    const phone = touched();
+    const k = clamp(12 / d, 0.74, 1.12) * (phone ? 0.88 : 1);
+    const size = u * (sharp ? 1.08 : 1.22) * k;
+    g.font = `${sharp ? 'italic 700' : '600'} ${size.toFixed(1)}px ${SYS}`;
+    const lines = [''];
+    // A slip is in the way at the left, or on a phone at the top, where Claude's line hangs as well.
+    const slip = this.fates.edge;
+    const [lid, edge] = phone ? [Math.max(this.lid.bottom, slip?.bottom ?? 0), Math.max(this.lid.right, slip?.right ?? 0)] : [0, 0];
+    const long = g.measureText(t).width;
+    const pad = size * (sharp ? 1.5 : 1.15);
+    const free = this.w - this.sr - edge - u * 1.2;
+    const most = Math.min(Math.max(size * 13, long * 0.56), phone && !sharp ? Math.max(free - 2 * pad, size * 9) : 1e9);
+    for (const w of t.split(' ')) {
+      const l = lines[lines.length - 1];
+      if (l && g.measureText(`${l} ${w}`).width > most) lines.push(w);
+      else lines[lines.length - 1] = l ? `${l} ${w}` : w;
+    }
+    const a = Math.max(...lines.map((l) => g.measureText(l).width)) / 2 + pad;
+    const b = lines.length * size * 0.6 + size * (sharp ? 0.85 : 0.62);
+    const side = sharp ? 1 : -1;
+    let top = Math.max(this.room.top, lid) + b;
+    let low = this.h - this.room.bottom - b;
+    let cx = x + side * size * 1.6;
+    let cy = y + side * (b + size * 1.15);
+    if (cy < top) {
+      // No room above the head, so beside it, away from the middle.
+      cx = x + (phone || x > this.w / 2 ? 1 : -1) * (a + size * 1.6);
+      cy = y - b * 0.4;
+      if (phone && 2 * a <= free + 1) {
+        // On a phone between the quest and the spells.
+        cx = Math.max(cx, edge + a + u * 0.6);
+        [top, low] = [u * 8.6 + b, Math.max(u * 8.6 + b, u * 13.4 - b)];
+      }
+    }
+    cx = clamp(cx, ((!phone && slip?.right) || 0) + a + u, this.w - (phone ? this.sr - u * 0.6 : 0) - a - u);
+    cy = clamp(cy, top, low);
+    // Bursts in, and is gone when the breath is.
+    const go = clamp(age / 0.13);
+    const grow = go < 1 ? 0.55 + 0.53 * go : 1 + 0.08 * (1 - ease(0.13, 0.24, age));
+    g.save();
+    g.globalAlpha = Math.min(1, go * 2) * (1 - ease(2.5, 2.85, age));
+    g.translate(cx, cy);
+    g.scale(grow, grow);
+    // Where the tail leaves, and where it points.
+    const [tx, ty] = [x - cx, y - cy];
+    const far = Math.hypot(tx, ty) || 1;
+    const reach = Math.min(1, Math.max(0, far - size * 0.5) / far);
+    const root = Math.min(0.72 / Math.max(Math.abs(tx) / a, Math.abs(ty) / b, 1e-3), reach);
+    const [nx, ny] = [(-ty / far) * size * 0.46, (tx / far) * size * 0.46];
+    const tail = new Path2D();
+    tail.moveTo(tx * root - nx, ty * root - ny);
+    tail.lineTo(tx * reach, ty * reach);
+    tail.lineTo(tx * root + nx, ty * root + ny);
+    const body = new Path2D();
+    if (sharp) {
+      // Always as many points for the same words, and always the same ones.
+      const n = 26;
+      for (let i = 0; i < n; i++) {
+        const w = (i * TAU) / n;
+        const r = i % 2 ? 1 : 1.17 + 0.13 * Math.sin(i * 12.9898 + t.length * 3.7);
+        // Between an oval and a box: words are wide.
+        const [c, s] = [Math.cos(w), Math.sin(w)];
+        const fit = 1 / (Math.abs(c) ** 3 + Math.abs(s) ** 3) ** (1 / 3);
+        body.lineTo(c * fit * r * a, s * fit * r * b);
+      }
+      body.closePath();
+    } else body.roundRect(-a, -b, a * 2, b * 2, Math.min(b, size * 1.35));
+    g.lineJoin = 'miter';
+    g.lineWidth = Math.max(2.5, size * 0.24);
+    g.strokeStyle = sharp ? '#ffd257' : '#141722';
+    g.fillStyle = sharp ? '#17131f' : '#fffdf6';
+    // The line around both of them, and then no line between them.
+    for (const p of [body, tail]) g.stroke(p);
+    for (const p of [body, tail]) g.fill(p);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = sharp ? '#ffe9ad' : '#171a26';
+    lines.forEach((l, i) => g.fillText(l, 0, (i - (lines.length - 1) / 2) * size * 1.2 + size * 0.05));
+    g.restore();
+  }
+
   pop([x, y, d, t, kind, age, seed]) {
     const { g, u } = this;
-    const [size, color, weight, face] = POPS[kind] ?? POPS.hit;
+    if (kind === 'voice' || kind === 'sword') return this.bubble(x, y, d, t, kind === 'sword', age);
+    const [size, color, weight, face, outline] = POPS[kind] ?? POPS.hit;
     const far = clamp(11 / d, 0.6, 1.2);
     const k = 1 - Math.pow(1 - clamp(age / 0.9), 2.2);
     // Numbers fly off to a side, words stay where they are.
-    const still = kind === 'word' || kind === 'alert';
-    const px = x + (still ? 0 : (seed - 0.5) * u * 5 * k);
+    const loud = kind === 'shout';
+    const still = kind === 'word' || kind === 'alert' || loud;
+    const shake = loud ? u * 0.5 * Math.pow(1 - clamp(age / 0.35), 2) : 0;
+    const px = x + (still ? shake * Math.sin(age * 130) : (seed - 0.5) * u * 5 * k);
     const py = y - u * (still ? 1 : 1.6 + seed) * k;
     const punch = 1 + (still ? 0.35 : 0.7) * Math.pow(1 - clamp(age / 0.16), 2);
     g.globalAlpha = 1 - ease(0.72, 1.08, age);
-    this.words(t, px, py, u * size * far * punch, color, weight, face);
+    this.words(t, px, py, u * size * far * punch, color, weight, face, outline);
     g.globalAlpha = 1;
   }
 }

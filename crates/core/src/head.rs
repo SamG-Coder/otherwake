@@ -227,7 +227,7 @@ pub fn skin_at(k: &Face, x: f32, y: f32) -> (Vec3, Vec3) {
 }
 
 /// How far forward the face reaches at a place, millimetres in and out.
-fn front(x: f32, y: f32) -> f32 {
+pub(crate) fn front(x: f32, y: f32) -> f32 {
     let t = (0..60).map(|i| 1.0 + i as f32 * 0.2).min_by(|a, b| (ring(*a)[0] * 1000.0 - y).abs().total_cmp(&(ring(*b)[0] * 1000.0 - y).abs())).unwrap();
     let r = ring(t);
     let q = saturate(1.0 - (x.abs() / (r[3] * 1000.0 + 6.0)).powf(2.9)).powf(1.0 / 2.9);
@@ -440,9 +440,21 @@ fn wrap_deg(a: f32) -> f32 {
 fn hairline(az: f32, recede: f32) -> f32 {
     const LINE: [[f32; 2]; 10] = [[0.0, 43.0], [26.0, 41.0], [44.0, 32.0], [57.0, 10.0], [68.0, -10.0], [90.0, -15.0], [104.0, -7.0], [125.0, -24.0], [150.0, -42.0], [180.0, -48.0]];
     let a = az.abs().min(180.0);
-    let i = (0..8).rev().find(|&i| LINE[i][0] <= a).unwrap_or(0);
+    let i = (0..9).rev().find(|&i| LINE[i][0] <= a).unwrap_or(0);
+    // One smooth line through all of them, without steps and without waves.
+    let rise = |i: usize| (LINE[i + 1][1] - LINE[i][1]) / (LINE[i + 1][0] - LINE[i][0]);
+    let slope = |i: usize| {
+        if i == 0 || i == 9 {
+            return 0.0;
+        }
+        let (u, v) = (rise(i - 1), rise(i));
+        if u * v <= 0.0 { 0.0 } else { 2.0 * u * v / (u + v) }
+    };
     let (p, q) = (LINE[i], LINE[i + 1]);
-    lerp(p[1], q[1], smoothstep(p[0], q[0], a)) + recede * smoothstep(110.0, 60.0, a)
+    let (d, t) = (q[0] - p[0], (a - p[0]) / (q[0] - p[0]));
+    let (t2, t3) = (t * t, t * t * t);
+    let y = (2.0 * t3 - 3.0 * t2 + 1.0) * p[1] + (t3 - 2.0 * t2 + t) * d * slope(i) + (3.0 * t2 - 2.0 * t3) * q[1] + (t3 - t2) * d * slope(i + 1);
+    y + recede * smoothstep(110.0, 60.0, a)
 }
 
 /// How a blade of hair is cut.
@@ -462,26 +474,54 @@ struct Cut {
     dense: f32,
 }
 impl Cut {
-    /// How far along its `i`th point of `n` lies.
-    fn at(&self, i: usize, n: usize) -> f32 {
-        1.0 - (1.0 - i as f32 / n as f32).powf(self.dense)
+    /// How far along its `n` pieces begin and end.
+    fn even(&self, n: usize) -> Vec<f32> {
+        (0..=n).map(|i| 1.0 - (1.0 - i as f32 / n as f32).powf(self.dense)).collect()
+    }
+    /// How broad it is there, 1 being its full width.
+    fn broad(&self, t: f32) -> f32 {
+        let x = ((t - self.hold) / (1.0 - self.hold)).max(0.0);
+        lerp(self.root, 1.0, smoothstep(0.0, 0.36, t)) * lerp(1.0 - x.powf(1.55), (1.0 - x).max(0.0).powf(1.10) * (1.0 + 0.62 * x), self.fine).max(0.0)
+    }
+    /// The same for a strand that bends: its pieces are the shorter, the more it turns there or
+    /// the faster it narrows, so that its outline shows no corners.
+    fn along(&self, n: usize, path: &dyn Fn(f32) -> Vec3) -> Vec<f32> {
+        const M: usize = 44;
+        let p: Vec<Vec3> = (0..=M).map(|i| path(i as f32 / M as f32)).collect();
+        let d: Vec<Vec3> = p.windows(2).map(|q| q[1] - q[0]).collect();
+        let len = d.iter().map(|d| d.length()).sum::<f32>().max(1e-6);
+        let slope: Vec<f32> = d.iter().enumerate().map(|(i, d)| (self.broad((i + 1) as f32 / M as f32) - self.broad(i as f32 / M as f32)) * self.w / d.length().max(len * 0.002)).collect();
+        let turn = |i: usize| if i == 0 || i == M { 0.0 } else { d[i - 1].normalize_or(Vec3::Y).dot(d[i].normalize_or(Vec3::Y)).clamp(-1.0, 1.0).acos() + 0.8 * (slope[i] - slope[i - 1]).abs().min(1.0) };
+        let mut sum = [0.0f32; M + 1];
+        for i in 0..M {
+            sum[i + 1] = sum[i] + d[i].length() / len + 0.62 * (turn(i) + turn(i + 1));
+        }
+        let mut j = 0;
+        (0..=n)
+            .map(|i| {
+                let want = sum[M] * i as f32 / n as f32;
+                while j + 1 < M && sum[j + 1] < want {
+                    j += 1;
+                }
+                ((j as f32 + saturate((want - sum[j]) / (sum[j + 1] - sum[j]).max(1e-6))) / M as f32).min(1.0)
+            })
+            .collect()
     }
 }
 
-/// Blade of hair along `pts`, `out` pointing away from the head. Shaded partly like one
-/// big ball, so that light falls on the hair as a whole.
+/// Blade of hair along `pts`, which lie at `ts` of its length, `out` pointing away from the head.
+/// Shaded partly like one big ball, so that light falls on the hair as a whole.
 #[allow(clippy::too_many_arguments)]
-fn blade(b: &mut Builder, pts: &[Vec3], out: &[Vec3], cut: Cut, id: usize, ball: &dyn Fn(Vec3) -> Vec3, high: &dyn Fn(Vec3) -> f32, mat: &dyn Fn(f32) -> Mat) {
+fn blade(b: &mut Builder, ts: &[f32], pts: &[Vec3], out: &[Vec3], cut: Cut, id: usize, ball: &dyn Fn(Vec3) -> Vec3, high: &dyn Fn(Vec3) -> f32, mat: &dyn Fn(f32) -> Mat) {
     const SEC: [(f32, f32); 8] = [(-1.0, 0.0), (-0.58, 0.66), (0.0, 1.0), (0.58, 0.66), (1.0, 0.0), (1.0, 0.0), (0.0, -0.42), (-1.0, 0.0)];
     let n = pts.len() - 1;
     let base = b.mesh.verts.len() as u32;
     for i in 0..=n {
-        let t = cut.at(i, n);
+        let t = ts[i];
         let d = (pts[(i + 1).min(n)] - pts[i.saturating_sub(1)]).normalize_or(Vec3::NEG_Y);
         let o = (out[i] - d * out[i].dot(d)).normalize_or(Vec3::Z);
         let side = d.cross(o);
-        let x = ((t - cut.hold) / (1.0 - cut.hold)).max(0.0);
-        let k = lerp(cut.root, 1.0, smoothstep(0.0, 0.36, t)) * lerp(1.0 - x.powf(1.55), (1.0 - x).max(0.0).powf(1.10) * (1.0 + 0.62 * x), cut.fine).max(0.0);
+        let k = cut.broad(t);
         b.with(mat(t));
         for (j, &(s, h)) in SEC.iter().enumerate() {
             let p = pts[i] + side * s * cut.w * k + o * h * cut.thick * k.sqrt() * (0.35 + 0.65 * k);
@@ -518,7 +558,8 @@ impl Body {
         neck.limb(NECK, self.j(NECK) + v3(0.0, 0.0, 0.010), at(v3(0.0, -0.030, 0.058)), 0.036 * slim, (0.040 * slim).max(0.031 * hs), 0.03);
         self.occlude(&neck);
         let from = self.mesh.verts.len();
-        self.wear(&neck, 0.0075, 0.012, &|_, _| flesh);
+        // Fine enough for the edge of the shadow on it.
+        self.wear(&neck, if k.ear > 1.0 { 0.0075 } else { 0.0050 }, 0.012, &|_, _| flesh);
         // The head throws a shadow on it, deepest under the chin.
         let chin = h.y + k.down(-0.1095) * hs;
         for v in &mut self.mesh.verts[from..] {
@@ -620,20 +661,29 @@ impl Body {
                     b.with(flesh);
                     let round = 34u32;
                     // How far in, and how far off the head there.
-                    let rows = [(1.0f32, -3.0f32), (1.02, 0.6), (0.96, 3.4), (0.86, 3.9), (0.74, 1.6), (0.0, 1.2)];
+                    // It begins behind, where it is nothing but skin.
+                    // The hollow lies deep enough for the rim to hide it from there.
+                    let rows = [(0.0f32, -4.0f32), (0.80, -4.4), (0.98, -2.4), (1.02, 0.6), (0.96, 3.6), (0.86, 4.2), (0.74, 0.2), (0.0, -0.8)];
                     let start = b.mesh.verts.len() as u32;
                     for (j, (r, up)) in rows.iter().enumerate() {
                         for i in 0..=round {
                             let p = leaf(i as f32 / round as f32) * *r;
                             let o = p.normalize_or(Vec3::Y);
-                            let n = if j == 0 { v3(-x, 0.0, 0.0) } else { v3(x * 0.8, o.y * 0.5, o.z * 0.5) }.normalize();
+                            let n = match j {
+                                0 => v3(-x, 0.0, 0.0),
+                                1 | 2 => v3(-x * 0.8, o.y * 0.5, o.z * 0.5),
+                                _ => v3(x * 0.8, o.y * 0.5, o.z * 0.5),
+                            }
+                            .normalize();
                             b.vert(v3(x * *up, p.y, p.z) * s, n, Vec2::ZERO);
                         }
                     }
                     for j in 0..rows.len() as u32 - 1 {
                         for i in 0..round {
                             let q = start + j * (round + 1) + i;
-                            b.quad_idx(q, q + 1, q + round + 2, q + round + 1);
+                            // The other ear is its mirror image, and so are its faces.
+                            let (r, s) = if x > 0.0 { (q + 1, q + round + 1) } else { (q + round + 1, q + 1) };
+                            b.quad_idx(q, r, q + round + 2, s);
                         }
                     }
                     b.with(inside);
@@ -643,8 +693,8 @@ impl Body {
                         let r: Vec<f32> = (0..=14).map(|i| { let f = i as f32 / 14.0 * (w.len() - 1) as f32; let j = (f as usize).min(w.len() - 2); lerp(w[j], w[j + 1], f - j as f32) * s }).collect();
                         b.tube(&line, &r, 8, 0.22, v3(x, 0.0, 0.0), true);
                     };
-                    stroke(&[[2.2, 12.0, -6.5], [2.4, 21.0, -1.0], [2.4, 23.0, 7.0], [2.4, 15.0, 13.0], [2.4, 3.0, 11.0], [2.2, -8.0, 5.0]], &[0.3, 1.9, 2.6, 2.7, 1.8, 0.3]);
-                    stroke(&[[2.2, 9.0, 1.5], [2.4, 2.0, 2.0], [2.4, -6.0, 0.0], [2.2, -13.0, -4.0]], &[0.6, 4.2, 4.6, 0.8]);
+                    stroke(&[[0.8, 12.0, -6.5], [1.0, 21.0, -1.0], [1.0, 23.0, 7.0], [1.0, 15.0, 13.0], [1.0, 3.0, 11.0], [0.8, -8.0, 5.0]], &[0.3, 1.9, 2.6, 2.7, 1.8, 0.3]);
+                    stroke(&[[0.6, 9.0, 1.5], [0.8, 2.0, 2.0], [0.8, -6.0, 0.0], [0.6, -13.0, -4.0]], &[0.6, 4.2, 4.6, 0.8]);
                     b.pop();
                 }
             }
@@ -672,7 +722,7 @@ impl Body {
         let fine = 1.0 / self.coarse;
         let mut b = Builder::new();
         if k.cap {
-            let (cols, rows) = ((72.0 * fine) as u32, if k.full > 0.0 { 18u32 } else { 9 });
+            let (cols, rows) = ((112.0 * fine) as u32, if k.full > 0.0 { 18u32 } else { 9 });
             // The mass is thickest over the crown and dives under the locks at the temples.
             let off = |az: f32, v: f32, el: f32| {
                 let thin = k.body * (1.0 - v.powf(5.0)) + 1.2;
@@ -755,18 +805,22 @@ impl Body {
                 // Hair combed back begins in points along the forehead.
                 let start = if l.spike { 1.0 } else if l.dyed || l.hold > 0.0 || (l.tip.z < -40.0 && l.root[0].abs() < 75.0 && l.root[1] < 60.0) { 0.06 } else { 0.55 };
                 let cut = Cut { w: w * 0.001 * hs, thick: w * if l.spike { 0.62 } else if k.full > 0.0 { 0.30 } else { 0.42 } * 0.001 * hs, root: start, hold, own: if k.full > 0.0 { 0.38 } else { 0.42 }, fine: l.fine, dense: lerp(1.0, 1.35, l.fine) };
-                let pts: Vec<Vec3> = (0..=n).map(|i| { let p = curve(&c, cut.at(i, n)); at(p + (p - SKULL).normalize_or(Vec3::Y) * puff) }).collect();
+                let path = |t: f32| { let p = curve(&c, t); at(p + (p - SKULL).normalize_or(Vec3::Y) * puff) };
+                let ts = cut.along(n, &path);
+                let pts: Vec<Vec3> = ts.iter().map(|&t| path(t)).collect();
                 let outs: Vec<Vec3> = pts.iter().map(|p| ball(*p)).collect();
                 let paint = |t: f32| {
                     let mut m = k.mat(if k.full > 0.0 { 0.35 + t * 0.65 } else { 0.15 + t * 0.85 });
                     if l.dyed {
-                        m = Mat { color: hex(k.streak) * lerp(0.75, 1.05, t), emissive: 0.10, ..m };
+                        // It begins as the rest of it does.
+                        let x = smoothstep(0.16, 0.50, t);
+                        m = Mat { color: m.color.lerp(hex(k.streak) * lerp(0.80, 1.05, t), x), emissive: 0.10 * x, ..m };
                     }
                     // How far along we are, for the lines the shader draws on it.
                     m.rough = 0.5 + 0.5 * t;
                     m.tint(l.tone)
                 };
-                blade(&mut b, &pts, &outs, cut, id, &ball, &high, &paint);
+                blade(&mut b, &ts, &pts, &outs, cut, id, &ball, &high, &paint);
             }
         }
         let from = self.mesh.verts.len();
@@ -780,10 +834,11 @@ impl Body {
         let c = self.head();
         let p = |a: f32, b: f32, z: f32| c + v3(a * x, 0.094 + k.full * 0.0007 + b * h, z) * hs;
         let line = [p(-0.10, 0.0, 0.010), p(-0.16, 0.62, 0.004), p(0.40, 1.06, -0.008), p(1.0, 0.58, -0.020)];
-        let pts: Vec<Vec3> = (0..=13).map(|i| curve(&line, i as f32 / 13.0)).collect();
         let mut b = Builder::new();
-        let cut = Cut { w: w * hs, thick: w * 0.45 * hs, root: 0.8, hold: 0.36, own: 0.42, fine: 0.0, dense: 1.0 };
-        blade(&mut b, &pts, &[Vec3::NEG_Z; 14], cut, 0, &|_| v3(0.0, 0.45, -0.89), &|_| 0.0, &|t| k.mat(0.35 + t * 0.65));
+        let cut = Cut { w: w * hs, thick: w * 0.45 * hs, root: 0.8, hold: 0.30, own: 0.42, fine: 1.0, dense: 1.0 };
+        let ts = cut.along(20, &|t| curve(&line, t));
+        let pts: Vec<Vec3> = ts.iter().map(|&t| curve(&line, t)).collect();
+        blade(&mut b, &ts, &pts, &[Vec3::NEG_Z; 21], cut, 0, &|_| v3(0.0, 0.45, -0.89), &|_| 0.0, &|t| k.mat(0.35 + t * 0.65));
         let from = self.mesh.verts.len();
         self.attach(HEAD, b);
         self.mesh.pen(from, 0.9);
@@ -847,7 +902,7 @@ impl Body {
                 let ww = w * 1.65 / m as f32;
                 // It comes out from under the rest in points; a plume does not.
                 let cut = Cut { w: ww, thick: ww * 0.42, root: if k.full > 0.0 { 0.10 } else { 0.7 }, hold: 0.52, own: 0.42, fine: 1.0, dense: 1.2 };
-                blade(&mut b, &pts, &outs, cut, 400 + i + layer * n, &|_| (out + side * x * 0.6).normalize(), &high, &|t| k.mat(0.2 + t * 0.8));
+                blade(&mut b, &cut.even(14), &pts, &outs, cut, 400 + i + layer * n, &|_| (out + side * x * 0.6).normalize(), &high, &|t| k.mat(0.2 + t * 0.8));
             }
         }
         self.hang(b, base, from, dir, len, links, 0.9);
@@ -878,7 +933,7 @@ impl Body {
         for (i, x) in [-0.5f32, 0.5, 0.0].into_iter().enumerate() {
             let pts: Vec<Vec3> = (0..=7).map(|j| { let t = j as f32 / 7.0; e + dir * len * 0.22 * t * (1.0 - 0.15 * x.abs()) + side * x * w * (0.35 + 1.1 * (t * 2.4).sin()) }).collect();
             let cut = Cut { w: w * 0.52, thick: w * 0.36, root: 0.6, hold: 0.36, own: 0.42, fine: 0.0, dense: 1.0 };
-            blade(&mut b, &pts, &[(out + side * x).normalize(); 8], cut, 430 + i, &|_| out, &|_| 0.0, &|t| k.mat(0.6 + 0.4 * t));
+            blade(&mut b, &cut.even(7), &pts, &[(out + side * x).normalize(); 8], cut, 430 + i, &|_| out, &|_| 0.0, &|t| k.mat(0.6 + 0.4 * t));
         }
         self.hang(b, base, from, dir, len, links, 0.8);
     }
@@ -923,6 +978,9 @@ impl Body {
         let m = face.mouth[0];
         let line = [(0.0, m - 7.5), (0.20, m - 6.5), (0.36, m - 0.5), (0.60, m + 14.0), (0.95, m * 0.62), (1.28, m * 0.36), (1.60, -2.0)];
         const WIDE: f32 = 1.60;
+        // One that is trimmed every morning lies close, and no strand sticks out of it.
+        let trimmed = len < 12.0;
+        let full = if trimmed { 0.0050 } else { 0.0125 };
         const EDGE: f32 = 13.4;
         let top = |a: f32| {
             let i = (0..line.len() - 1).rev().find(|&i| line[i].0 <= a).unwrap_or(0);
@@ -953,7 +1011,7 @@ impl Body {
             let mut p = skin + v3(0.0, -long(a) * s, 0.0);
             p.x *= 1.0 - 0.42 * s * s;
             p.z -= 0.010 * s * (a.cos().max(0.0)) * len * 0.01;
-            let thick = 0.0125 * smoothstep(0.0, 0.55, q) * (1.0 - s.powf(1.6)) * lerp(1.0, 0.55, saturate(a.abs() / WIDE));
+            let thick = full * smoothstep(0.0, 0.55, q) * (1.0 - s.powf(1.6)) * lerp(1.0, 0.55, saturate(a.abs() / WIDE));
             p + o * (0.0012 + thick * off + 0.0045 * smoothstep(0.0, 0.5, q) * (1.0 - 0.5 * s))
         };
         let mut b = Builder::new();
@@ -971,12 +1029,12 @@ impl Body {
             v.color = k.mat(0.10 + 0.75 * row as f32 / rows as f32).pack_color(if i < n / 2 { 1.0 } else { 0.5 });
         }
         // Strands that lie on it, pointed at both ends.
-        for (i, (a, from, w)) in [(-1.02f32, 0.30f32, 9.0f32), (-0.62, 0.42, 12.0), (-0.24, 0.46, 13.0), (0.10, 0.36, 12.0), (0.44, 0.48, 13.0), (0.84, 0.34, 10.0)].into_iter().enumerate() {
+        for (i, (a, from, w)) in [(-1.02f32, 0.30f32, 9.0f32), (-0.62, 0.42, 12.0), (-0.24, 0.46, 13.0), (0.10, 0.36, 12.0), (0.44, 0.48, 13.0), (0.84, 0.34, 10.0)].into_iter().enumerate().filter(|_| !trimmed) {
             let more = [1.06, 1.14, 1.08, 1.18, 1.10, 1.05][i];
             let pts: Vec<Vec3> = (0..=10).map(|j| { let t = j as f32 / 10.0; let v = lerp(from, 1.0, t); h + (at(a * (1.0 - 0.10 * t), v, 1.0) + v3(0.0, -long(a) * (more - 1.0) * t * t, 0.0) + v3(a.sin(), 0.0, -a.cos()) * 0.0030 * (t * PI).sin()) * hs }).collect();
             let o = v3(a.sin(), 0.12, -a.cos()).normalize();
             let cut = Cut { w: w * 0.001 * hs, thick: w * 0.00030 * hs, root: 0.04, hold: 0.36, own: 0.42, fine: 0.0, dense: 1.0 };
-            blade(&mut b, &pts, &[o; 11], cut, 0, &|_| o, &|_| 0.0, &|t| k.mat(0.35 + t * 0.65));
+            blade(&mut b, &cut.even(10), &pts, &[o; 11], cut, 0, &|_| o, &|_| 0.0, &|t| k.mat(0.35 + t * 0.65));
         }
         let from = self.mesh.verts.len();
         self.attach(HEAD, b);
@@ -989,17 +1047,17 @@ impl Body {
         let h = self.head();
         let mut b = Builder::new();
         for (i, x) in [-1.0f32, 1.0].into_iter().enumerate() {
-            let pts: Vec<Vec3> = (0..=9)
+            let pts: Vec<Vec3> = (0..=16)
                 .map(|j| {
-                    let t = j as f32 / 9.0;
+                    let t = j as f32 / 16.0;
                     let y = lerp(looks.tip, looks.mouth[0], 0.56) * 0.001 - droop * 0.001 * t.powf(1.6) + 0.013 * smoothstep(0.55, 1.0, t) * (1.0 - droop * 0.06).max(0.0);
                     let (p, n) = crate::tailor::project(face, h + v3(x * (0.001 + len * 0.001 * t), y, -0.105) * hs);
-                    p + n * (0.006 + 0.005 * (t * PI).sin()) * hs
+                    p + n * (0.0012 + w * (0.00040 + 0.00036 * (t * PI).sin())) * hs
                 })
                 .collect();
             let n = v3(x * 0.25, 0.1, -1.0).normalize();
             let cut = Cut { w: w * 0.001 * hs, thick: w * 0.00065 * hs, root: 0.62, hold: 0.44, own: 0.42, fine: 0.0, dense: 1.0 };
-            blade(&mut b, &pts, &[n; 10], cut, 440 + i, &|_| n, &|_| 0.0, &|t| k.mat(0.3 + t * 0.5));
+            blade(&mut b, &cut.even(16), &pts, &[n; 17], cut, 440 + i, &|_| n, &|_| 0.0, &|t| k.mat(0.3 + t * 0.5));
         }
         let from = self.mesh.verts.len();
         self.attach(HEAD, b);

@@ -1,0 +1,122 @@
+/* The evening before: a phone in the rain, a page of a manga, a line to hold and a form to fill in. See past.js. */
+#past { display: contents; }
+#past > * { pointer-events: none; }
+#past .leave { opacity: 0; transition: opacity 0.4s, translate 0.4s; translate: 0 -0.6rem; }
+
+/* Messages, as large as if the phone were held up beside the picture. */
+.phone { position: fixed; z-index: 9; right: 5vw; bottom: 17vh; width: 23rem; display: flex; flex-direction: column; animation: appear 0.4s both; }
+.phone header { display: flex; align-items: center; justify-content: center; gap: 0.45rem; margin-bottom: 0.7rem; font: 600 1rem/1 "Segoe UI", system-ui, sans-serif; color: #fff; text-shadow: 0 1px 0.5rem #000, 0 0 2px #000; }
+.phone header .spark { width: 1.3rem; height: 1.3rem; }
+.phone > div { display: flex; flex-direction: column; gap: 0.45rem; }
+.phone p {
+  align-self: flex-start; max-width: 88%; padding: 0.55rem 0.95rem 0.6rem; border-radius: 1.15rem 1.15rem 1.15rem 0.3rem;
+  background: #f6efe4; color: #2b211a; font: 400 1.14rem/1.38 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; box-shadow: 0 0.25rem 1.1rem rgb(0 0 0 / 0.4);
+  transform-origin: 0 100%; animation: bubble 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.25) both; transition: opacity 0.6s;
+}
+.phone p.me { align-self: flex-end; background: linear-gradient(180deg, #e07f5c, #cf6844); color: #fff; border-radius: 1.15rem 1.15rem 0.3rem 1.15rem; transform-origin: 100% 100%; }
+.phone p:nth-last-child(n + 4) { opacity: 0.45; }
+.phone p:nth-last-child(3) { opacity: 0.75; }
+.phone .dots { display: flex; gap: 0.32rem; padding: 0.85rem 1rem; }
+.phone .dots i { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #a08d7c; animation: dot 1.1s ease-in-out infinite; }
+.phone .dots i:nth-child(2) { animation-delay: 0.15s; }
+.phone .dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes bubble { from { opacity: 0; transform: scale(0.6); } }
+@keyframes dot { 30% { transform: translateY(-0.28rem); background: #5f4d3f; } 60% { transform: none; } }
+body:has(.formal) .phone { opacity: 0; }
+/* A single line that has to be read now. */
+.phone.alone { right: 0; left: 0; bottom: 19vh; width: auto; align-items: center; }
+.phone.alone header { display: none; }
+.phone.alone p { max-width: none; font-size: 1.85rem; font-weight: 600; padding: 0.7rem 1.6rem 0.8rem; border-radius: 1.6rem 1.6rem 1.6rem 0.4rem; align-self: center; }
+.phone.alone .dots { padding: 1.2rem 1.6rem; }
+.phone.alone .dots i { width: 0.75rem; height: 0.75rem; }
+
+/* Words that belong to nobody */
+.words { position: fixed; z-index: 26; text-shadow: 0 0.1rem 0.9rem rgb(0 0 0 / 0.75); }
+.w-black { inset: 0; display: grid; place-content: center; font: 400 2.1rem/1.2 var(--f-show); letter-spacing: 0.42em; text-indent: 0.42em; color: #f2ebe0; animation: words 2.6s ease-in-out both; }
+.w-black b { font-weight: inherit; }
+.w-place::before { content: ""; position: absolute; inset: -4.5rem -9rem -4.5rem -9rem; z-index: -1; background: radial-gradient(closest-side, rgb(4 6 14 / 0.62), rgb(4 6 14 / 0.4) 45%, transparent); }
+.w-place { left: 5vw; bottom: 14vh; padding-left: 1.1rem; border-left: 0.16rem solid rgb(var(--coral)); animation: words 4.3s ease-in-out both; }
+.w-place b { display: block; font: 400 2.2rem/1.2 var(--f-show); letter-spacing: 0.05em; color: #fff; }
+.w-place span { font: italic 1.25rem/1.4 var(--f-book); color: #dfe4ec; }
+.w-title { left: 0; right: 0; top: 24%; display: grid; place-items: center; animation: dawns 3.7s ease-in-out both; }
+.w-title .logo { width: 54rem; max-width: 76vw; filter: drop-shadow(0 0.3rem 1.6rem rgb(20 30 70 / 0.55)); }
+@keyframes words { 0%, 100% { opacity: 0; } 18%, 80% { opacity: 1; } }
+@keyframes dawns { 0% { opacity: 0; transform: scale(1.12); filter: brightness(3) blur(0.5rem); } 16% { opacity: 1; filter: none; } 82% { opacity: 1; } 100% { opacity: 0; transform: scale(0.99); } }
+
+/* A voice at his ear */
+.spoken { position: fixed; z-index: 9; left: 0; right: 0; bottom: 12vh; display: flex; justify-content: center; align-items: center; gap: 0.6rem; padding: 0 4vw; animation: appear 0.25s both; }
+.spoken p { max-width: 44rem; padding: 0.5rem 1.2rem 0.6rem; border-radius: 1rem 1rem 1rem 0.2rem; background: linear-gradient(178deg, #fffaf2, var(--paper) 40%, var(--paper-2)); color: var(--ink); font: 1.35rem/1.4 var(--f-book); box-shadow: 0 0.3rem 1.3rem rgb(0 0 0 / 0.4); }
+
+/* How one walks */
+.how { position: fixed; z-index: 9; left: 50%; bottom: 7vh; translate: -50% 0; display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 3.4rem; white-space: nowrap; font-size: 1.4rem; text-shadow: 0 1px 3px #000; background: linear-gradient(90deg, transparent, rgb(4 6 12 / 0.72) 14%, rgb(4 6 12 / 0.72) 86%, transparent); animation: appear 0.5s both; }
+.how b { font-weight: 500; margin-right: 1.3rem; }
+.how b:last-child { margin-right: 0; }
+
+/* Please hold */
+.onhold { position: fixed; z-index: 9; width: max-content; max-width: 24rem; padding: 1rem 1.6rem 1.1rem; animation: open 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.1) both, sway 7s 0.3s ease-in-out infinite; }
+.onhold h3 { font-size: 0.95rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: rgb(var(--sys)); margin-bottom: 0.3rem; }
+.onhold p { font-size: 1.3rem; line-height: 1.4; }
+.onhold p b { font-size: 1.15em; color: #fff; }
+.onhold.free { left: 50%; top: 40%; margin-left: -13rem; width: 26rem; max-width: none; text-align: center; }
+.onhold.free p { font-size: 1.15rem; }
+@keyframes sway { 50% { translate: 0 -0.7rem; } }
+
+/* The page of a manga, and how it is turned */
+body:has(.manga) #skip { background: rgb(12 11 16 / 0.88); padding: 0.45rem 0.9rem; border-radius: 0.3rem; }
+.manga { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 27; transform-origin: 0 50%; box-shadow: 0 0 6rem rgb(0 0 0 / 0.8); }
+.touch .manga { width: 100%; height: 100%; }
+.manga.turn { animation: leaf 0.62s cubic-bezier(0.55, 0, 0.75, 0.6) forwards; }
+@keyframes leaf { 25% { filter: brightness(0.92); } to { transform: perspective(170vw) rotateY(-92deg) translateX(-2vw); filter: brightness(0.35); } }
+
+/* Name, date, and a cross here */
+.formal { display: grid; place-items: center; padding: 1rem; }
+.form {
+  position: relative; width: min(42rem, 94vw); padding: 1.8rem 2.5rem 1.9rem; color: #31261d; rotate: -1.2deg;
+  background: linear-gradient(176deg, #fffdf6, #f5eddc 60%, #ebdfc8); box-shadow: 0 0.2rem 0.4rem rgb(0 0 0 / 0.35), 0 1.4rem 4rem rgb(0 0 0 / 0.55);
+  animation: handed 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.04) both;
+}
+.form::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 0.45rem; background: repeating-linear-gradient(135deg, rgb(var(--coral)) 0 1.1rem, #fffdf6 1.1rem 2.2rem, #3d6f9e 2.2rem 3.3rem, #fffdf6 3.3rem 4.4rem); }
+.form header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-bottom: 0.55rem; margin-bottom: 0.5rem; border-bottom: 0.14rem solid #31261d; }
+.form header b { font: 400 1.75rem/1.1 var(--f-show); letter-spacing: 0.02em; }
+.form header span { font: 600 0.95rem/1.2 var(--f-sys); letter-spacing: 0.04em; color: #6d5a49; text-align: right; }
+.form > label, .form > div:not(.stamp) { display: grid; grid-template-columns: 7.6rem 1fr; align-items: center; min-height: 2.75rem; border-bottom: 1px dotted rgb(60 44 30 / 0.55); }
+.form > label > span, .form > div > span { font: 600 0.95rem/1.2 var(--f-sys); letter-spacing: 0.08em; text-transform: uppercase; color: #7b6552; }
+.form p { font: 1.18rem/1.3 var(--f-book); }
+.form .pen { font-size: 1.4rem; font-style: italic; color: #26447a; }
+.form .pen small { font-size: 0.78em; color: #6d5a49; }
+.form input { width: 100%; padding: 0.3rem 0.5rem; margin: 0.35rem 0; font: italic 1.7rem/1.25 var(--f-book); color: #26447a; background: rgb(38 68 122 / 0.07); border: 0; border-bottom: 0.14rem solid #26447a; user-select: text; -webkit-user-select: text; }
+.form input:focus { background: rgb(217 119 87 / 0.16); border-color: rgb(196 92 60); }
+.form input::placeholder { color: #8a8578; font-size: 0.82em; }
+.form .tick { display: inline-grid; place-items: center; width: 1.05em; height: 1.05em; margin-right: 0.4em; vertical-align: -0.16em; border: 0.1em solid #31261d; }
+.form .tick.on { color: #b3402a; }
+.form .tick svg.i { width: 1.5em; height: 1.5em; margin: -0.5em -0.3em 0 0; stroke-width: 3; }
+.form .tick:not(:first-child) { margin-left: 1.3em; }
+.form svg[viewBox="0 0 100 30"] { display: block; height: 2.5rem; overflow: visible; }
+.form svg[viewBox="0 0 100 30"] path { fill: none; stroke: #26447a; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.form .btn { display: block; margin: 1.2rem 0 0 auto; padding: 0.5rem 2.2rem; background: #31261d; border-color: #31261d; color: #fff8ec; font-size: 1.15rem; }
+.form .btn:focus { background: rgb(190 84 52); border-color: rgb(190 84 52); color: #fff; box-shadow: 0 0 0 0.18rem rgb(var(--coral) / 0.4); }
+.form .stamp { position: absolute; left: 50%; bottom: 1rem; padding: 0.15rem 1.3rem 0.1rem; rotate: -9deg; translate: -72% 0; border: 0.26rem solid #b3322a; border-radius: 0.4rem; color: #b3322a; font: 700 2.6rem/1.2 var(--f-sys); letter-spacing: 0.12em; text-transform: uppercase; opacity: 0; pointer-events: none; }
+.done .form .stamp { animation: stamped 0.2s cubic-bezier(0.6, 0, 0.9, 0.4) forwards; }
+@keyframes handed { from { transform: translateY(60vh) rotate(7deg); } }
+@keyframes stamped { from { opacity: 0; transform: scale(2.6); } to { opacity: 0.86; transform: none; } }
+
+/* On glass the thumbs need the lower corners. */
+.touch .phone { right: calc(var(--tr) + 0.6rem); bottom: auto; top: calc(var(--st) + 4.4rem); width: min(21rem, 40vw); }
+.touch.lefty .phone { right: auto; left: calc(var(--tl) + 0.6rem); }
+.touch .phone.alone { left: 0; right: 0; top: auto; bottom: 16vh; width: auto; }
+.touch .phone:not(.alone) p { font-size: 1.05rem; padding: 0.42rem 0.8rem 0.48rem; }
+.touch .how { bottom: calc(var(--sb) + 1.4rem); font-size: 1.2rem; }
+.touch .form .btn { min-height: 42px; }
+.touch .form input { font-size: max(16px, 1.6rem); }
+.touch.typing .formal { inset: var(--vvt, 0) 0 auto; height: var(--vvh, 100%); }
+.touch.typing .form > div:not(.stamp) { display: none; }
+.touch .low .form { padding: 1.1rem 1.7rem 1.1rem; }
+.touch .low .form > label, .touch .low .form > div:not(.stamp) { min-height: 2.2rem; }
+.touch .low .form .btn { margin-top: 0.7rem; }
+.touch .low .onhold p { font-size: 1.15rem; }
+.touch .low .w-place { bottom: 18vh; }
+
+@media (prefers-reduced-motion: reduce) {
+  .onhold, .w-title, .manga.turn, .form { animation-duration: 0.01s, 0s; }
+  .w-title { animation-duration: 3.7s; animation-name: words; }
+}

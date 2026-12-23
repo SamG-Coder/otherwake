@@ -116,10 +116,10 @@ const LEAP: (f32, f32) = (6.4, 1.85);
 
 /// One camera move of a scene.
 pub struct Take {
-    secs: f32,
-    eye: (Vec3, Vec3),
-    look: (Vec3, Vec3),
-    fov: (f32, f32),
+    pub secs: f32,
+    pub eye: (Vec3, Vec3),
+    pub look: (Vec3, Vec3),
+    pub fov: (f32, f32),
 }
 
 /// When the king begins to get up, in his scene.
@@ -127,7 +127,7 @@ const KING_UP: f32 = 9.35;
 
 pub type Cue = (f32, fn(&mut Game));
 
-fn cue(t: f32, f: fn(&mut Game)) -> Cue {
+pub(super) fn cue(t: f32, f: fn(&mut Game)) -> Cue {
     (t, f)
 }
 
@@ -146,7 +146,7 @@ pub struct Cine {
 }
 
 impl Cine {
-    fn new(name: &'static str, ease: f32, takes: Vec<Take>, cues: Vec<Cue>) -> Cine {
+    pub(super) fn new(name: &'static str, ease: f32, takes: Vec<Take>, cues: Vec<Cue>) -> Cine {
         Cine { name, takes, cues, next: 0, t: 0.0, ease, cuts: false, on: vec![] }
     }
     /// Takes as (seconds, eye from, eye to, look from, look to, field of view).
@@ -156,12 +156,12 @@ impl Cine {
         Cine::new(name, ease, takes, cues.to_vec())
     }
     /// Ends on the last picture, and the next one is the game again.
-    fn cutting(mut self) -> Cine {
+    pub(super) fn cutting(mut self) -> Cine {
         self.cuts = true;
         self
     }
     /// Take `i` stays with a face: its places are measured from the eyes.
-    fn with(mut self, i: usize, on: On) -> Cine {
+    pub(super) fn with(mut self, i: usize, on: On) -> Cine {
         self.on.push((i, on));
         self
     }
@@ -248,6 +248,8 @@ pub struct Story {
     pub until: f32,
     /// Seconds since a hand was put on the measuring stone; 0 when there is none.
     pub assay: f32,
+    /// The evening before all of this, as long as it lasts.
+    pub past: Option<super::past::Past>,
 }
 
 impl Default for Story {
@@ -277,6 +279,7 @@ impl Default for Story {
             fall: 0.0,
             until: 7.0,
             assay: 0.0,
+            past: None,
         };
         s.unlock();
         s
@@ -304,18 +307,26 @@ impl Story {
 
 pub fn known_effect(e: &str) -> bool {
     let k = e.split(' ').next().unwrap_or("");
-    ["met", "beat", "flag", "register", "give", "gold", "weapon", "shop", "forge", "sleep", "title", "xp", "end", "free", "measure"].contains(&k)
+    ["met", "beat", "flag", "register", "give", "gold", "weapon", "shop", "forge", "sleep", "title", "xp", "end", "free", "measure", "sign", "show", "name", "drop", "parcel", "survey", "trinket"].contains(&k) || (k == "other" && super::others::DOES.contains(&e.split(' ').nth(1).unwrap_or("")))
+}
+
+/// A name as it may be written down.
+pub fn clean(name: &str) -> String {
+    let name: String = name.chars().filter(|c| c.is_alphanumeric() || " '-".contains(*c)).take(18).collect();
+    let name = name.trim();
+    if name.is_empty() { "Traveller".into() } else { name.into() }
 }
 
 impl Game {
     /// A fresh life.
     pub fn new_story(&mut self, name: &str) {
-        let name: String = name.chars().filter(|c| c.is_alphanumeric() || " '-".contains(*c)).take(18).collect();
-        let name = name.trim();
-        self.sheet = super::hero::Sheet { name: if name.is_empty() { "Traveller".into() } else { name.into() }, ..Default::default() };
+        self.sheet = super::hero::Sheet { name: clean(name), ..Default::default() };
         self.story = Story { beat: Beat::Wake, ..Story::default() };
         self.story.unlock();
         self.reset();
+        self.fate.forget();
+        self.others.forget();
+        self.fill_village();
         self.hour = 7.5;
         self.meter = 0.42;
         let s = self.world.spot("start");
@@ -347,6 +358,9 @@ impl Game {
         self.hero.thinking = false;
         self.slow = (1.0, 0.0);
         self.reso = Default::default();
+        self.fate.lift();
+        self.others.lift();
+        self.others_whole();
         for n in &mut self.nests {
             n.live = false;
             n.wait = 0.0;
@@ -389,7 +403,7 @@ impl Game {
 
     /// Nobody is in charge of the hero right now.
     pub fn quiet(&self) -> bool {
-        self.title_on || self.talk.is_some() || self.stall.is_some() || self.story.cine.is_some() || self.story.fade.as_ref().is_some_and(|f| f.then.is_some())
+        self.title_on || self.talk.is_some() || self.stall.is_some() || self.story.cine.is_some() || self.story.fade.as_ref().is_some_and(|f| f.then.is_some()) || self.story.past.as_ref().is_some_and(|p| p.part != super::past::Part::Street)
     }
 
     // ------------------------------------------------------------ From beat to beat
@@ -422,6 +436,9 @@ impl Game {
     /// Quest, task and place, as the player should see them.
     pub fn objective(&self) -> (&'static str, String, Option<Vec3>) {
         let s = &self.story;
+        if let Some((quest, task, at)) = self.errand() {
+            return (quest, task.into(), at);
+        }
         let (_, _, quest, task, _) = BEATS[s.beat as usize];
         let spot = |n: &str| Some(self.world.spot(n).pos);
         let folk = |w: Who| self.folk.iter().find(|f| f.who == w).map(|f| f.pos);
@@ -559,6 +576,18 @@ impl Game {
                 }
             }
             "measure" => self.begin_assay(),
+            "sign" => self.sign(),
+            "show" => self.show_thing(arg),
+            "name" => self.ask_name(),
+            "drop" => self.drop_out(),
+            "parcel" => self.parcel(arg),
+            "survey" => self.surveyed(arg),
+            "other" => self.other_does(arg),
+            "trinket" => {
+                if let Some(t) = KEEPSAKES.into_iter().find(|t| t.key() == arg) {
+                    self.gives(t);
+                }
+            }
             "sleep" => {
                 self.story.until = arg.parse().unwrap_or(7.0);
                 self.end_talk();
@@ -627,6 +656,10 @@ impl Game {
             }
         }
         self.step_cine(real);
+        if self.story.past.is_some() {
+            self.last_leap();
+            return self.step_past(dt, real);
+        }
         self.step_assay(real);
         self.hold_king();
         self.last_leap();
@@ -827,6 +860,10 @@ impl Game {
             Breed::King => "He wished for a world without an end",
             Breed::Foreman => "Middle management",
             Breed::Nocturne => "The crickets have stopped",
+            Breed::Bailiff => "Here about the shelf",
+            Breed::Double => "Knows every move",
+            Breed::Noriko => "And the woman it will not let go of",
+            Breed::Collector => "Number 4,022,000",
             _ => "",
         };
         self.emit(|j| {
@@ -985,6 +1022,12 @@ impl Game {
     /// Below this, a blow cannot take a creature yet: scenes come first.
     pub fn floor_hp(&self, i: usize) -> f32 {
         let f = &self.foes[i];
+        match f.breed {
+            // They only want to know, and whoever only wants to know stops in time.
+            Breed::Noriko => return super::others::YIELDS * f.max,
+            Breed::Collector => return if f.stage < 2 { 0.33 } else if self.others.taken { 0.14 } else { super::others::YIELDS } * f.max,
+            _ => {}
+        }
         if f.breed != Breed::King || f.echo {
             return 0.0;
         }
@@ -1047,6 +1090,8 @@ impl Game {
             c.t = 1e6;
             self.step_cine(0.0);
             self.cam.cut = true;
+        } else {
+            self.skip_past();
         }
     }
 
@@ -1062,7 +1107,7 @@ impl Game {
             "alpha" => Breed::Alpha,
             "golem" => Breed::Golem,
             "captain" => Breed::Captain,
-            "king" | "stirs" | "strike" | "rise" => Breed::King,
+            "king" | "stirs" | "strike" | "rise" | "flash" => Breed::King,
             _ => return None,
         };
         self.foes.iter().find(|f| f.breed == b && !f.echo).map(|f| f.pos + Vec3::Y * f.height() * 0.85)
@@ -1484,6 +1529,39 @@ impl Game {
     }
 
     /// All of it in one blow: his eyes, the leap, the blow, and what it leaves behind.
+    /// One breath, eyes shut.
+    pub(super) fn take_heart(&mut self) {
+        let p = self.hero.chest();
+        self.fx.sound("charge", p, 1.0);
+        self.hero.go(Act::Guard, 0.25);
+    }
+    /// And off the ground.
+    pub(super) fn leap(&mut self) {
+        let w = crypt(0.0, HALL_Y, -127.0);
+        self.hero.place(w + Vec3::Z * LEAP.0, 0.0);
+        self.hero.go(Act::Do(Move::LeapSlash), 0.0);
+        self.hero.t = 0.27;
+        self.hero.armed = 9.0;
+        self.hero.body.settle(&self.stage);
+        if let Some(f) = self.foes.iter_mut().find(|f| f.breed == Breed::King) {
+            f.pos = w;
+            f.yaw = PI;
+        }
+        let p = self.hero.chest();
+        self.fx.sound("whoosh", p, 1.0);
+    }
+    /// The eyes and the leap, as they are seen before the blow lands.
+    pub(super) fn blow_takes(yaw: f32) -> [Take; 2] {
+        let w = crypt(0.0, HALL_Y, -127.0);
+        let (d, r, up) = (Vec3::NEG_Z, Vec3::X, Vec3::Y);
+        let h = w - d * LEAP.0;
+        let (f, s) = (yaw_dir(yaw), yaw_dir(yaw - PI * 0.5));
+        [
+            Take { secs: 1.05, eye: (f * 0.86 + s * 0.40 + up * 0.02, f * 0.74 + s * 0.34 + up * 0.01), look: (s * 0.035 - up * 0.015, s * 0.03 - up * 0.01), fov: (0.40, 0.36) },
+            Take { secs: 0.55, eye: (h + d * 1.2 + r * 3.0 + up * 0.55, w - d * 2.6 + r * 3.1 + up * 0.75), look: (h + d * 0.6 + up * 1.25, w - d * 1.5 + up * 2.0), fov: (0.88, 0.88) },
+        ]
+    }
+
     fn last_strike(&mut self) {
         if !self.foes.iter().any(|f| f.breed == Breed::King) {
             return;
@@ -1491,41 +1569,23 @@ impl Game {
         // From the first cut on all of it happens before the window.
         let w = crypt(0.0, HALL_Y, -127.0);
         let (d, r, up) = (Vec3::NEG_Z, Vec3::X, Vec3::Y);
-        let h = w - d * LEAP.0;
-        let (f, s) = (yaw_dir(self.hero.yaw), yaw_dir(self.hero.yaw - PI * 0.5));
         let mid = w - d * 0.95;
+        let [eyes, leap] = Game::blow_takes(self.hero.yaw);
         self.play(
             Cine::new(
                 "strike",
                 0.0,
                 vec![
-                    Take { secs: 1.05, eye: (f * 0.86 + s * 0.40 + up * 0.02, f * 0.74 + s * 0.34 + up * 0.01), look: (s * 0.035 - up * 0.015, s * 0.03 - up * 0.01), fov: (0.40, 0.36) },
-                    Take { secs: 0.55, eye: (h + d * 1.2 + r * 3.0 + up * 0.55, w - d * 2.6 + r * 3.1 + up * 0.75), look: (h + d * 0.6 + up * 1.25, w - d * 1.5 + up * 2.0), fov: (0.88, 0.88) },
+                    eyes,
+                    leap,
                     Take { secs: 1.65, eye: (mid + r * 4.7 - d * 1.5 + up * 0.85, mid + r * 4.2 - d * 1.4 + up * 0.95), look: (mid + d * 0.35 + up * 1.62, mid + d * 0.35 + up * 1.58), fov: (0.74, 0.70) },
                     Take { secs: 1.60, eye: (-d * 1.70 - r * 0.42 - up * 0.02, -d * 1.50 - r * 0.36 - up * 0.0), look: (up * 0.05, up * 0.02), fov: (0.50, 0.46) },
                     Take { secs: 2.40, eye: (w - d * 5.3 + r * 0.75 + up * 0.50, w - d * 4.9 + r * 0.65 + up * 0.55), look: (w - r * 0.5 + up * 2.65, w - r * 0.45 + up * 2.95), fov: (0.92, 0.92) },
                 ],
                 vec![
-                    cue(0.0, |g| {
-                        let p = g.hero.chest();
-                        g.fx.sound("charge", p, 1.0);
-                        g.hero.go(Act::Guard, 0.25);
-                    }),
+                    cue(0.0, Game::take_heart),
                     cue(0.80, |g| g.hero.go(Act::Do(Move::LeapSlash), 0.10)),
-                    cue(1.05, |g| {
-                        let w = crypt(0.0, HALL_Y, -127.0);
-                        g.hero.place(w + Vec3::Z * LEAP.0, 0.0);
-                        g.hero.go(Act::Do(Move::LeapSlash), 0.0);
-                        g.hero.t = 0.27;
-                        g.hero.armed = 9.0;
-                        g.hero.body.settle(&g.stage);
-                        if let Some(f) = g.foes.iter_mut().find(|f| f.breed == Breed::King) {
-                            f.pos = w;
-                            f.yaw = PI;
-                        }
-                        let p = g.hero.chest();
-                        g.fx.sound("whoosh", p, 1.0);
-                    }),
+                    cue(1.05, Game::leap),
                     cue(1.60, |g| {
                         let Some(f) = g.foes.iter_mut().find(|f| f.breed == Breed::King) else { return };
                         f.set(State::Show(Move::Parried));
@@ -1594,9 +1654,19 @@ impl Game {
         );
     }
 
+    /// Seconds into the last blow, also when it is only remembered beforehand.
+    pub fn last_blow(&self) -> Option<f32> {
+        let c = self.story.cine.as_ref()?;
+        match c.name {
+            "strike" => Some(c.t),
+            "flash" => Some(c.t - super::past::EYES).filter(|t| *t >= 0.0),
+            _ => None,
+        }
+    }
+
     /// While the hero is in the air of the last blow. Real seconds, like the scene.
     fn last_leap(&mut self) {
-        let Some(t) = self.story.cine.as_ref().filter(|c| c.name == "strike").map(|c| c.t) else { return };
+        let Some(t) = self.last_blow() else { return };
         if (1.05..1.75).contains(&t) {
             let k = saturate((t - 1.07) / 0.51);
             let w = crypt(0.0, HALL_Y, -127.0);
@@ -1692,6 +1762,9 @@ impl Game {
         if self.title_on {
             return Some(self.title_stand());
         }
+        if let Some(s) = self.past_stand() {
+            return Some(s);
+        }
         if let Some(c) = &self.story.cine {
             let mut s = c.stand();
             if let Some(e) = self.gaze_of(c.on()) {
@@ -1743,6 +1816,8 @@ impl Game {
 
     pub fn respawn(&mut self) {
         let b = self.story.beat;
+        self.void_fate();
+        self.void_others();
         self.reset();
         let (pos, yaw) = if in_crypt(self.hero.pos) || matches!(b, B::King | B::Ask | B::Strike) {
             let s = match b {

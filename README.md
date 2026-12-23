@@ -20,9 +20,9 @@
   <img src="https://img.shields.io/badge/loaded%20assets-none-3b4a6b" alt="No loaded assets">
 </p>
 
-A rainy night, a phone, a truck. At the Reincarnation Desk you may pick one cheat skill, but the good
-ones are sold out. What is left is a small warm light called Claude. Then you wake up on a hill in another
-world, and it looks like an anime.
+A rainy night, a phone, a truck. The truck stops in time. The parcel on it is addressed to you. At the
+Reincarnation Desk you may pick one cheat skill, but the good ones are sold out. What is left is a small warm
+light called Claude. Then you wake up on a hill in another world, and it looks like an anime.
 
 **Otherwake** is a third-person action RPG that runs in a browser tab. It is written in Rust, compiled to
 WebAssembly and drawn with WebGPU. No picture, model, sound or font is ever loaded: the landscape, the
@@ -37,6 +37,22 @@ people, the monsters and the orchestra are all worked out by code when the page 
 ## What is in it
 
 <table>
+  <tr>
+    <td width="50%"><img src="docs/opening.jpg" alt="A manga page in black, white and orange: a truck brakes in the rain, an eye opens wide, a red umbrella flies away. It says: It stopped. They usually don't."></td>
+    <td width="50%"><img src="docs/parcel.jpg" alt="A violet gate with wolves around it stands in a meadow. The delivery slip next to it reads Torn Gate, somebody else's bad dream, folded up very small"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>It begins with the last walk home.</b> Neon in the rain, a cat in a box, and a chat with Claude about superpowers. Then a manga page turns, and there is a queue.</td>
+    <td valign="top"><b>Parcels from the Reincarnation Desk.</b> Returned cheat skills come down on small umbrellas. Shake one, listen, and decide whether to open it. There are 28 curses, gifts and events, and every curse has a bright side and a way out.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/others.jpg" alt="Five people stand and sit together on the village square in the evening, under strings of lanterns"></td>
+    <td><img src="docs/collector.jpg" alt="A fight at night in which the whole world has turned black and white. A tall figure in a mask swings a sword"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>You are not the only one.</b> Others were sent here too, and they did get the good skills: infinite mana without any aim, a holy sword that does not let go, a day that starts over. They wander through the valley and could use some help, and two of them will come along.</td>
+    <td valign="top"><b>And one who got nothing.</b> The Collector borrows what others were given, very politely, and always returns it. One night he asks for Claude, and without Claude the colours are gone.</td>
+  </tr>
   <tr>
     <td width="50%"><img src="docs/fight.jpg" alt="A sword fight with goblins at night, with the path of the blade drawn as a bright crescent"></td>
     <td width="50%"><img src="docs/claude.jpg" alt="The window in which Claude turns a typed sentence into a spell"></td>
@@ -65,7 +81,7 @@ people, the monsters and the orchestra are all worked out by code when the page 
 
 The story should take about an hour. Around it there are levels and stats, titles, chests and bounties, and
 fallen bosses that rise again as Echoes and fight for you. When it is over, rifts open in the valley. The game
-saves by itself, in your browser.
+saves by itself, in your browser. Everything that was ever in a parcel is listed in the System.
 
 ## The Claude in this game is pretend
 
@@ -84,7 +100,7 @@ Some things to say to it (press T, or tap the speech bubble):
 
 **[samg-coder.github.io/otherwake](https://samg-coder.github.io/otherwake/)**, in a browser with WebGPU:
 on a computer with a reasonably modern graphics card, or on a recent phone or tablet. The download is about
-1.5 MB; after that it takes a few seconds until the world is worked out.
+2 MB; after that it takes a few seconds until the world is worked out.
 
 - **On a computer** the whole story was tested in Edge and in Firefox on Windows. Chrome has the same engine
   as Edge. Safari has WebGPU too, but nobody has tried the game there yet.
@@ -193,6 +209,10 @@ auras), `fx.wgsl` (blasts, bolts and magic circles) and `lighting.wgsl` (the pai
 decide what it means and answer, `lore.rs` holds what Claude knows, and `../spell.rs` turns words into
 magic.
 
+**The opening** is in `crates/core/src/city.rs` (the street, the truck, the desk), `game/past.rs` (what happens
+there) and `web/past.js` (the chat, the manga page, the form). Curses, gifts and events are in `game/fate.rs`, the
+other reincarnated in `game/others.rs`, and what everybody says is in `game/script.txt`.
+
 **The orchestra** is in `web/synth.js`, which works out every instrument and every sound when the page
 opens, and `web/music.js`, which plays them and changes the tune with what happens.
 
@@ -226,8 +246,8 @@ out (browsers allow WebGPU only there and on localhost).
 cargo test -p otherwake-core -p otherwake-render -p otherwake-serve
 ```
 
-Among them are a test player who finishes the whole story, hundreds of questions for Claude, and a check of
-every shader. [GitHub Actions](.github/workflows/ci.yml) runs them for every change, together with Clippy
+Among them are a test player who finishes the whole story, opens every parcel and wins every duel, hundreds of
+questions for Claude, and a check of every shader. [GitHub Actions](.github/workflows/ci.yml) runs them for every change, together with Clippy
 and the browser build. When all of it passes on `main`, the game goes online on GitHub Pages by itself.
 
 ## If something is wrong

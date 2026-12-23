@@ -3,9 +3,9 @@ import { RATE } from './synth.js';
 import { Music } from './music.js';
 
 /** The order in which the core reports how loud the world is. */
-const HUM = ['wind', 'birds', 'crickets', 'water', 'fire', 'crypt', 'leaves'];
+const HUM = ['wind', 'birds', 'crickets', 'water', 'fire', 'crypt', 'leaves', 'rain'];
 /** Big moments ask the music to step back, for some seconds. */
-const HUSH = { resonate: 1.1, sever: 1.3, glare: 0.9, boss: 1.6, boss_down: 3.2, gate: 3, bind: 3, bell: 3.5, death: 3, nightfall: 2.6, dawn: 2, truck: 3 };
+const HUSH = { resonate: 1.1, sever: 1.3, glare: 0.9, boss: 1.6, boss_down: 3.2, gate: 3, bind: 3, bell: 3.5, death: 3, nightfall: 2.6, dawn: 2, taken: 2.6, freed: 1.8, mask_break: 2.2, rewind: 1.2, horn: 1.4, skid: 2, vortex: 2.4 };
 const VOICES = 44;
 
 export class Sound {
@@ -16,7 +16,6 @@ export class Sound {
     this.players = new Map();
     this.last = new Map();
     this.live = 0;
-    this.extra = {};
     this.ctx = null;
     this.quiet = false;
     this.beat = 0;
@@ -221,17 +220,16 @@ export class Sound {
     const t = this.ctx.currentTime;
     const hum = h?.hum ?? [];
     HUM.forEach((n, i) => this.hum(n, still ? 0 : (hum[i] ?? 0)));
-    this.hum('rain', this.extra.rain ?? 0);
-    const mood = this.extra.mood ?? h?.mood;
+    const mood = h?.mood;
     if (mood === 'none') this.fadeOut();
     else if (mood) this.music.mood(mood);
     this.music.tick();
-    // Thinking, falling and pausing all put cotton wool in the ears.
-    const veil = paused ? 420 : h?.think ? 900 : h?.m === 'dead' ? 380 : 20000;
+    // Thinking, falling and pausing all put cotton wool in the ears, and so does missing somebody.
+    const veil = paused ? 420 : h?.think ? 900 : h?.m === 'dead' ? 380 : h?.lost ? 2600 : 20000;
     if (veil !== this.veiled) {
       this.veiled = veil;
       this.veil.frequency.setTargetAtTime(veil, t, 0.12);
-      this.mist.frequency.setTargetAtTime(paused ? 1100 : h?.think ? 1700 : 20000, t, 0.2);
+      this.mist.frequency.setTargetAtTime(paused ? 1100 : h?.think ? 1700 : h?.lost ? 700 : 20000, t, 0.2);
       this.around.gain.setTargetAtTime(paused ? 0.35 : 1, t, 0.2);
     }
     const deep = hum[5] > 0.35 ? 1 : 0;

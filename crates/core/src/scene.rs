@@ -121,7 +121,12 @@ pub struct Env {
     /// How bright the player wants it, 1 = as it is meant.
     pub light: f32,
     pub wind: Vec2,
+    /// Indoors, how the floor mirrors: 1 is a street in the rain, 2 a still black pool.
     pub wetness: f32,
+    /// How hard it rains, 0..1.
+    pub rain: f32,
+    /// The world as a page out of a manga, ink and screentone, 0..1.
+    pub ink: f32,
     /// Extended Thinking: 0..1.
     pub focus: f32,
     pub hurt: f32,
@@ -163,6 +168,8 @@ impl Default for Env {
             light: 1.0,
             wind: Vec2::new(0.8, 0.35),
             wetness: 0.0,
+            rain: 0.0,
+            ink: 0.0,
             focus: 0.0,
             hurt: 0.0,
             low_health: 0.0,

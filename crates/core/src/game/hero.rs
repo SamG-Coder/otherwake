@@ -1,6 +1,7 @@
 //! The player: running, fighting, casting, and what happens when it goes wrong.
 
 use super::data::*;
+use super::fate::Lot;
 use super::foe::State;
 use super::spell::Spell;
 use super::{Btn, By, Game, Hit, Note};
@@ -12,6 +13,7 @@ use crate::math::*;
 use crate::rig::Pose;
 use crate::scene::part;
 use crate::terrain::place;
+use crate::city::away;
 use crate::world::{in_crypt, World};
 use glam::{Quat, Vec2, Vec3};
 
@@ -53,6 +55,8 @@ const HEAVY: (f32, f32, f32, f32) = (2.7, 3.1, 0.7, 48.0);
 pub const RUN: f32 = 5.4;
 pub const SPRINT: f32 = 8.8;
 const JUMP: f32 = 6.4;
+/// When a draught begins to help, after so many seconds of drinking.
+const SIP: f32 = 0.45;
 const GRAVITY: f32 = 18.5;
 
 /// What the save file keeps about the player.
@@ -120,13 +124,13 @@ impl Sheet {
         90.0 + 12.0 * self.lvl as f32 + 7.0 * self.vit()
     }
     pub fn max_mp(&self) -> f32 {
-        40.0 + 4.0 * self.lvl as f32 + 5.0 * self.int()
+        40.0 + 4.0 * self.lvl as f32 + 5.0 * self.int() + if self.has(Trinket::Charm) { 30.0 } else { 0.0 }
     }
     pub fn max_sp(&self) -> f32 {
         90.0 + 2.0 * self.agi()
     }
     pub fn atk(&self) -> f32 {
-        WEAPONS[self.weapon].atk + 3.0 * self.plus as f32 + 1.7 * self.str() + self.lvl as f32
+        (WEAPONS[self.weapon].atk + 3.0 * self.plus as f32 + 1.7 * self.str() + self.lvl as f32) * if self.has(Trinket::Pass) { 1.08 } else { 1.0 }
     }
     pub fn magic(&self) -> f32 {
         12.0 + 2.4 * self.int() + 2.0 * self.lvl as f32
@@ -176,7 +180,7 @@ pub struct Hero {
     firm: bool,
     lunge: Vec3,
     /// Travelled so far, in cycles.
-    phase: f32,
+    pub phase: f32,
     pub speed: f32,
     dir: Vec2,
     bank: f32,
@@ -229,6 +233,8 @@ pub struct Hero {
     bored: f32,
     /// Who hurt the hero last.
     pub by: Option<Breed>,
+    /// Hangs there, wherever the ground may be.
+    pub hang: bool,
 }
 
 impl Hero {
@@ -287,10 +293,11 @@ impl Hero {
             say: None,
             bored: 0.0,
             by: None,
+            hang: false,
         }
     }
     pub fn chest(&self) -> Vec3 {
-        self.pos + Vec3::Y * 1.25
+        self.pos + Vec3::Y * 1.25 * self.body.size
     }
     pub fn busy(&self) -> bool {
         !matches!(self.act, Act::Free | Act::Guard)
@@ -313,7 +320,7 @@ impl Hero {
 
 /// Can feet go here? Deep water, cliffs and the edge of the map say no.
 pub fn walkable(w: &World, from: Vec3, to: Vec3) -> Result<(), Stop> {
-    if in_crypt(to) {
+    if in_crypt(to) || away(to) {
         return Ok(());
     }
     let f = w.floor(to + Vec3::Y * 0.4);
@@ -368,6 +375,9 @@ impl Game {
     /// Direction the stick or keys ask for, in the world. Forward is where one looks, or towards
     /// whoever one has an eye on.
     fn wish(&self) -> Vec3 {
+        if let Some((to, _)) = self.talk.as_ref().and_then(|t| t.back) {
+            return flat(to - self.hero.pos).normalize_or(Vec3::ZERO) * 0.36;
+        }
         let m = self.input.mv.clamp_length_max(1.0);
         let foe = self.hero.lock.and_then(|id| self.foes.iter().find(|f| f.id == id));
         let yaw = match foe {
@@ -425,6 +435,7 @@ impl Game {
         h.armed = 9.0;
         h.combo_left = 0.0;
         self.fx.sound_at("swing", self.hero.chest(), 0.55, [1.0, 1.08, 0.92, 0.84][i as usize]);
+        self.announce(["DIAGONAL CUT!", "OTHER DIAGONAL CUT!", "SLIGHTLY LOWER CUT!", "SPINNING ENDING!"][i as usize]);
     }
 
     pub fn step_hero(&mut self, dt: f32, real: f32) {
@@ -442,8 +453,12 @@ impl Game {
                 self.hero.buffer = Some((b, 0.32));
             }
         }
-        if let Some((_, t)) = &mut self.hero.buffer {
-            *t -= real;
+        // Nobody asks for a draught in passing. In the middle of something else it comes right after that.
+        let later = matches!(self.hero.act, Act::Flinch | Act::Down | Act::Rise | Act::Swing(_) | Act::Heavy | Act::Plunge | Act::Dodge | Act::Cast(_));
+        if let Some((b, t)) = &mut self.hero.buffer {
+            if !(later && *b == Btn::Potion) {
+                *t -= real;
+            }
             if *t <= 0.0 {
                 self.hero.buffer = None;
             }
@@ -531,7 +546,7 @@ impl Game {
             }
             Act::Drink => {
                 self.steer(wish, 1.9, dt);
-                if t0 < 0.45 && self.hero.t >= 0.45 {
+                if t0 < SIP && self.hero.t >= SIP {
                     self.drink();
                 }
                 if self.hero.t > 0.80 {
@@ -554,6 +569,7 @@ impl Game {
         let s = &self.sheet;
         let (max_sp, max_mp, max_hp) = (s.max_sp(), s.max_mp(), s.max_hp());
         let focus_time = s.focus_time() * if self.resonating() { 2.0 } else { 1.0 };
+        let mochi = s.has(Trinket::Charm);
         let h = &mut self.hero;
         h.safe = (h.safe - dt).max(0.0);
         h.flash = (h.flash - dt * 7.0).max(0.0);
@@ -582,7 +598,7 @@ impl Game {
         if h.sp_wait <= 0.0 {
             h.sp = (h.sp + dt * if h.act == Act::Guard { 14.0 } else { 38.0 }).min(max_sp);
         }
-        h.mp = (h.mp + dt * (0.9 + max_mp * 0.012)).min(max_mp);
+        h.mp = (h.mp + dt * (0.9 + max_mp * 0.012) * if mochi { 1.5 } else { 1.0 }).min(max_mp);
         h.alone += dt;
         if h.alone > 7.0 && h.act != Act::Dead {
             h.hp = (h.hp + dt * max_hp * 0.035).min(max_hp);
@@ -637,6 +653,7 @@ impl Game {
                         self.hero.go(Act::Plunge, 0.10);
                         self.hero.armed = 9.0;
                         self.hero.vel.y = self.hero.vel.y.max(2.0);
+                        self.announce("COMING DOWN NOW!");
                     }
                 } else {
                     if !self.answer_back() {
@@ -650,12 +667,14 @@ impl Game {
             Btn::Jump => {
                 let can = self.hero.ground || self.hero.coyote > 0.0;
                 if can {
+                    let spring = self.spring();
                     let h = &mut self.hero;
                     h.go(Act::Free, 0.10);
-                    h.vel.y = JUMP;
+                    h.vel.y = JUMP * spring;
                     h.ground = false;
                     h.coyote = 0.0;
                     self.fx.sound("jump", self.hero.pos, 0.4);
+                    self.announce("JUMPING!");
                 }
                 can
             }
@@ -667,11 +686,17 @@ impl Game {
                     self.hero.buffer = None;
                     return false;
                 }
-                let full = self.hero.hp >= self.sheet.max_hp() - 1.0;
-                if !full {
-                    self.hero.go(Act::Drink, 0.12);
+                // For somebody of the wrong size it is medicine.
+                let full = self.hero.hp >= self.sheet.max_hp() - 1.0 && !self.under(Lot::Tiny);
+                if full {
+                    // Said at once, and not kept for the next wound.
+                    self.fx.ui("deny");
+                    self.hero.buffer = None;
+                    return false;
                 }
-                !full
+                self.hero.go(Act::Drink, 0.12);
+                self.announce("REFRESHMENT!");
+                true
             }
             _ => false,
         };
@@ -683,11 +708,11 @@ impl Game {
 
     /// Two breathe easier than one.
     fn thrift(&self) -> f32 {
-        if self.resonating() { 0.5 } else { 1.0 }
+        self.effort() * if self.resonating() { 0.5 } else { 1.0 }
     }
 
     fn dodge(&mut self, wish: Vec3) -> bool {
-        let cost = if self.sheet.has(Trinket::Boots) { 13.0 } else { 19.0 } * self.thrift();
+        let cost = if self.sheet.has(Trinket::Boots) { 13.0 } else { 19.0 } * self.thrift() * if self.under(Lot::Tiny) { 0.5 } else { 1.0 };
         if self.hero.sp < cost * 0.6 {
             self.fx.ui("deny");
             self.hero.buffer = None;
@@ -712,6 +737,7 @@ impl Game {
         let p = self.hero.pos;
         self.fx.sound("dodge", p, 0.6);
         self.kick_dust(p, 5, 0.22, 1.2);
+        self.announce("SIDESTEPPING!");
         true
     }
 
@@ -733,13 +759,17 @@ impl Game {
         } else if self.hero.t > 0.1 {
             self.hero.sprint = true;
         }
-        let max = if self.input.held(Btn::Walk) {
+        let max = if self.story.past.is_some() {
+            // Somebody on their way home, with an umbrella.
+            if self.hero.sprint { 3.1 } else { 1.75 }
+        } else if self.input.held(Btn::Walk) {
             1.7
         } else if self.hero.sprint {
             SPRINT + 0.03 * self.sheet.agi()
         } else {
             RUN
         };
+        let max = max * self.pace();
         self.steer(wish, max, dt);
         // Sprinting in a fight costs breath.
         if self.hero.sprint && self.hero.alone < 5.0 && self.hero.speed > 6.0 {
@@ -755,6 +785,8 @@ impl Game {
     /// Walks and runs, turning the body the right way.
     fn steer(&mut self, wish: Vec3, max: f32, dt: f32) {
         let target = self.hero.lock.and_then(|id| self.foes.iter().find(|f| f.id == id)).map(|f| f.pos);
+        // One step back from whoever is spoken to, with the eyes on them.
+        let target = self.talk.as_ref().filter(|t| t.back.is_some() || flat(self.hero.vel).length() > 0.02).and_then(|t| t.with).map(|i| self.folk[i].pos).or(target);
         let h = &mut self.hero;
         let deep = if in_crypt(h.pos) { 0.0 } else { saturate((-h.pos.y - 0.15) / 1.0) };
         let push = wish.length().min(1.0);
@@ -803,6 +835,11 @@ impl Game {
         let loud = 0.16 + 0.035 * h.speed;
         let on = self.surface(p);
         self.fx.sound(on, p, loud);
+        if self.under(Lot::Lead) {
+            self.fx.sound_at("thud", p, 0.30, 1.25);
+            self.kick_dust(p, 4, 0.26, 1.0);
+            self.fx.jolt(0.05);
+        }
         if deep > 0.02 {
             self.fx.droplets(p + Vec3::Y * 0.1, Vec3::new(0.55, 0.75, 0.95), 7, 2.6, 0.03, -0.05);
         } else if self.hero.speed > 7.0 {
@@ -812,7 +849,7 @@ impl Game {
 
     /// Name of the footstep sound.
     pub fn surface(&self, p: Vec3) -> &'static str {
-        if in_crypt(p) {
+        if in_crypt(p) || away(p) {
             return "step_stone";
         }
         let g = self.world.terrain.height(p.x, p.z);
@@ -837,7 +874,7 @@ impl Game {
         Some(match self.surface(p) {
             "step_grass" => Vec3::new(0.50, 0.49, 0.31),
             "step_water" => return None,
-            "step_stone" if in_crypt(p) => Vec3::new(0.42, 0.42, 0.48),
+            "step_stone" if in_crypt(p) || away(p) => Vec3::new(0.42, 0.42, 0.48),
             "step_stone" => Vec3::new(0.60, 0.54, 0.44),
             _ => Vec3::new(0.60, 0.47, 0.32),
         })
@@ -883,7 +920,12 @@ impl Game {
 
     fn fall(&mut self, dt: f32) {
         let floor = self.world.floor(self.hero.pos + Vec3::Y * 0.05);
+        let weight = self.weight();
         let h = &mut self.hero;
+        if h.hang {
+            h.ground = true;
+            return;
+        }
         if h.act == Act::Led || h.act == Act::Lie {
             h.pos.y = floor;
             h.ground = true;
@@ -903,7 +945,7 @@ impl Game {
         } else {
             h.coyote -= dt;
             // Down faster than up: nobody floats.
-            h.vel.y -= GRAVITY * if h.vel.y < 0.0 { 1.35 } else { 1.0 } * dt;
+            h.vel.y -= GRAVITY * if h.vel.y < 0.0 { 1.35 } else { 1.0 } * weight * dt;
             h.pos.y += h.vel.y * dt;
             if h.vel.y <= 0.0 && h.pos.y <= floor {
                 let hard = -h.vel.y;
@@ -922,6 +964,9 @@ impl Game {
                     let on = self.surface(p);
                     self.fx.sound(on, p, g);
                     self.kick_dust(p, 4, 0.18, 0.9);
+                    if self.under(Lot::Lead) && hard > 3.0 {
+                        self.quake(p);
+                    }
                 }
             }
         }
@@ -1023,6 +1068,7 @@ impl Game {
             }
             let p = self.hero.chest();
             self.fx.sound_at("swing", p, 0.9, 0.7);
+            self.announce("VERY HEAVY CUT!");
         }
         let k = |t: f32| smoothstep(0.27, hit.0, t * tempo);
         let step = self.hero.lunge * (k(self.hero.t) - k(t0)) * (t > 0.27) as u8 as f32;
@@ -1070,7 +1116,11 @@ impl Game {
         self.hero.t = 0.0;
         self.hero.body.cross(0.04);
         self.melee(1.9, 2.5, PI, 36.0, 3.0, 1.4);
+        self.count(Lot::Feather, 1.0);
         let p = self.hero.pos;
+        if self.under(Lot::Lead) {
+            self.quake(p);
+        }
         self.fx.mark(crate::scene::mark::WAVE, p, 3.2, Vec3::new(1.8, 1.5, 1.1), 0.45, true);
         self.kick_dust(p, 12, 0.35, 2.6);
         self.fx.jolt(0.3);
@@ -1137,6 +1187,8 @@ impl Game {
                 self.fx.ring(p, CORAL * 0.5, 0.3, 1.6, 0.5);
                 self.fx.ui("slowmo");
                 self.missed(foe);
+                self.count(Lot::Paper, 1.0);
+                self.count(Lot::Hiccups, 1.0);
                 self.note(Note::Dodge);
             }
             return;
@@ -1162,6 +1214,8 @@ impl Game {
                     self.parried(i);
                 }
                 self.attune(0.18);
+                self.count(Lot::Paper, 1.0);
+                self.count(Lot::Hiccups, 1.0);
                 self.note(Note::Parry);
                 return;
             }
@@ -1180,6 +1234,9 @@ impl Game {
             self.hero.sp = 0.0;
             self.fx.pop(at + Vec3::Y * 0.5, "Guard broken", "word");
         }
+        if self.shielded(from) {
+            return;
+        }
         if self.hero.ward > 0.0 {
             let used = self.hero.ward.min(dmg);
             self.hero.ward -= used;
@@ -1197,7 +1254,7 @@ impl Game {
             }
             return self.hurt_hero(dmg - used, from, foe, false, false);
         }
-        let d = dmg * self.harm * 100.0 / (100.0 + self.sheet.def());
+        let d = dmg * self.harm * self.taken() * 100.0 / (100.0 + self.sheet.def());
         self.stop(0.05);
         self.fx.strike(self.hero.chest(), -to, Vec3::new(4.0, 0.5, 0.35), 0.7);
         self.fx.sound("hurt", self.hero.chest(), 0.9);
@@ -1208,20 +1265,61 @@ impl Game {
         self.hero.recent += d;
         self.charge = 0.0;
         let big = heavy && d > self.sheet.max_hp() * 0.12;
-        let armour = matches!(self.hero.act, Act::Heavy) && !big;
+        let armour = (matches!(self.hero.act, Act::Heavy) && !big) || self.under(Lot::Lead);
+        if big {
+            self.count(Lot::Hiccups, 1.0);
+        }
         self.take(d, "hurt");
         if self.hero.act == Act::Dead {
             return;
         }
         if !armour {
+            // Knocked out of his hand before the first sip: once he stands again he takes another go at it.
+            if self.hero.act == Act::Drink && self.hero.t < SIP {
+                self.hero.buffer.get_or_insert((Btn::Potion, 0.32));
+            }
             self.hero.lunge = -to;
             self.hero.yaw = dir_yaw(to);
             if self.hero.ground {
                 self.hero.go(if big { Act::Down } else { Act::Flinch }, 0.05);
             }
             self.hero.safe = if big { 1.0 } else { 0.55 };
+            if self.under(Lot::Feather) {
+                // Off he goes.
+                let h = &mut self.hero;
+                h.go(Act::Free, 0.10);
+                h.vel = -to * 11.5 + Vec3::Y * 6.5;
+                h.ground = false;
+                h.safe = 0.9;
+                self.fx.leaves(h.chest(), 8, 0.6);
+            }
         }
         self.note(Note::Hurt);
+    }
+
+    /// Everybody near looks down for a moment.
+    fn quake(&mut self, p: Vec3) {
+        let dmg = self.sheet.atk() * 0.5;
+        self.fx.mark(crate::scene::mark::WAVE, p, 3.6, Vec3::new(1.5, 1.1, 0.7), 0.45, true);
+        self.fx.mark(crate::scene::mark::CRACKS, p, 1.7, Vec3::new(0.5, 0.35, 0.2), 1.6, true);
+        self.kick_dust(p, 14, 0.40, 3.0);
+        self.fx.jolt(0.34);
+        self.fx.sound("thud", p, 1.0);
+        self.fx.sound("stone", p, 0.6);
+        self.burst(p + Vec3::Y * 0.4, 3.4, dmg, Elem::Earth, 38.0, 3.0, false);
+    }
+
+    /// Something that no guard helps against.
+    pub fn bite(&mut self, d: f32) {
+        if self.hero.act == Act::Dead || self.hero.safe > 0.0 || self.quiet() {
+            return;
+        }
+        self.hero.alone = 0.0;
+        self.hero.by = None;
+        self.hero.flash = 0.8;
+        self.hero.hurt = (self.hero.hurt + 0.35).min(1.0);
+        let d = d * self.harm;
+        self.take(d, "hurt");
     }
 
     /// Loses health for real.
@@ -1233,7 +1331,7 @@ impl Game {
         if self.hero.hp > 0.0 {
             return;
         }
-        if self.hero.net && self.story.met {
+        if self.hero.net && self.story.met && !self.others.duel() {
             // Claude catches one.
             self.hero.net = false;
             self.hero.hp = self.sheet.max_hp() * 0.35;
@@ -1246,7 +1344,7 @@ impl Game {
             self.fx.ui("catch");
             self.push_back(p, 5.0, 9.0);
             self.note(Note::Caught);
-        } else {
+        } else if !self.not_yet() {
             self.hero.hp = 0.0;
             self.hero.go(Act::Dead, 0.10);
             self.stop_thinking();
@@ -1254,7 +1352,7 @@ impl Game {
             self.slow(0.25, 1.6);
             self.fx.ui("death");
             self.dead_t = 0.0;
-            self.note(Note::Died);
+            self.died_again();
         }
     }
 
@@ -1273,6 +1371,7 @@ impl Game {
             return;
         }
         self.sheet.items[Item::Potion as usize] -= 1;
+        self.count(Lot::Tiny, 1.0);
         let d = self.sheet.max_hp() * 0.45;
         self.heal(d);
         let p = self.hero.chest();
@@ -1290,7 +1389,8 @@ impl Game {
         let looking = self.reso.looking();
         let great = self.great_one();
         // One breath before the last blow.
-        let oath = self.story.cine.as_ref().filter(|c| c.name == "strike").map(|c| c.t);
+        let oath = self.last_blow();
+        let past = self.story.past.as_ref().map(|p| p.manner());
         let gear = WEAPONS[self.sheet.weapon].gear;
         let partner = self.partner();
         let locked = self.hero.lock.and_then(|id| self.foes.iter().find(|f| f.id == id)).map(|f| f.pos + Vec3::Y * f.height() * 0.7);
@@ -1305,7 +1405,11 @@ impl Game {
         if !self.story.sword {
             h.body.gear = None;
         }
-        if was != h.body.drawn && h.act == Act::Free && self.story.sword {
+        if let Some(p) = &past {
+            h.body.gear = p.gear.or(h.body.gear);
+            h.body.drawn |= p.gear.is_some();
+        }
+        if was != h.body.drawn && h.act == Act::Free && self.story.sword && past.is_none() {
             let p = h.chest();
             self.fx.sound(if fighting { "draw" } else { "sheathe" }, p, 0.4);
         }
@@ -1399,6 +1503,11 @@ impl Game {
         if look.is_none() && h.act == Act::Free && h.speed < 0.5 {
             look = partner.or(great).or(self.gaze);
         }
+        if let Some(p) = &past {
+            p.pose(&mut pose, h.speed, time);
+            feet &= !h.hang;
+            look = p.look.or(look).filter(|_| p.phone < 0.5);
+        }
         // Knees take what the ground gives back.
         let soft = if h.down.0 < 0.13 { smoothstep(0.0, 0.13, h.down.0) } else { smoothstep(0.36, 0.13, h.down.0) } * h.down.1;
         if soft > 0.0 && h.act == Act::Free {
@@ -1417,7 +1526,7 @@ impl Game {
             h.say = (on && s.step(dt)).then_some(s);
         }
         // Left alone for a while, he does what people do.
-        let idle = self.talk.is_none() && self.story.cine.is_none() && h.act == Act::Free && h.ground && h.speed < 0.05 && h.ready < 0.05 && !self.title_on;
+        let idle = past.is_none() && self.talk.is_none() && self.story.cine.is_none() && h.act == Act::Free && h.ground && h.speed < 0.05 && h.ready < 0.05 && !self.title_on;
         if !idle {
             if h.bored < 0.0 && h.say.is_some() && self.talk.is_none() {
                 h.say = None;
@@ -1466,6 +1575,9 @@ impl Game {
             pose.lids = smoothstep(0.03, 0.14, t) * smoothstep(0.62, 0.54, t);
             mood = Mood { glow: smoothstep(0.50, 0.62, t), ..Mood::KEEN };
         }
+        if let Some(m) = past.as_ref().and_then(|p| p.mood) {
+            mood = m;
+        }
         h.body.mood = mood;
         // A shout goes with the big blows.
         let shout = match h.act {
@@ -1478,6 +1590,15 @@ impl Game {
             pose.mouth = pose.mouth.max(0.95 * smoothstep(a - 0.14, a - 0.04, t) * smoothstep(b + 0.22, b + 0.08, t));
         }
         let rot = Quat::from_rotation_y(h.yaw + spin);
+        if let Some(p) = &past {
+            h.body.size = p.size;
+        } else {
+            // The wrong size, a big head, no depth: he gets there with a wobble.
+            let grow = |now: f32, want: f32, rate: f32| if (now - want).abs() < 0.002 { want } else { damp(now, want, rate, dt) };
+            h.body.size = grow(h.body.size, if self.fate.under(Lot::Tiny) { 0.5 } else { 1.0 }, 5.0);
+            h.body.head = grow(h.body.head, if self.fate.under(Lot::Head) { 1.9 + 0.05 * (time * 2.3).sin() } else { 1.0 }, 4.0);
+            h.body.depth = grow(h.body.depth, if self.fate.under(Lot::Paper) { 0.10 } else { 1.0 }, 7.0);
+        }
         // Trails follow the blade in small steps, so fast cuts stay round.
         if let Some((m, a, b)) = trail {
             let c = &moves[m];
@@ -1543,6 +1664,52 @@ mod tests {
     use super::super::bout::real_world;
     use super::super::input::Input;
     use super::*;
+
+    /// One tap has to be enough, also for somebody who is being knocked over at that moment.
+    #[test]
+    fn a_draught_asked_for_while_reeling_is_drunk_on_getting_up() {
+        let mut g = real_world();
+        // Lets time go by, with one tap on the draught in the given picture.
+        let run = |g: &mut Game, n: u32, tap: Option<u32>| {
+            for i in 0..n {
+                let mut k = Input::default();
+                if tap == Some(i) {
+                    k.press(Btn::Potion);
+                }
+                g.update(1.0 / 60.0, k);
+            }
+        };
+        for (heavy, tap) in [(false, 0), (false, 3), (false, 20), (true, 0), (true, 20), (true, 60), (true, 100)] {
+            g.sheet.items[Item::Potion as usize] = 3;
+            g.hero.go(Act::Free, 0.0);
+            g.hero.hp = g.sheet.max_hp();
+            g.hero.safe = 0.0;
+            run(&mut g, 60, None);
+            let from = g.hero.pos + Vec3::X;
+            g.hurt_hero(g.sheet.max_hp() * 0.6, from, None, heavy, false);
+            assert!(g.hero.act == if heavy { Act::Down } else { Act::Flinch });
+            run(&mut g, 200, Some(tap));
+            assert_eq!(g.sheet.item(Item::Potion), 2, "heavy {heavy}, a tap in picture {tap}");
+        }
+        // Somebody strikes twice, and the second blow comes before the first sip.
+        g.sheet.items[Item::Potion as usize] = 3;
+        g.hero.hp = g.sheet.max_hp() * 0.5;
+        run(&mut g, 14, Some(0));
+        assert!(g.hero.act == Act::Drink && g.sheet.item(Item::Potion) == 3);
+        let from = g.hero.pos + Vec3::X;
+        g.hurt_hero(5.0, from, None, false, false);
+        assert!(g.hero.act == Act::Flinch);
+        run(&mut g, 100, None);
+        assert_eq!(g.sheet.item(Item::Potion), 2, "one tap, one draught");
+        // Whoever has had enough hears so at once, and drinks nothing later.
+        g.hero.hp = g.sheet.max_hp();
+        g.hero.safe = 0.0;
+        run(&mut g, 2, Some(0));
+        let from = g.hero.pos + Vec3::X;
+        g.hurt_hero(g.sheet.max_hp() * 0.6, from, None, true, false);
+        run(&mut g, 200, None);
+        assert_eq!(g.sheet.item(Item::Potion), 2, "not kept for the next wound");
+    }
 
     #[test]
     fn past_the_edge_of_the_stick_he_sprints_but_begins_no_sprint_in_a_fight() {

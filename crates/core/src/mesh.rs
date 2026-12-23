@@ -809,6 +809,12 @@ impl Builder {
     }
 }
 
+/// A smooth line of `n` pieces through the corners of an outline, for [`Builder::lathe`].
+pub fn rounded(profile: &[(f32, f32)], n: usize) -> Vec<(f32, f32)> {
+    let p: Vec<Vec3> = profile.iter().map(|q| Vec3::new(q.0, q.1, 0.0)).collect();
+    (0..=n).map(|i| curve(&p, i as f32 / n as f32)).map(|p| (p.x.max(0.0), p.y)).collect()
+}
+
 /// The faces of the convex block cut by these planes; empty where a plane misses it.
 pub fn cut_faces(cuts: &[(Vec3, f32)]) -> Vec<Vec<Vec3>> {
     let big = cuts.iter().fold(0.0f32, |a, c| a.max(c.1.abs())) * 4.0;

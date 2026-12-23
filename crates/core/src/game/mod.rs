@@ -11,6 +11,7 @@ pub mod claude;
 pub mod command;
 pub mod data;
 pub mod diary;
+pub mod fate;
 pub mod film;
 pub mod foe;
 pub mod folk;
@@ -19,6 +20,8 @@ pub mod hud;
 pub mod input;
 pub mod json;
 pub mod nav;
+pub mod others;
+pub mod past;
 pub mod places;
 pub mod resonance;
 pub mod save;
@@ -32,6 +35,7 @@ use crate::doll::Stage;
 use crate::fx::{Elem, Fx, SYSTEM};
 use crate::math::*;
 use crate::scene::{DrawList, Env, Inst, View};
+use crate::city;
 use crate::world::{crypt_env, in_crypt, LampKind, World};
 pub use crate::world::Spot;
 use cam::Cam;
@@ -117,6 +121,10 @@ pub struct Game {
     pub nav: nav::Nav,
     /// Where glowcaps grow.
     pub herbs: Vec<Vec3>,
+    /// Parcels, and what came out of them.
+    pub fate: fate::Fate,
+    /// Those who came here before him, and the one behind him.
+    pub others: others::Others,
     pub input: Input,
     pub rng: Rng,
     /// Time in the world, which can run slow, and outside of it.
@@ -200,6 +208,8 @@ impl Game {
             stall: None,
             nav: nav::Nav::new(&world),
             herbs: places::herb_spots(&world),
+            fate: fate::Fate::new(&world),
+            others: others::Others::new(&world),
             folk: vec![],
             nests: vec![],
             hero,
@@ -256,7 +266,7 @@ impl Game {
             region: "",
             region_next: "",
             region_t: 0.0,
-            hum: [0.0; 7],
+            hum: [0.0; 8],
             meter: 1.0,
         };
         g.settle_world();
@@ -345,6 +355,10 @@ impl Game {
         if let Some(r) = self.held() {
             return r;
         }
+        // A drawing keeps still.
+        if self.story.past.as_ref().is_some_and(|p| p.still.is_some()) {
+            return (0.0, 0.0);
+        }
         if self.stop > 0.0 {
             return (0.03, 0.03);
         }
@@ -423,6 +437,10 @@ impl Game {
         if self.chat {
             self.input.clear();
         }
+        if self.story.past.is_some() && self.talk.is_none() {
+            // Nobody carries a sword home from the shop.
+            self.input.only(&[Btn::Use, Btn::Jump], &[Btn::Dodge, Btn::Run]);
+        }
         if self.quiet() {
             self.step_talk(real);
             self.step_stall(real);
@@ -438,6 +456,8 @@ impl Game {
         self.step_shots(dw);
         self.step_folk(dw);
         self.step_story(dw, real);
+        self.step_fate(dw);
+        self.step_others(dw);
         self.step_claude(real);
         self.step_region(real);
         if self.title_on {
@@ -455,7 +475,7 @@ impl Game {
 
     /// Keys that work at any time.
     fn keys(&mut self) {
-        if self.quiet() || self.reso.looking().is_some() || matches!(self.hero.act, Act::Dead | Act::Lie | Act::Led) {
+        if self.quiet() || self.story.past.is_some() || self.reso.looking().is_some() || matches!(self.hero.act, Act::Dead | Act::Lie | Act::Led) {
             return;
         }
         self.resonance_key();
@@ -466,7 +486,9 @@ impl Game {
             self.echo_key();
         }
         if self.input.take(Btn::Focus) && self.story.thinking {
-            if self.hero.thinking {
+            if self.others.taken {
+                self.fx.ui("deny");
+            } else if self.hero.thinking {
                 self.stop_thinking();
             } else if self.hero.focus > 0.12 {
                 self.hero.thinking = true;
@@ -490,6 +512,8 @@ impl Game {
         if n == 0 {
             return;
         }
+        let n = (n as f32 * self.insight()).round() as u32;
+        self.count(fate::Lot::Head, n as f32);
         self.sheet.xp += n;
         self.emit(|j| {
             j.str("e", "xp").int("n", n);
@@ -517,6 +541,7 @@ impl Game {
     }
     pub fn gain_gold(&mut self, n: u32) {
         if n > 0 {
+            let n = (n as f32 * self.payout()).round() as u32;
             self.sheet.gold += n;
             self.emit(|j| {
                 j.str("e", "gold").int("n", n);
@@ -535,7 +560,7 @@ impl Game {
 
     /// Towards the sun, for the hour of the day.
     pub fn sun(&self) -> Vec3 {
-        sun_at(self.hour)
+        sun_at(self.sky_hour())
     }
     pub fn night(&self) -> f32 {
         smoothstep(0.12, -0.05, self.sun().y)
@@ -543,6 +568,11 @@ impl Game {
     pub fn wind(&self) -> Vec3 {
         if in_crypt(self.hero.pos) {
             return Vec3::new(0.0, 0.0, 0.25);
+        }
+        if city::away(self.hero.pos) {
+            // Between the houses it comes in gusts, along the street; in the office there is none.
+            let k = if city::at_desk(self.hero.pos) { 0.12 } else { 0.8 + 0.5 * noise2(self.time * 0.4, 1.0, 64) };
+            return Vec3::new(0.35, 0.0, 0.94) * k;
         }
         let g = 0.75 + 0.45 * noise2(self.time * 0.23, 0.0, 61) + 0.25 * noise2(self.time * 0.9, 3.0, 62);
         let a = 0.42 + 0.35 * noise2(self.time * 0.05, 9.0, 63);
@@ -562,6 +592,8 @@ impl Game {
             e.ambient *= dark;
             e.fog_color *= dark;
             e
+        } else if city::away(self.cam.view.pos) {
+            city::env(self.cam.view.pos)
         } else {
             let sun = self.sun();
             Env { sun, moon: Vec3::new(-sun.x, (-sun.y).max(0.25), 0.55).normalize(), clouds: self.clouds, ..Env::default() }
@@ -573,6 +605,10 @@ impl Game {
         e.focus = self.focus;
         e.hurt = self.hero.hurt;
         e.lens = self.cam.lens;
+        if let Some(p) = &self.story.past {
+            p.light(&mut e);
+        }
+        e.ink = e.ink.max(self.ink());
         e.hero = (self.hero.pos + Vec3::Y * 1.05).extend(self.cam.window());
         let age = self.real - self.burst.2;
         e.impact = self.burst.0.extend(if age < self.stills.0 { 1.0 } else if age < self.stills.0 + self.stills.1 { 2.0 } else { 0.0 });
@@ -614,8 +650,11 @@ impl Game {
         }
         self.draw_foes(list);
         self.draw_folk(list);
+        self.draw_others(list);
         self.draw_shots(list);
         self.draw_claude(list);
+        self.draw_past(list);
+        self.draw_fate(list);
         self.fx.draw(list);
         // A bracket under whoever is locked on.
         if let Some(f) = self.hero.lock.and_then(|id| self.foes.iter().find(|f| f.id == id)) {

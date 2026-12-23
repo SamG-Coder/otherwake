@@ -8,6 +8,7 @@ import { chat } from './console.js';
 import { map } from './map.js';
 import { shop } from './shop.js';
 import { credits, fallen } from './ends.js';
+import { form } from './past.js';
 import { Talk } from './talk.js';
 
 /**
@@ -16,7 +17,7 @@ import { Talk } from './talk.js';
  * below stays visible; `live`, if the game goes on behind it; `also`, actions whose keys close it;
  * `writes`, if there is something to type.
  */
-const SCREENS = { title, sure, saves, code, pause, system, console: chat, map, shop, fallen, credits };
+const SCREENS = { title, form, sure, saves, code, pause, system, console: chat, map, shop, fallen, credits };
 const WAYS = { ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowLeft: [-1, 0] };
 const STEPS = { back: [0, 1], forward: [0, -1], right: [1, 0], left: [-1, 0] };
 const typing = (e) => e instanceof HTMLTextAreaElement || (e instanceof HTMLInputElement && e.type !== 'range');

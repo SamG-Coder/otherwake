@@ -14,45 +14,17 @@ pub const CORAL: u32 = 0xd97757;
 /// Where the grip of a sword on somebody's back is, seen from the chest.
 pub const BACK: Vec3 = Vec3::new(0.128, 0.225, 0.134);
 
-pub fn hero() -> Body {
-    let mut b = Body::new(Build { leg: 1.10, torso: 0.93, arm: 0.98, shoulders: 0.86, hips: 0.88, head: 1.27, low: 0.0, bulk: 0.80, scale: 0.95 });
-    let black = cloth(0x3a404f);
-    let steel_dark = steel(0x5b606b, 0.42);
-    let line = Mat { emissive: 0.30, ..Mat::hex(0xa8d8ff, layer::NONE, 0.35) };
+pub(crate) const HERO: Build = Build { leg: 1.10, torso: 0.93, arm: 0.98, shoulders: 0.86, hips: 0.88, head: 1.27, low: 0.0, bulk: 0.80, scale: 0.95 };
 
-    let mut shirt = Field::default();
-    b.torso(&mut shirt, 0.004, 0.0);
-    shirt.limb(NECK, b.j(NECK) + v3(0.0, -0.05, 0.006), b.j(NECK) + v3(0.0, 0.035, 0.010), 0.066, 0.056, 0.02);
-    // Only what shows in the opening of the coat: the rest would come through under the arms.
-    for x in [-1.0f32, 1.0] {
-        shirt.carve_block(b.j(CHEST) + v3(x * 0.302, 0.0, 0.0), v3(0.2, 0.6, 0.4), Quat::IDENTITY, 0.004);
-    }
-    let mut legs = Field::default();
-    b.legs(&mut legs, 0.010);
-    let mut coat = Field::default();
-    b.torso(&mut coat, 0.020, 0.0);
-    b.sleeves(&mut coat, 0.013, 0.008, 0.90);
-    let (n, h) = (b.j(NECK), b.j(HIPS));
-    let open = Solid::Limb { a: v3(0.0, h.y + 0.10, -0.168), b: v3(0.0, n.y + 0.03, -0.095), ra: 0.030, rb: 0.074 };
-    coat.push(open, CHEST, 0.012, true);
-    coat.carve_block(v3(0.0, h.y - 0.150, 0.0), v3(0.14, 0.17, 0.4), Quat::IDENTITY, 0.004);
-    coat.carve_block(v3(0.0, h.y - 0.150, 0.0), v3(0.19, 0.17, 0.15), Quat::IDENTITY, 0.004);
-    let mut gloves = Field::default();
-    let mut fingers = Field::default();
-    for s in 0..2 {
-        b.hand(&mut gloves, s, 0.72, 0.0018, 0);
-        b.hand(&mut fingers, s, 0.72, 0.0, 1);
-        let (e, w) = (b.j(FORE[s]), b.j(HAND[s]));
-        gloves.limb(FORE[s], e.lerp(w, 0.86), w, 0.037, 0.031, 0.01);
-    }
-    let mut wrap = Field::default();
-    b.scarf(&mut wrap, 0.074, 0.030, 0.006);
-    for f in [&shirt, &legs, &coat, &gloves, &wrap] {
-        b.occlude(f);
-    }
+pub(crate) fn hero_face() -> Face {
+    Face { iris: [0x123f86, 0x4fb8f6], skin: 0xf8d9c4, tilt: 0.19, soft: 0.08, lash: 0.44, brow: [17.2, 21.8, 5.0, 0.12, 0.09], ..Face::default() }
+}
+pub(crate) fn hero_hair() -> Hair {
+    Hair { root: 0x191d2a, tip: 0x384056, full: 17.0, ..Hair::default() }
+}
 
-    b.face(&Face { iris: [0x123f86, 0x4fb8f6], skin: 0xf8d9c4, tilt: 0.19, soft: 0.08, lash: 0.44, ..Face::default() });
-    let hair = Hair { root: 0x191d2a, tip: 0x384056, full: 17.0, ..Hair::default() };
+/// All of the hero's hair but the one strand that is not theirs.
+pub(crate) fn hero_locks() -> Vec<Lock> {
     // All of it grows out of one whorl at the back of the crown.
     const WHORL: [f32; 2] = [172.0, 70.0];
     let l = |root: [f32; 2], tip: [f32; 3], w: f32, puff: f32, bend: f32| lock(root, tip, w, puff).bend(bend).fine();
@@ -114,9 +86,52 @@ pub fn hero() -> Body {
         &[[66.0, -24.0, 11.0, 5.0], [54.0, 0.0, 13.0, 6.0], [40.0, 14.0, 13.0, 6.0], [27.0, 2.0, 12.0, 5.0], [14.0, 12.0, 12.0, 5.0], [2.0, -30.0, 12.5, 8.0], [-13.0, 6.0, 11.0, -4.0], [-28.0, 24.0, 12.0, -6.0], [-43.0, 8.0, 13.0, -7.0], [-56.0, -4.0, 12.0, -7.0], [-68.0, -20.0, 10.0, -6.0]],
         15.0,
     ));
+    locks
+}
+
+pub fn hero() -> Body {
+    let mut b = Body::new(HERO);
+    let black = cloth(0x3a404f);
+    let steel_dark = steel(0x5b606b, 0.42);
+    let line = Mat { emissive: 0.30, ..Mat::hex(0xa8d8ff, layer::NONE, 0.35) };
+
+    let mut shirt = Field::default();
+    b.torso(&mut shirt, 0.004, 0.0);
+    shirt.limb(NECK, b.j(NECK) + v3(0.0, -0.05, 0.006), b.j(NECK) + v3(0.0, 0.035, 0.010), 0.066, 0.056, 0.02);
+    // Only what shows in the opening of the coat: the rest would come through under the arms.
+    for x in [-1.0f32, 1.0] {
+        shirt.carve_block(b.j(CHEST) + v3(x * 0.302, 0.0, 0.0), v3(0.2, 0.6, 0.4), Quat::IDENTITY, 0.004);
+    }
+    let mut legs = Field::default();
+    b.legs(&mut legs, 0.010);
+    let mut coat = Field::default();
+    b.torso(&mut coat, 0.020, 0.0);
+    b.sleeves(&mut coat, 0.013, 0.008, 0.90);
+    let (n, h) = (b.j(NECK), b.j(HIPS));
+    let open = Solid::Limb { a: v3(0.0, h.y + 0.10, -0.168), b: v3(0.0, n.y + 0.03, -0.095), ra: 0.030, rb: 0.074 };
+    coat.push(open, CHEST, 0.012, true);
+    coat.carve_block(v3(0.0, h.y - 0.150, 0.0), v3(0.14, 0.17, 0.4), Quat::IDENTITY, 0.004);
+    coat.carve_block(v3(0.0, h.y - 0.150, 0.0), v3(0.19, 0.17, 0.15), Quat::IDENTITY, 0.004);
+    let mut gloves = Field::default();
+    let mut fingers = Field::default();
+    for s in 0..2 {
+        b.hand(&mut gloves, s, 0.72, 0.0018, 0);
+        b.hand(&mut fingers, s, 0.72, 0.0, 1);
+        let (e, w) = (b.j(FORE[s]), b.j(HAND[s]));
+        gloves.limb(FORE[s], e.lerp(w, 0.86), w, 0.037, 0.031, 0.01);
+    }
+    let mut wrap = Field::default();
+    b.scarf(&mut wrap, 0.074, 0.030, 0.006);
+    for f in [&shirt, &legs, &coat, &gloves, &wrap] {
+        b.occlude(f);
+    }
+
+    b.face(&hero_face());
+    let l = |root: [f32; 2], tip: [f32; 3], w: f32, puff: f32, bend: f32| lock(root, tip, w, puff).bend(bend).fine();
+    let mut locks = hero_locks();
     // One strand came out of the light another colour, and stayed so.
-    locks.push(Lock { hold: 0.50, ..l([200.0, 66.0], [-50.0, -14.0, 74.0], 6.5, 31.0, -9.0) }.dyed());
-    b.hair(&hair, &locks);
+    locks.push(Lock { hold: 0.48, ..l([200.0, 66.0], [-50.0, -13.0, 78.0], 7.6, 28.0, -9.0) }.split(3, 17.0).dyed());
+    b.hair(&hero_hair(), &locks);
     b.wear(&shirt, 0.014, 0.04, &|_, _| cloth(0x5a6070));
     let creases = b.creases(0.0060);
     b.wear_folded(&legs, 0.0125, 0.04, Some(&creases), &|_, _| cloth(0x3a3c48));
@@ -235,9 +250,20 @@ pub enum Gear {
     King,
     Hammer,
     Staff,
+    Umbrella,
+    Phone,
+    Clipboard,
+    /// What the Bailiff settles things with.
+    Stamp,
+    /// The Holy Sword, the real one.
+    Holy,
+    /// What the Collector opens things with that are not addressed to him.
+    Opener,
+    /// And what he wears instead of a face. It goes on a head, not into a hand.
+    Mask,
 }
 
-pub const GEAR: [Gear; 11] = [Gear::Rusty, Gear::Guild, Gear::Starfall, Gear::Wooden, Gear::Spear, Gear::Club, Gear::Cleaver, Gear::Knight, Gear::King, Gear::Hammer, Gear::Staff];
+pub const GEAR: [Gear; 18] = [Gear::Rusty, Gear::Guild, Gear::Starfall, Gear::Wooden, Gear::Spear, Gear::Club, Gear::Cleaver, Gear::Knight, Gear::King, Gear::Hammer, Gear::Staff, Gear::Umbrella, Gear::Phone, Gear::Clipboard, Gear::Stamp, Gear::Holy, Gear::Opener, Gear::Mask];
 
 /// What the villagers have with them.
 pub fn carries(who: Who) -> Option<Gear> {
@@ -246,6 +272,7 @@ pub fn carries(who: Who) -> Option<Gear> {
         Who::Sylwen => Gear::Staff,
         Who::Tobb => Gear::Spear,
         Who::Pip => Gear::Wooden,
+        Who::Noriko => Gear::Holy,
         _ => return None,
     })
 }
@@ -264,6 +291,10 @@ pub fn reach(g: Gear) -> f32 {
         Gear::King => 1.45,
         Gear::Hammer => 0.45,
         Gear::Staff => 0.9,
+        Gear::Umbrella | Gear::Phone | Gear::Clipboard | Gear::Mask => 0.3,
+        Gear::Stamp => 1.10,
+        Gear::Holy => 1.32,
+        Gear::Opener => 1.40,
     }
 }
 
@@ -281,6 +312,37 @@ pub fn gear(g: Gear) -> SkinMesh {
         b.pop();
     };
     match g {
+        Gear::Umbrella => crate::city::umbrella_in(&mut b),
+        Gear::Phone => crate::strangers::phone(&mut b),
+        Gear::Clipboard => crate::strangers::clipboard(&mut b),
+        Gear::Holy => crate::reborn::holy(&mut b),
+        Gear::Opener => crate::reborn::opener(&mut b),
+        Gear::Mask => crate::reborn::mask(&mut b),
+        Gear::Stamp => {
+            // An office stamp, for somebody whose office is a valley.
+            b.with(cloth(0x7a3b2e));
+            b.lathe(&[(0.0, -0.400), (0.034, -0.385), (0.046, -0.345), (0.040, -0.300), (0.022, -0.270), (0.019, -0.10), (0.021, 0.40), (0.026, 0.80), (0.052, 0.86), (0.0, 0.862)], 10, true);
+            b.with(steel(0xd0a04a, 0.30));
+            for y in [-0.262f32, 0.46, 0.815] {
+                b.lathe(&[(0.024, y - 0.014), (0.033, y), (0.024, y + 0.014)], 10, true);
+            }
+            b.with(steel(0x3c4152, 0.36));
+            b.cube(v3(0.0, 0.960, 0.0), v3(0.205, 0.108, 0.108), 0.016);
+            b.with(steel(0xd0a04a, 0.30));
+            for x in [-0.120f32, 0.120] {
+                b.cube(v3(x, 0.960, 0.0), v3(0.017, 0.114, 0.114), 0.005);
+            }
+            for x in [-1.0f32, 1.0] {
+                b.with(cloth(0x4a1218)).cube(v3(x * 0.222, 0.960, 0.0), v3(0.020, 0.122, 0.122), 0.006);
+                // The ink never dries.
+                b.with(Mat { emissive: 0.55, ..cloth(0xe5202a) });
+                b.cube(v3(x * 0.2425, 0.960, 0.0), v3(0.0025, 0.108, 0.108), 0.0);
+                b.with(cloth(0x5a0f16));
+                for (y, half) in [(0.052f32, 0.074f32), (0.018, 0.088), (-0.018, 0.058), (-0.052, 0.080)] {
+                    b.cube(v3(x * 0.2455, 0.960 + y, 0.004), v3(0.0025, 0.0105, half), 0.0);
+                }
+            }
+        }
         Gear::Rusty => {
             // It has been out in the rain for longer than anyone remembers.
             let s = [
@@ -595,6 +657,10 @@ pub(crate) fn hands(b: &mut Body, c: u32, curl: f32) {
 }
 /// Hands and as much of the forearm as comes out of the sleeve.
 pub(crate) fn hands_from(b: &mut Body, c: u32, curl: f32, from: f32) {
+    palms(b, c, curl, from, 0.0049);
+}
+/// The same, as fine as asked for: nobody holds a goblin's hand up to the camera.
+pub(crate) fn palms(b: &mut Body, c: u32, curl: f32, from: f32, voxel: f32) {
     let mut f = Field::default();
     for s in 0..2 {
         b.hand(&mut f, s, curl, 0.0, 0);
@@ -602,7 +668,7 @@ pub(crate) fn hands_from(b: &mut Body, c: u32, curl: f32, from: f32) {
         let (e, w, k) = (b.j(FORE[s]), b.j(HAND[s]), b.build.bulk);
         f.limb(FORE[s], e.lerp(w, from), w, lerp(0.041, 0.029, from) * k, 0.029 * k, 0.02);
     }
-    b.wear(&f, 0.0066, 0.008, &|_, _| skin(c));
+    b.wear(&f, voxel, 0.008, &|_, _| skin(c));
 }
 /// Cloth or leather laid over the front, from the chest to the knees, with something drawn
 /// on it: spots on the net, or cords.
@@ -968,7 +1034,7 @@ fn tobb() -> Body {
         m.pop();
     }
     m.with(steel(0x5b5f66, 0.5));
-    m.lathe(&[(0.0, 0.090), (0.055, 0.082), (0.088, 0.058), (0.103, 0.030), (0.108, 0.004), (0.156, -0.032)], 44, false);
+    m.lathe(&rounded(&[(0.0, 0.090), (0.055, 0.082), (0.088, 0.058), (0.103, 0.030), (0.108, 0.004), (0.156, -0.032)], 16), 44, false);
     m.with(steel(0xb9bcc4, 0.3));
     let brim: Vec<Vec3> = (0..=44).map(|i| { let a = i as f32 / 44.0 * TAU; v3(a.sin() * 0.156, -0.030, a.cos() * 0.156) }).collect();
     m.tube(&brim, &[0.0038; 45], 6, 1.0, Vec3::Y, false);
@@ -1022,12 +1088,15 @@ fn pip() -> Body {
         l([-80.0, 54.0], [-95.0, -32.0, 8.0], 18.0, 17.0, -6.0).split(2, 24.0).flip(9.0),
         l([-102.0, 72.0], [-109.0, 36.0, -16.0], 19.0, 20.0, -8.0).split(2, 22.0).flip(9.0),
         // And what stands up in spite of the comb.
-        l([172.0, 60.0], [46.0, 134.0, -10.0], 13.0, 27.0, 12.0).spike(),
-        l([188.0, 58.0], [-50.0, 136.0, -14.0], 13.0, 27.0, -12.0).spike(),
-        l([156.0, 58.0], [88.0, 112.0, -12.0], 13.0, 26.0, 10.0).spike(),
-        l([204.0, 56.0], [-92.0, 108.0, -14.0], 13.0, 26.0, -10.0).spike(),
-        l([24.0, 74.0], [44.0, 116.0, -108.0], 14.0, 27.0, 10.0).spike(),
-        l([-24.0, 74.0], [-54.0, 112.0, -108.0], 14.0, 27.0, -10.0).spike(),
+        l([172.0, 60.0], [40.0, 130.0, -8.0], 9.5, 22.0, 12.0).spike(),
+        l([188.0, 58.0], [-44.0, 132.0, -12.0], 9.5, 22.0, -12.0).spike(),
+        l([156.0, 58.0], [80.0, 108.0, -10.0], 9.0, 21.0, 10.0).spike(),
+        l([204.0, 56.0], [-84.0, 104.0, -12.0], 9.0, 21.0, -10.0).spike(),
+        l([24.0, 74.0], [40.0, 112.0, -106.0], 10.0, 22.0, 10.0).spike(),
+        l([-24.0, 74.0], [-50.0, 108.0, -106.0], 10.0, 22.0, -10.0).spike(),
+        // Behind the ears, down to the collar.
+        l([120.0, 8.0], [74.0, -66.0, -40.0], 10.0, 7.0, 3.0).split(2, 12.0).flip(4.0).tone(0.86),
+        l([-120.0, 8.0], [-74.0, -62.0, -42.0], 10.0, 7.0, -3.0).split(2, 12.0).flip(4.0).tone(0.86),
     ]);
     locks.extend(fall([168.0, 72.0], &[[-67.0, -26.0, 10.0, -5.0], [-55.0, -2.0, 12.0, -6.0], [-42.0, 10.0, 12.0, -6.0], [-29.0, -4.0, 12.5, -5.0], [-15.0, 12.0, 12.0, -4.0], [-2.0, -14.0, 12.5, 6.0], [12.0, 10.0, 12.0, 4.0], [26.0, 0.0, 12.5, 5.0], [40.0, 13.0, 12.0, 6.0], [54.0, 0.0, 12.0, 6.0], [66.0, -22.0, 10.0, 5.0]], 23.0));
     let hair = Hair { root: 0x6a3a18, tip: 0xc88a48, full: 15.0, ..Hair::default() };
@@ -1331,7 +1400,7 @@ fn folk(k: Folk) -> Body {
     b.wear_folded(&shirt, 0.0145, 0.04, Some(&folds), &|_, _| cloth(k.top));
     b.elbows(&shirt, cloth(k.top));
     b.wear_folded(&vest, 0.0140, 0.045, Some(&|p| folds(p) * 0.6), &|_, _| cloth(k.accent));
-    hands_from(&mut b, k.skin, 0.25, if k.female { 0.72 } else { 0.46 });
+    palms(&mut b, k.skin, 0.25, if k.female { 0.72 } else { 0.46 }, 0.0064);
     b.neckline(&whole, throat, 0.0085, cloth(k.accent).tint(0.55));
     b.armholes(&whole, &arm, 0.0075, cloth(k.accent).tint(0.55));
     b.darts(&vest, cloth(k.accent), (n.y - 0.170, h.y + 0.062), if k.female { (0.102, 0.074) } else { (0.118, 0.096) });
@@ -1374,7 +1443,7 @@ fn folk(k: Folk) -> Body {
             // Straw hat.
             let straw = Mat::hex(0xd0b060, layer::CLOTH, 0.9).tint(1.5);
             m.with(straw);
-            m.lathe(&[(0.205, -0.030), (0.190, -0.012), (0.114, 0.004), (0.108, 0.050), (0.090, 0.078), (0.046, 0.088), (0.0, 0.089)], 36, false);
+            m.lathe(&rounded(&[(0.205, -0.030), (0.190, -0.012), (0.114, 0.004), (0.108, 0.050), (0.090, 0.078), (0.046, 0.088), (0.0, 0.089)], 20), 44, false);
             m.with(straw.tint(0.6));
             m.lathe(&[(0.0, 0.076), (0.074, 0.070), (0.094, 0.046), (0.102, -0.002), (0.188, -0.018), (0.205, -0.032)], 30, false);
             m.with(cloth(k.accent));
@@ -1431,6 +1500,16 @@ pub enum Who {
     Prodder,
     Foreman,
     Captain,
+    /// The hero, an evening earlier.
+    Before,
+    Temp,
+    /// Three who came the same way.
+    Souta,
+    Noriko,
+    Idris,
+    /// And one who was next.
+    Collector,
+    Bailiff,
 }
 
 impl Who {
@@ -1443,7 +1522,7 @@ impl Who {
     }
 }
 
-pub const ALL: [(Who, &str); 18] = [
+pub const ALL: [(Who, &str); 25] = [
     (Who::Hero, "hero"),
     (Who::Maren, "maren"),
     (Who::Dagna, "dagna"),
@@ -1462,6 +1541,13 @@ pub const ALL: [(Who, &str); 18] = [
     (Who::Prodder, "prodder"),
     (Who::Foreman, "foreman"),
     (Who::Captain, "captain"),
+    (Who::Before, "before"),
+    (Who::Temp, "temp"),
+    (Who::Souta, "souta"),
+    (Who::Noriko, "noriko"),
+    (Who::Idris, "idris"),
+    (Who::Collector, "collector"),
+    (Who::Bailiff, "bailiff"),
 ];
 
 pub fn make(who: Who) -> Body {
@@ -1491,5 +1577,12 @@ fn dress(who: Who) -> Body {
         Who::Knight => knight(false),
         Who::Captain => knight(true),
         Who::King => king(),
+        Who::Before => crate::strangers::before(),
+        Who::Temp => crate::strangers::temp(),
+        Who::Souta => crate::reborn::souta(),
+        Who::Noriko => crate::reborn::noriko(),
+        Who::Idris => crate::reborn::idris(),
+        Who::Collector => crate::reborn::collector(),
+        Who::Bailiff => crate::reborn::bailiff(),
     }
 }

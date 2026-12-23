@@ -1,6 +1,7 @@
 //! Things that fly, fall and roll: spells of both sides, Claude's help, Echoes.
 
 use super::data::*;
+use super::fate::Lot;
 use super::foe::State;
 use super::hero::{walk, Act};
 use super::spell::{scatter, Form};
@@ -116,7 +117,7 @@ impl Game {
             return false;
         }
         let cost = self.cost(slot);
-        if self.hero.mp < cost {
+        if self.hero.mp < cost && !self.under(Lot::Blood) {
             self.fx.ui("deny");
             let name = s.name.clone();
             self.say_once("no mana", 12.0, &format!("Not enough mana for {name}. It comes back on its own, and hitting things helps."));
@@ -134,27 +135,40 @@ impl Game {
         let p = self.hero.pos;
         self.fx.mark(mark::SPELL, p, 1.7, e.color() * 0.20, 0.7, true);
         self.fx.sound("cast", self.hero.chest(), 0.6);
+        if self.under(Lot::Loud) {
+            let name = self.sheet.spells[slot].as_ref().map_or(String::new(), |s| s.name.to_uppercase());
+            self.announce(&format!("{name}!!"));
+        }
         true
     }
 
     pub fn cost(&self, slot: usize) -> f32 {
         let c = self.sheet.spells[slot].as_ref().map_or(0.0, |s| s.cost());
-        (c * if self.sheet.has(Trinket::Ring) { 0.8 } else { 1.0 }).round()
+        (c * if self.sheet.has(Trinket::Ring) { 0.8 } else { 1.0 } * if self.sheet.has(Trinket::Sticker) { 0.85 } else { 1.0 } * if self.under(Lot::Mana) { 0.0 } else { 1.0 }).round()
     }
 
     pub fn cast(&mut self, slot: usize) {
         let Some(s) = self.sheet.spells[slot].clone() else { return };
         let cost = self.cost(slot);
-        if self.hero.mp < cost {
+        if self.under(Lot::Blood) {
+            // It says so in the contract. It also says that the last drop is his.
+            self.hero.hp = (self.hero.hp - cost).max(1.0);
+            self.hero.hurt = (self.hero.hurt + 0.2).min(1.0);
+            let c = self.hero.chest();
+            self.fx.flakes(c, Vec3::Y, Vec3::new(3.4, 0.17, 0.15), 10, 3.5, 0.05);
+            self.fx.pop(c + Vec3::Y * 0.7, format!("{cost}"), "hurt");
+            self.count(Lot::Blood, 1.0);
+        } else if self.hero.mp < cost {
             return;
+        } else {
+            self.hero.mp -= cost;
         }
-        self.hero.mp -= cost;
-        self.hero.cools[slot] = s.cooldown();
+        self.hero.cools[slot] = s.cooldown() * if self.under(Lot::Mana) { 0.35 } else { 1.0 } * if self.sheet.has(Trinket::Sticker) { 0.75 } else { 1.0 };
         let (target, at) = self.aim();
         let id = target.map(|i| self.foes[i].id);
         let hand = self.hero.body.joint(bone::HAND[0]);
         let dir = (at - hand).normalize_or(yaw_dir(self.hero.yaw));
-        let p = self.sheet.magic() * s.force();
+        let p = self.sheet.magic() * s.force() * self.fervour();
         let c = s.elem.color();
         self.fx.light(hand + dir * 0.4, 8.0, c * 0.7, 0.35);
         self.fx.glint(hand, c, 0.9, 0.22);
@@ -591,6 +605,10 @@ impl Game {
         if !self.story.met || self.quiet() {
             return;
         }
+        if self.others.taken {
+            self.fx.ui("deny");
+            return;
+        }
         // The one time it needs to be said out loud.
         if self.story.beat == Beat::Ask {
             return self.asked();
@@ -646,6 +664,10 @@ impl Game {
     /// F: bind what is left of a fallen enemy, or call and dismiss.
     pub fn echo_key(&mut self) {
         if !self.story.binding {
+            return;
+        }
+        if self.others.taken {
+            self.fx.ui("deny");
             return;
         }
         if let Some((p, breed, lvl, _)) = self.remnant {

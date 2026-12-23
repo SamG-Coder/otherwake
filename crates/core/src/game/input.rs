@@ -79,6 +79,12 @@ impl Input {
         self.pressed &= !(1 << b as u32);
         p
     }
+    /// Lets only these through: what may be pressed, and what may be held.
+    pub fn only(&mut self, press: &[Btn], hold: &[Btn]) {
+        let bits = |l: &[Btn]| l.iter().fold(0u32, |a, b| a | 1 << *b as u32);
+        self.pressed &= bits(press);
+        self.held &= bits(hold);
+    }
     /// Forgets everything that only counts once.
     pub fn after(&mut self) {
         self.pressed = 0;

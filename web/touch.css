@@ -27,7 +27,7 @@ html.touch {
 }
 .touch p kbd { margin: 0 0.12em; }
 .touch kbd svg.i { width: 1.35em; height: 1.35em; }
-.touch .feet, .touch #talk kbd, .touch #skip kbd, .touch .skipper kbd { display: none; }
+.touch .feet, .touch #talk kbd, .touch #skip kbd { display: none; }
 .shut, .zooms, .console .send, #touch, .set small { display: none; }
 
 /* ------------------------------------------------------------ Under the thumbs */
@@ -280,10 +280,6 @@ html.touch {
 .touch .wood footer { padding-top: 0.45rem; }
 
 /* The beginning */
-.touch .intro .skipper { right: calc(var(--tr) + 0.8rem); bottom: calc(var(--sb) + 0.5rem); min-height: 40px; padding: 0 1.5rem; border-radius: 2rem; background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3); }
-.touch .intro .btn { min-height: 42px; }
-.touch .intro .name input { font-size: max(16px, 1.6rem); }
-.touch.typing .intro .stage { inset: var(--vvt, 0) 0 auto; height: var(--vvh, 100%); }
 
 /* ------------------------------------------------------------ Not high: a phone on its side */
 
@@ -312,15 +308,6 @@ html.touch {
 .touch .low .saves { padding: 0.8rem 1.1rem; gap: 0.7rem; }
 .touch .low .saves > footer { display: none; }
 .touch .low .save .where { font-size: 1.05rem; }
-.touch .low .intro .shelf { gap: 0.8rem; }
-.touch .low .intro .shelf > h2 { font-size: 1.4rem; }
-.touch .low .intro .shelf > h2 small { font-size: 1rem; margin-top: 0.1rem; }
-.touch .low .skillcard { width: 14rem; height: 17.4rem; padding: 0.8rem 1rem; }
-.touch .low .skillcard svg.i, .touch .low .skillcard .big { width: 4.2rem; height: 4.2rem; margin: 0.2rem auto 0.5rem; }
-.touch .low .skillcard .left { bottom: 0.7rem; }
-.touch .low .intro .glass { padding: 1.1rem 1.8rem 1.1rem; }
-.touch .low .intro .glass h3 { margin-bottom: 0.5rem; }
-.touch .low .intro .glass .btn { margin-top: 0.8rem; }
 .touch .low .askbox { padding: 1rem 1.6rem; }
 .touch .low .codebox textarea { height: 6rem; }
 .touch .low .sum dl { gap: 0.4rem 1rem; padding: 0.6rem 0; margin-bottom: 0.6rem; font-size: 1.1rem; }

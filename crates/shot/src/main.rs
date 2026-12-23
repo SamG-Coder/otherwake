@@ -231,6 +231,8 @@ fn who(args: &[String]) {
             "slime" => (beast::slime(GELS[0].0, GELS[0].1), Doll::Slime),
             "slime1" => (beast::slime(GELS[1].0, GELS[1].1), Doll::Slime),
             "slime2" => (beast::slime(GELS[2].0, GELS[2].1), Doll::Slime),
+            "slime3" => (beast::slime(GELS[3].0, GELS[3].1), Doll::Slime),
+            "mimic" => (beast::mimic(), Doll::Slime),
             "golem" => {
                 let b = beast::golem();
                 (b.mesh, Doll::Human(b.rig))
@@ -325,6 +327,14 @@ fn who(args: &[String]) {
                     swing(rig, &s, &mut list.joints);
                     actor.joints.1 = list.joints.len() as u32 - start;
                     list.actors.push(actor);
+                    if own == Some(cast::Who::Collector) && arg(args, "mask").is_some() {
+                        let h = rig::bone::HEAD as usize;
+                        let on = Mat4::from_scale_rotation_translation(Vec3::splat(rig.head), Quat::IDENTITY, Vec3::new(0.0, 0.117, -0.008) * rig.head);
+                        let m = world * Mat4::from_rotation_translation(s.rot[h], s.pos[h]) * on;
+                        let mesh = swords + cast::GEAR.iter().position(|q| *q == cast::Gear::Mask).unwrap() as u16;
+                        list.actors.push(Actor { key: actor.key + 200, mesh, joints: (list.joints.len() as u32, 1), ..actor });
+                        list.joints.push(joint(&m));
+                    }
                     if let Some(t) = tier {
                         let h = rig::bone::HAND[rig::R] as usize;
                         let m = world * Mat4::from_rotation_translation(s.rot[h], s.pos[h]) * Mat4::from_translation(-rig.rest[h]) * body::grip(rig, rig::R);

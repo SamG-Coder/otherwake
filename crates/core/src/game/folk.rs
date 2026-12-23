@@ -1,7 +1,7 @@
 //! People who are not trying to kill anyone.
 
 use super::Game;
-use crate::anim::{bearing, locomotion, sit, stride, Loco, Manner, Move};
+use crate::anim::{bearing, drag, locomotion, sit, stride, Loco, Manner, Move};
 use crate::beast::Kind;
 use crate::cast::{carries, Who};
 use crate::doll::{Human, Look, Mood};
@@ -13,7 +13,7 @@ use glam::{Quat, Vec2, Vec3};
 
 /// What someone does all day.
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Habit {
+pub(super) enum Habit {
     /// Stands around and now and then does one of these.
     Stand(&'static [Move]),
     Sit,
@@ -23,6 +23,10 @@ enum Habit {
     Circle(f32),
     /// Strolls between places.
     Stroll(&'static [(f32, f32)]),
+    /// Goes wherever it is told to from moment to moment.
+    Road,
+    /// Has gone down on one knee, and stays there.
+    Kneel,
 }
 
 pub struct Folk {
@@ -30,24 +34,52 @@ pub struct Folk {
     pub pos: Vec3,
     pub yaw: f32,
     pub body: Human,
-    home: Vec3,
-    face: f32,
-    habit: Habit,
+    pub(super) home: Vec3,
+    pub(super) face: f32,
+    pub(super) habit: Habit,
     /// Someone is talking to them.
     pub turn_to: Option<Vec3>,
     /// A move they perform and how much longer.
     pub play: Option<(Move, f32)>,
     /// What their hands do while they speak.
     pub say: Option<Say>,
-    at: f32,
+    /// Seconds into that move.
+    pub(super) at: f32,
     wait: f32,
     leg: usize,
     speed: f32,
     phase: f32,
     waved: bool,
+    /// Where they have been sent, which way to look there, and how fast to go.
+    pub sent: Option<(Vec3, f32, f32)>,
+    /// For those on the road: where to, and how fast.
+    pub way: Option<(Vec3, f32)>,
+    /// What they keep an eye on, and turn to when they stand.
+    pub heed: Option<Vec3>,
+    /// Not here: somebody else is doing the fighting in their name.
+    pub hidden: bool,
 }
 
 impl Folk {
+    /// Somebody who is not from the village.
+    pub fn stranger(stage: &crate::doll::Stage, who: Who, pos: Vec3, yaw: f32) -> Folk {
+        let mut body = Human::new(stage, Kind::Person(who), carries(who), 0.41);
+        body.drawn = true;
+        Folk { who, pos, yaw, body, home: pos, face: yaw, habit: Habit::Stand(&[Move::Shrug]), turn_to: None, play: None, say: None, at: 0.0, wait: 9.0, leg: 0, speed: 0.0, phase: 0.0, waved: true, sent: None, way: None, heed: None, hidden: false }
+    }
+    /// They belong here now.
+    pub fn settle(&mut self, stage: &crate::doll::Stage, pos: Vec3, yaw: f32) {
+        (self.pos, self.home, self.yaw, self.face) = (pos, pos, yaw, yaw);
+        self.sent = None;
+        self.speed = 0.0;
+        self.body.settle(stage);
+    }
+    pub fn does(&mut self, stage: &crate::doll::Stage, m: Move) {
+        self.body.cross(0.25);
+        self.play = Some((m, stage.moves[m].len));
+        self.at = 0.0;
+    }
+
     /// Name in the script.
     pub fn key(&self) -> &'static str {
         match self.who {
@@ -62,6 +94,11 @@ impl Folk {
             Who::Weaver => "weaver",
             Who::Elder => "elder",
             Who::Potter => "potter",
+            Who::Temp => "temp",
+            Who::Souta => "souta",
+            Who::Noriko => "noriko",
+            Who::Idris => "idris",
+            Who::Collector => "collector",
             _ => "claude",
         }
     }
@@ -70,6 +107,7 @@ impl Folk {
         match self.who {
             Who::Pip => 0.68,
             Who::Dagna => 0.80,
+            Who::Collector => 1.17,
             _ if self.habit == Habit::Sit && self.turn_to.is_none() => 0.72,
             _ => 1.0,
         }
@@ -77,6 +115,13 @@ impl Folk {
 }
 
 impl Game {
+    /// Benches stand round the fountain and look outwards.
+    pub fn bench(&self, i: usize) -> (Vec3, f32) {
+        let a = i as f32 * PI * 0.5 + 0.62;
+        let d = Vec3::new(a.cos(), 0.0, a.sin());
+        (self.world.terrain.at(Vec2::new(d.x * 5.2, 22.0 + d.z * 5.2)) + d * 0.02, dir_yaw(d))
+    }
+
     /// Everyone takes their place.
     pub fn fill_village(&mut self) {
         let s = |n: &str| self.world.spot(n);
@@ -84,16 +129,10 @@ impl Game {
             let p = Vec2::new(x, z);
             self.world.terrain.at(p)
         };
-        // Benches stand round the fountain and look outwards.
-        let bench = |i: usize| {
-            let a = i as f32 * PI * 0.5 + 0.62;
-            let d = Vec3::new(a.cos(), 0.0, a.sin());
-            (at(d.x * 5.2, 22.0 + d.z * 5.2) + d * 0.02, dir_yaw(d))
-        };
         let c = at(0.0, 22.0);
         let to_c = |p: Vec3| dir_yaw(flat(c - p));
         let (maren, dagna, sylwen, tobb, pip, mikka, bram) = (s("maren"), s("dagna"), s("sylwen"), s("tobb"), s("pip"), s("mikka"), s("innkeep"));
-        let (sit_at, sit_yaw) = bench(1);
+        let (sit_at, sit_yaw) = self.bench(1);
         let potter = at(9.6, 33.4);
         let weaver = at(12.8, 14.2);
         let list: Vec<(Who, Vec3, f32, Habit)> = vec![
@@ -115,7 +154,7 @@ impl Game {
             let mut body = Human::new(&self.stage, Kind::Person(who), carries(who), seed.fract());
             // Swords and staffs stay out of the way unless they are the job.
             body.drawn = !matches!(who, Who::Sylwen);
-            out.push(Folk { who, pos, yaw, body, home: pos, face: yaw, habit, turn_to: None, play: None, say: None, at: 0.0, wait: 2.0 + 3.0 * seed.fract(), leg: 0, speed: 0.0, phase: 0.0, waved: false });
+            out.push(Folk { who, pos, yaw, body, home: pos, face: yaw, habit, turn_to: None, play: None, say: None, at: 0.0, wait: 2.0 + 3.0 * seed.fract(), leg: 0, speed: 0.0, phase: 0.0, waved: false, sent: None, way: None, heed: None, hidden: false });
         }
         self.folk = out;
     }
@@ -129,6 +168,9 @@ impl Game {
         let stall = self.stall.as_ref().filter(|s| s.said < 3.2).map(|s| (s.with, s.mood));
         let mut all = std::mem::take(&mut self.folk);
         for (i, f) in all.iter_mut().enumerate() {
+            if f.hidden {
+                continue;
+            }
             // Nobody poses for an empty street.
             if f.pos.distance(eye) > 130.0 && f.pos.distance(hero) > 130.0 {
                 continue;
@@ -148,7 +190,14 @@ impl Game {
                     f.body.cross(0.25);
                 }
             }
-            if let (Some(t), true) = (f.turn_to, f.habit != Habit::Sit) {
+            if let Some((p, yaw, fast)) = f.sent {
+                if flat(p - f.pos).length() < 0.12 {
+                    f.sent = None;
+                    (f.home, f.face) = (p, yaw);
+                } else {
+                    (goal, pace) = (Some(p), fast);
+                }
+            } else if let (Some(t), true) = (f.turn_to, f.habit != Habit::Sit) {
                 f.yaw = damp_angle(f.yaw, dir_yaw(flat(t - f.pos)), 6.0, dt);
             } else if !talking {
                 match f.habit {
@@ -213,7 +262,15 @@ impl Game {
                             }
                         }
                     }
-                    Habit::Sit => {}
+                    Habit::Road => match f.way {
+                        Some((p, fast)) if flat(p - f.pos).length() > 0.12 => (goal, pace) = (Some(p), fast),
+                        _ => {
+                            if let Some(t) = f.heed.or(close.then_some(hero)) {
+                                f.yaw = damp_angle(f.yaw, dir_yaw(flat(t - f.pos)), 5.0, dt);
+                            }
+                        }
+                    },
+                    Habit::Sit | Habit::Kneel => {}
                 }
             }
             // Walking there.
@@ -236,6 +293,15 @@ impl Game {
             let mut pose: Pose = if sitting {
                 let mut p = sit(time);
                 p.head.x -= 0.30;
+                p
+            } else if f.habit == Habit::Kneel && f.play.is_none() {
+                let c = &self.stage.moves[Move::Kneel];
+                let mut p = c.at(c.len * 0.5);
+                // Spoken to, one looks up in the end.
+                let up = self.talk.as_ref().filter(|t| t.with == Some(i)).map_or(0.0, |t| if t.n > 1 { 1.0 } else { smoothstep(0.7, 2.2, t.t) });
+                p.torso.x -= 0.14 * up;
+                p.head.x -= 0.50 * up;
+                p.lids *= 1.0 - up;
                 p
             } else if let Some((m, _)) = f.play {
                 let c = &self.stage.moves[m];
@@ -263,18 +329,33 @@ impl Game {
             } else {
                 bearing(self.stage.rig(f.body.kind), Manner::of(f.who), time)
             };
+            // Some swords want to be asked.
+            if f.who == Who::Noriko && f.body.gear.is_some() && f.play.is_none() && !sitting {
+                let rig = self.stage.rig(f.body.kind);
+                let walk = smoothstep(0.1, 0.9, f.speed);
+                drag(rig, &mut pose, crate::cast::reach(crate::cast::Gear::Holy) / rig.scale, walk);
+                if walk > 0.5 && self.rng.chance((dt * 26.0).min(0.9)) {
+                    let (_, tip) = f.body.blade(&self.stage);
+                    self.fx.sparks(tip, -yaw_dir(f.yaw) + Vec3::Y * 0.5, Vec3::new(4.0, 2.2, 0.8), 2, 2.2);
+                    if self.rng.chance(0.10) {
+                        self.fx.sound_at("scrape", tip, 0.35, self.rng.range(0.85, 1.15));
+                    }
+                }
+            }
             if let Some(mut s) = f.say {
                 let (hand, two) = f.free_hand();
                 s.over(self.stage.rig(f.body.kind), &mut pose, hand, two);
                 f.say = s.step(dt).then_some(s);
             }
             let calm = Mood::of(f.who);
-            f.body.mood = self.talk.as_ref().filter(|t| t.who == f.key()).map_or(calm, |t| if t.played { calm.put(t.mood) } else { calm.plus(t.mood) });
+            f.body.mood = self.talk.as_ref().filter(|t| t.who == f.key() || (t.who == "sword" && f.who == Who::Noriko)).map_or(calm, |t| if t.played { calm.put(t.mood) } else { calm.plus(t.mood) });
             if let Some((_, m)) = stall.filter(|s| s.0 == i) {
                 f.body.mood = calm.put(m);
             }
             f.body.look = if talking && spark {
                 Some(self.claude.pos)
+            } else if let (Some(t), false) = (f.heed, talking) {
+                Some(t + Vec3::Y * 1.4)
             } else if talking || close {
                 Some(hero + Vec3::Y * 1.55)
             } else {
@@ -283,7 +364,7 @@ impl Game {
             let rot = Quat::from_rotation_y(f.yaw);
             let ground = (!sitting).then_some(&self.world);
             f.body.act(&self.stage, ground, &pose, f.pos, rot, wind, time, dt.max(1e-4));
-            if f.home.distance(f.pos) > 60.0 {
+            if f.habit != Habit::Road && f.home.distance(f.pos) > 60.0 {
                 f.pos = f.home;
             }
         }
@@ -292,10 +373,13 @@ impl Game {
 
     pub fn draw_folk(&self, list: &mut DrawList) {
         for (i, f) in self.folk.iter().enumerate() {
-            if f.pos.distance(list.view.pos) > 130.0 {
+            if f.hidden || f.pos.distance(list.view.pos) > 130.0 {
                 continue;
             }
-            f.body.draw(&self.stage, 10 + i as u32, &Look::default(), list);
+            // Whoever steps before the lens is there, but does not stand in the way.
+            let fade = if self.quiet() { 0.0 } else { self.cam.aside(f.pos + Vec3::Y * 1.2, 0.35, self.hero.pos + Vec3::Y * 1.3, 0.35) };
+            let look = Look { dissolve: -fade, aura: self.halo(f.who), ..Look::default() };
+            f.body.draw(&self.stage, 10 + i as u32, &look, list);
             list.push.push(f.pos.extend(0.5));
         }
     }

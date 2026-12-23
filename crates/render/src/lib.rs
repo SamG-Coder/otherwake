@@ -99,6 +99,8 @@ struct Passes {
     blur: RenderPipeline,
     light: RenderPipeline,
     water: RenderPipeline,
+    wet: RenderPipeline,
+    rain: RenderPipeline,
     vol: RenderPipeline,
     vol_apply: RenderPipeline,
     taa: RenderPipeline,
@@ -196,7 +198,7 @@ impl Targets {
                 B::Storage(&s.tiles),
             ],
         );
-        let water = vf(g, "water", &[B::Depth(&depth), B::Tex(&copy.1), B::DepthArray(&s.shadow_array), B::SampCmp(&s.samp_cmp)]);
+        let water = vf(g, "water", &[B::Depth(&depth), B::Tex(&copy.1), B::DepthArray(&s.shadow_array), B::SampCmp(&s.samp_cmp), B::Tex(&gbuf[1]), B::Tex(&gbuf[2])]);
         let volume = vf(g, "volume", &[B::Depth(&depth), B::DepthArray(&s.shadow_array), B::SampCmp(&s.samp_cmp), B::Storage(&s.lights)]);
         let vol_apply = vf(g, "volume apply", &[B::Tex(&vol)]);
         let post = |a: &TextureView, b: &TextureView, c: &TextureView, d: &TextureView| vf(g, "post", &[B::Tex(a), B::Tex(b), B::Tex(c), B::Depth(d)]);
@@ -364,6 +366,8 @@ impl Renderer {
                 depth: Some((false, CompareFunction::Greater)),
                 ..Pipe::new("water", &water)
             }),
+            wet: g.fullscreen("wet floor", &[g0, &l.water], &water, "fs_wet", &[(HDR, None)]),
+            rain: g.fullscreen("rain", &[g0, &l.water], &water, "fs_rain", &[(HDR, Some(ADD))]),
             vol: g.fullscreen("shafts", &[g0, &l.vol], &volume, "fs", &[(HDR, None)]),
             vol_apply: g.fullscreen("shafts apply", &[g0, &l.vol, &l.vol_apply], &volume, "fs_apply", &[(HDR, Some(ADD))]),
             taa: g.fullscreen("taa", &[g0, &l.post], &post, "fs_taa", &[(HDR, None)]),
@@ -494,7 +498,7 @@ impl Renderer {
             cam_fwd: cam.fwd.extend(NEAR),
             size: Vec4::new(w as f32, h as f32, 1.0 / w as f32, 1.0 / h as f32),
             jitter: Vec4::new(jitter.x, jitter.y, self.age as f32, list.dt),
-            light_dir: sky.dir.extend(0.0),
+            light_dir: sky.dir.extend(e.rain),
             light_col: light_col.extend(0.028),
             sun_dir: e.sun.normalize().extend(sky.night),
             moon_dir: e.moon.normalize().extend(e.clouds),
@@ -519,7 +523,7 @@ impl Renderer {
                 // Behind the lens there is nothing to aim at: then the strokes come from the middle.
                 let c = clean * e.impact.truncate().extend(1.0);
                 let at = if c.w > 0.1 { Vec2::new(c.x / c.w * 0.5 + 0.5, 0.5 - c.y / c.w * 0.5) } else { Vec2::splat(0.5) };
-                Vec4::new(at.x, at.y, e.impact.w, 0.0)
+                Vec4::new(at.x, at.y, e.impact.w, e.ink)
             },
             impact_col: (e.impact_color / e.impact_color.max_element().max(1e-3)).extend(e.light),
             lens: e.lens,
@@ -614,6 +618,9 @@ impl Renderer {
             r.set_bind_group(0, &self.group0.group, &[]);
             r.set_bind_group(1, &t.g_water, &[]);
             r.draw(0..6, 0..1);
+        } else if e.wetness > 0.0 {
+            enc.copy_texture_to_texture(t.hdr.0.as_image_copy(), t.copy.as_image_copy(), t.copy.size());
+            full(&mut enc, "wet floor", &t.hdr.1, true, &p.wet, &[&t.g_water]);
         }
         full(&mut enc, "shafts", &t.vol, false, &p.vol, &[&t.g_vol]);
         full(&mut enc, "shafts apply", &t.hdr.1, true, &p.vol_apply, &[&t.g_vol, &t.g_vol_apply]);
@@ -622,6 +629,9 @@ impl Renderer {
             full(&mut enc, "lens", &t.resolved.1, false, &p.lens, &[&t.g_lens[cur]]);
         } else {
             enc.copy_texture_to_texture(t.hist[cur].0.as_image_copy(), t.resolved.0.as_image_copy(), t.resolved.0.size());
+        }
+        if e.rain > 0.0 && e.indoor {
+            full(&mut enc, "rain", &t.resolved.1, true, &p.rain, &[&t.g_water]);
         }
         {
             let mut r = pass(&mut enc, "effects", &[color_attachment(&t.resolved.1, None)], depth_read_only(&t.depth));

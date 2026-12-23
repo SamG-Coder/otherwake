@@ -114,6 +114,12 @@ pub fn name_of(who: &str) -> &'static str {
         "elder" => "Old Oda",
         "potter" => "Wick",
         "king" => "The Unwaking King",
+        "temp" => "Temp",
+        "souta" => "Souta",
+        "noriko" => "Noriko",
+        "sword" => "The Holy Sword",
+        "idris" => "Idris",
+        "collector" => "The Collector",
         _ => "?",
     }
 }
@@ -137,6 +143,10 @@ pub enum Shot {
     Whisper,
     /// A face and the spark before it.
     Near,
+    /// Down where a sword would look from.
+    Blade,
+    /// From below, for as long as it takes to be introduced.
+    Intro,
 }
 
 pub struct Talk {
@@ -167,6 +177,8 @@ pub struct Talk {
     last: Shot,
     /// Eyes of the hero and of the other, at rest: a camera does not nod along.
     eyes: [Vec3; 2],
+    /// Where the hero steps back to, and the time left for it.
+    pub back: Option<(Vec3, f32)>,
     /// How big a face the other one has.
     big: f32,
 }
@@ -216,6 +228,12 @@ impl Game {
         if let Some(b) = c.strip_prefix("after:") {
             return self.story.beat > beat(b);
         }
+        if let Some(p) = c.strip_prefix("parcel:") {
+            return self.parcel_is(p);
+        }
+        if let Some(p) = c.strip_prefix("other:") {
+            return self.other_is(p);
+        }
         if let Some(n) = c.strip_prefix("gold>=") {
             return self.sheet.gold >= n.parse().unwrap_or(0);
         }
@@ -230,7 +248,7 @@ impl Game {
         if !text.contains('{') {
             return text.to_string();
         }
-        text.replace("{name}", &self.sheet.name).replace("{rank}", super::data::rank(self.sheet.lvl))
+        self.fill_others(text.replace("{name}", &self.sheet.name).replace("{rank}", super::data::rank(self.sheet.lvl)))
     }
 
     pub fn begin_talk(&mut self, label: &'static str, with: Option<usize>) {
@@ -247,6 +265,7 @@ impl Game {
             }
             self.hero.yaw = dir_yaw(flat(f.pos - self.hero.pos));
         }
+        let back = with.and_then(|i| self.give_room(i));
         let (n, cuts) = self.talk.as_ref().map_or((0, 0), |t| (t.n, t.cuts));
         self.talk = Some(Talk {
             block: label,
@@ -266,11 +285,25 @@ impl Game {
             cuts,
             last: Shot::Two,
             eyes: [self.hero.pos + Vec3::Y * 1.62; 2],
+            back,
             big: 1.0,
         });
         self.meet_eyes(1.0);
         self.take_side();
         self.talk_on();
+    }
+
+    /// Nobody talks nose to nose, and a lens behind the hero would see nothing but his back.
+    fn give_room(&self, i: usize) -> Option<(Vec3, f32)> {
+        let (p, q) = (self.hero.pos, self.folk[i].pos);
+        let d = flat(p - q);
+        if d.length() > 1.25 || self.hero.act != Act::Free || self.story.past.is_some() {
+            return None;
+        }
+        let to = p + d.normalize_or(-yaw_dir(self.hero.yaw)) * (1.40 - d.length());
+        let to = p.lerp(to, self.world.arm(p + Vec3::Y, to + Vec3::Y, 0.34));
+        let to = to.with_y(self.world.floor(to + Vec3::Y * 0.6));
+        ((to.y - p.y).abs() < 0.4 && to.distance(p) > 0.08).then_some((to, 1.2))
     }
 
     /// On to the next thing someone says; effects happen on the way.
@@ -300,13 +333,16 @@ impl Game {
                     if *who == "claude" {
                         self.claude.glow = 1.0;
                     }
+                    self.turn_to_speaker();
                     self.film_line();
                     self.act_line(*face);
                     self.fx.ui(match *who {
                         "claude" => "talk_claude",
                         "king" => "talk_king",
-                        "pip" | "mikka" | "sylwen" | "weaver" => "talk_high",
-                        "maren" | "elder" | "dagna" => "talk_mid",
+                        "pip" | "mikka" | "sylwen" | "weaver" | "souta" => "talk_high",
+                        "maren" | "elder" | "dagna" | "temp" | "noriko" => "talk_mid",
+                        "sword" => "talk_sword",
+                        "collector" => "talk_mask",
                         _ => "talk_low",
                     });
                     return;
@@ -395,10 +431,12 @@ impl Game {
 
     pub fn end_talk(&mut self) {
         if let Some(t) = self.talk.take() {
-            if let Some(i) = t.with {
-                self.folk[i].turn_to = None;
-                self.folk[i].say = None;
-                self.folk[i].body.speak = 0.0;
+            if t.with.is_some() {
+                for f in &mut self.folk {
+                    f.turn_to = None;
+                    f.say = None;
+                    f.body.speak = 0.0;
+                }
             }
             self.hero.body.speak = 0.0;
             self.hero.alone = self.hero.alone.max(5.0);
@@ -410,6 +448,12 @@ impl Game {
         self.film(real);
         let Some(t) = &mut self.talk else { return };
         t.t += real;
+        if let Some((to, left)) = &mut t.back {
+            *left -= real;
+            if *left <= 0.0 || flat(*to - self.hero.pos).length() < 0.07 {
+                t.back = None;
+            }
+        }
         if t.wait > 0.0 {
             t.wait -= real;
             if t.wait <= 0.0 {
@@ -425,7 +469,7 @@ impl Game {
         if speaking && t.who == "claude" {
             self.claude.glow = 1.0;
         }
-        if let Some(f) = t.with.map(|i| &mut self.folk[i]) {
+        for f in self.folk.iter_mut().filter(|f| f.turn_to.is_some() || f.body.speak > 0.0) {
             let mine = speaking && t.who == f.key();
             f.body.speak = damp(f.body.speak, mine as u8 as f32, 12.0, real);
         }
@@ -487,7 +531,8 @@ impl Game {
     /// Follows the eyes of both, `k` of the way there.
     fn meet_eyes(&mut self, k: f32) {
         let Some(with) = self.talk.as_ref().map(|t| t.with) else { return };
-        let hero = self.hero.pos.with_y(self.hero.body.joint(bone::HEAD).y + 0.125);
+        let at = self.talk.as_ref().and_then(|t| t.back).map_or(self.hero.pos, |b| b.0);
+        let hero = at.with_y(self.hero.body.joint(bone::HEAD).y + 0.125);
         let other = self.opposite(with);
         let t = self.talk.as_mut().unwrap();
         t.eyes[0] = t.eyes[0].lerp(hero, k);
@@ -510,9 +555,39 @@ impl Game {
         self.talk.as_mut().unwrap().side = side;
     }
 
+    /// Whoever speaks next is the one he looks at, if there are more than two of them.
+    fn turn_to_speaker(&mut self) {
+        let Some(t) = &self.talk else { return };
+        let who = if t.who == "sword" { "noriko" } else { t.who };
+        let Some(now) = t.with.filter(|_| !matches!(who, "claude" | "hero" | "")) else { return };
+        let hero = self.hero.pos;
+        if self.folk[now].key() == who {
+            return;
+        }
+        let Some(i) = self.folk.iter().position(|f| f.key() == who && !f.hidden && f.pos.distance(hero) < 14.0) else { return };
+        self.folk[i].turn_to = Some(hero);
+        self.hero.yaw = dir_yaw(flat(self.folk[i].pos - hero));
+        let t = self.talk.as_mut().unwrap();
+        t.with = Some(i);
+        t.last = Shot::Two;
+        self.meet_eyes(1.0);
+        self.take_side();
+    }
+
+    /// Somebody is introduced: the next few seconds belong to them.
+    pub fn introduce(&mut self, secs: f32) {
+        if let Some(t) = &mut self.talk {
+            t.wait = secs;
+        }
+        self.cut_to(Shot::Intro);
+    }
+
     /// How much of a shot's way from the face to the lens is free.
     fn room(&self, t: &Talk, shot: Shot, side: f32) -> f32 {
         let (face, s) = self.set_up(t, shot, side);
+        if self.in_truck(s.eye) {
+            return 0.0;
+        }
         let free = self.world.clear(face, s.eye, 0.16);
         // A pole before a face is as bad as a wall.
         let seen = match shot {
@@ -525,6 +600,13 @@ impl Game {
 
     /// A new line: from where do we watch it?
     fn film_line(&mut self) {
+        // Something is being shown, and stays in the picture for one line.
+        if self.story.past.as_mut().is_some_and(|p| p.shows()) {
+            let t = self.talk.as_mut().unwrap();
+            t.cuts += 1;
+            t.since = 0.0;
+            return;
+        }
         let Some(t) = &self.talk else { return };
         let alone = self.opposite(t.with).is_none();
         let m = &t.mood;
@@ -537,6 +619,11 @@ impl Game {
         } else if t.cuts == 0 && !alone && t.with.is_none() {
             // The first thing one sees of him is his face.
             Shot::Close
+        } else if t.who == "sword" {
+            Shot::Blade
+        } else if t.cuts == 0 && t.with.is_some_and(|i| self.folk[i].habit == super::folk::Habit::Kneel) {
+            // Whoever is on the ground is what everybody is looking at.
+            Shot::Intro
         } else if t.who == "claude" || alone {
             if t.shot == Shot::Claude { Shot::Whisper } else { Shot::Claude }
         } else if t.cuts == 0 && t.with.is_some() {
@@ -555,7 +642,7 @@ impl Game {
         let Some(t) = &self.talk else { return };
         // Without room for a wide one, a close one.
         let shot = match shot {
-            Shot::Two if self.room(t, shot, t.side) < 0.80 => Shot::Over,
+            Shot::Two if flat(t.eyes[1] - t.eyes[0]).length() > 4.6 || self.room(t, shot, t.side) < 0.80 => Shot::Over,
             Shot::Over if self.room(t, shot, t.side) < 0.60 => Shot::Single,
             s => s,
         };
@@ -576,7 +663,7 @@ impl Game {
         let opposite = !matches!(t.who, "claude" | "hero" | "");
         if t.wait > 0.0 {
             // Something is being done: from further away.
-            if t.shot != Shot::Two && t.with.is_some() && self.story.assay <= 0.0 {
+            if !matches!(t.shot, Shot::Two | Shot::Intro) && t.with.is_some() && self.story.assay <= 0.0 {
                 self.cut_to(Shot::Two);
             }
         } else if t.shot == Shot::Two && opposite && t.since > 1.5 {
@@ -634,6 +721,14 @@ impl Game {
             }
             Shot::Near => (o, stand(o - d * 1.75 + r * 1.70 - up * 0.02, o - d * 0.34 + r * 0.02 - up * 0.10 * k, 0.60 - 0.04 * slow)),
             Shot::Whisper => (h, stand(h + d * 1.15 - r * 0.42 + up * 0.03, h - up * 0.08, 0.56 - 0.02 * slow)),
+            Shot::Blade => {
+                // Its own face is the stone in the guard; hers is above it.
+                let g = self.holy().unwrap_or(o - up * 0.8);
+                let out = flat(g - o).normalize_or(-d);
+                let eye = g + (out - d * 0.4).normalize() * (1.02 - 0.06 * slow) - up * 0.10;
+                (g, stand(eye, g.lerp(o, 0.36), 0.86))
+            }
+            Shot::Intro => (o, stand(o - d * (2.15 - 0.10 * slow) * k + r * 0.62 * k - up * 0.66 * k, o - up * 0.27 * k + r * 0.05, 0.62)),
             _ => {
                 // Whoever has much to say is worth a long look.
                 let long = smoothstep(90.0, 150.0, t.text.len() as f32) * smoothstep(0.0, 7.5, t.since);
@@ -643,7 +738,7 @@ impl Game {
     }
 
     pub fn talk_stand(&self, t: &Talk) -> Stand {
-        let (face, mut s) = self.set_up(t, t.shot, t.side);
+        let (face, mut s) = self.parcel_stand(t).unwrap_or_else(|| self.set_up(t, t.shot, t.side));
         // Something in the way: closer, with a wider lens, so that the face stays as big as it was.
         let free = self.world.clear(face, s.eye, 0.16);
         if free < 1.0 {
@@ -657,6 +752,10 @@ impl Game {
     /// Where the lens is sharp in a conversation. See [`crate::scene::Env::lens`].
     pub fn lens(&self, s: Option<&Stand>) -> Vec4 {
         if let (Some(c), Some(s)) = (&self.story.cine, s) {
+            // From up there one wants to see all of it.
+            if c.name == "sky" && c.t < 3.1 {
+                return Vec4::ZERO;
+            }
             return self.gaze_of(c.on()).map_or(Vec4::ZERO, |e| Vec4::new(s.eye.distance(e), 0.0085, 0.30, 1.0));
         }
         if let (Some(l), true) = (s.and_then(|s| self.stall_lens(s.eye)), self.talk.is_none()) {
@@ -669,6 +768,9 @@ impl Game {
         if self.hero.act == Act::Lie {
             return Vec4::new(s.eye.distance(self.hero.body.joint(bone::HEAD)), 0.0045, 0.30, 1.0);
         }
+        if let Some(p) = self.parcel_at() {
+            return Vec4::new(s.eye.distance(p.lerp(t.eyes[0], 0.5)), 0.0022, 0.32, 1.0);
+        }
         let (at, k) = match t.shot {
             Shot::Two => ((t.eyes[0] + t.eyes[1]) * 0.5, 0.0030),
             Shot::Over => (t.eyes[1], 0.0070),
@@ -678,6 +780,8 @@ impl Game {
             Shot::Claude => (t.eyes[0], 0.0050),
             Shot::Whisper => (t.eyes[0], 0.0070),
             Shot::Near => (t.eyes[1], 0.0040),
+            Shot::Blade => (t.eyes[1], 0.0016),
+            Shot::Intro => (t.eyes[1], 0.0045),
         };
         Vec4::new(s.eye.distance(at), k, 0.32, 1.0)
     }
@@ -698,7 +802,10 @@ impl Game {
             what = what.brief();
         }
         if let Some(f) = with.map(|i| &mut self.folk[i]) {
-            if who == f.key() {
+            if who == "sword" {
+                // She would like to be somewhere else.
+                f.gesture(Say::new([Gesture::Droop, Gesture::Tilt, Gesture::Neck][n as usize % 3], secs + 0.6));
+            } else if who == f.key() {
                 f.gesture(Say::new(what, secs + 0.9));
             } else if n % 2 == 0 {
                 f.gesture(Say::new(if asks { Gesture::Tilt } else { Gesture::Nod }, 1.2));
@@ -739,6 +846,7 @@ impl super::folk::Folk {
         match self.who {
             Who::Dagna | Who::Tobb | Who::Pip => (L, false),
             Who::Mikka => (L, true),
+            Who::Noriko if self.body.gear.is_some() => (L, false),
             _ => (R, true),
         }
     }
@@ -763,6 +871,14 @@ mod tests {
                 for c in &step.cond {
                     let c = c.trim_start_matches('!');
                     if let Some((kind, b)) = c.split_once(':') {
+                        if kind == "parcel" {
+                            assert!(["shaken", "cat", "growls", "hums"].contains(&b), "{label}: {c}");
+                            continue;
+                        }
+                        if kind == "other" {
+                            assert!(crate::game::others::ASKS.contains(&b), "{label}: {c}");
+                            continue;
+                        }
                         assert!(["beat", "before", "after"].contains(&kind), "{label}: {c}");
                         assert!(Beat::from_key(b).is_some(), "{label}: no beat {b}");
                     }
@@ -788,7 +904,7 @@ mod tests {
             }
         }
         // Everything is either led to or started by the game.
-        let roots = ["wake", "tobb", "maren", "dagna", "sylwen", "mikka", "pip", "bram", "farmer", "weaver", "elder", "potter", "plate", "tablet1", "tablet2", "tablet3", "ask", "king_end", "after"];
+        let roots = ["delivery", "desk", "wake", "tobb", "maren", "dagna", "sylwen", "mikka", "pip", "bram", "farmer", "weaver", "elder", "potter", "plate", "tablet1", "tablet2", "tablet3", "ask", "king_end", "after", "parcel", "survey", "souta", "souta_done", "noriko", "duel_won", "duel_lost", "idris", "collector", "collected", "support", "boulder"];
         for l in s.blocks.keys() {
             assert!(used.contains(l) || roots.contains(l), "nobody ever gets to {l}");
         }

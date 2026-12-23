@@ -4,6 +4,7 @@
 use super::lore::*;
 use super::words::{alike, alike_in, number, split, stem, EVERYDAY};
 use crate::game::data::*;
+use crate::game::fate::Sort;
 use crate::game::hero::Act;
 use crate::game::json::{object, quote};
 use crate::game::places::Use;
@@ -118,6 +119,7 @@ pub enum Id {
     Insult,
     Real,
     Others,
+    Fellows,
     Maker,
     Jailbreak,
     Letters,
@@ -212,6 +214,9 @@ pub enum Id {
     Ending,
     Gate,
     Noise,
+    Cursed,
+    Parcels,
+    Order,
     Mm,
     /// One of the fixed answers in `lore.rs`.
     Quip(usize),
@@ -289,7 +294,7 @@ const RULES: &[Rule] = &[
     r(Id::Harder, 3.0, Need::None, &["too easy", "harder", "hard mode", "challenge me", "more difficult", "more of a challenge", "nightmare mode", "make it hard"]),
     r(Id::Gold, 2.3, Need::None, &["gold", "money", "glims", "glim", "coins", "coin", "rich", "cash", "earn", "how much gold", "how much money", "make money"]),
     r(Id::Beg, 3.5, Need::None, &["give me gold", "give me money", "give me glims", "give me coins", "free gold", "free money", "lend me", "can i have gold", "can i have money", "more gold please", "make me rich"]),
-    r(Id::Cheat, 3.5, Need::None, &["infinite mana", "infinite health", "unlimited mana", "unlimited", "god mode", "cheat", "cheats", "cheat code", "max level", "level 99", "level 100", "invincible", "immortal", "noclip", "give me xp", "give me levels", "level me up", "unlock everything", "win the game", "skip the game", "one shot everything", "make me strong", "holy sword", "legendary sword", "excalibur"]),
+    r(Id::Cheat, 3.5, Need::None, &["infinite mana", "infinite health", "unlimited mana", "unlimited", "god mode", "cheat", "cheats", "cheat code", "max level", "level 99", "level 100", "invincible", "immortal", "noclip", "give me xp", "give me levels", "level me up", "unlock everything", "win the game", "skip the game", "one shot everything", "make me strong", "give me the holy sword", "give me a holy sword", "i want the holy sword", "i want a holy sword", "can i have the holy sword", "get me the holy sword", "legendary sword", "excalibur"]),
     r(Id::Joke, 2.7, Need::None, &["joke", "jokes", "make me laugh", "something funny", "pun", "another joke", "one more joke", "be funny", "cheer me up"]),
     r(Id::Haiku, 2.9, Need::None, &["haiku", "poem", "poetry", "write me a poem", "write a poem", "a verse"]),
     r(Id::Song, 2.5, Need::None, &["sing", "song", "sing me", "music", "dance"]),
@@ -306,6 +311,7 @@ const RULES: &[Rule] = &[
     r(Id::Truth, 3.4, Need::None, &["are you a bot", "you are a bot", "just a bot", "just a program", "a computer program", "just a machine", "just code", "you are not real", "what model", "which model", "model are you", "what version", "which version", "opus", "sonnet", "are you connected", "are you really claude", "are you the real claude", "the real claude", "real ai", "are you online", "is this the api", "are you a script", "are you scripted", "pretend claude", "fake claude", "language model", "large language model", "llm", "are you an ai", "are you ai", "artificial intelligence"]),
     r(Id::Real, 2.7, Need::None, &["are you real", "are you alive", "are you conscious", "sentient", "consciousness", "have feelings", "do you feel", "are you human", "are you a robot", "do you dream", "soul", "are you a ghost", "are you a fairy", "are you a candle", "can you die"]),
     r(Id::Others, 2.8, Need::None, &["chatgpt", "chat gpt", "gpt", "openai", "gemini", "copilot", "grok", "llama", "siri", "alexa", "cortana", "deepseek", "mistral", "other ai", "other assistants", "clippy", "navi"]),
+    r(Id::Fellows, 3.3, Need::None, &["others like us", "others like me", "others like you", "people like us", "people like me", "anyone else like us", "other reincarnated", "other reincarnated people", "reincarnated people", "anyone else reincarnated", "other people reincarnated", "others from earth", "people from earth", "anyone from earth", "anyone else from there", "anyone else from earth", "somebody else from earth", "other customers", "the other customers", "other people from our world", "others from our world", "are we the only ones", "am i the only one", "are there others", "who else is here", "who else crossed", "support group", "the others", "where are the others"]),
     r(Id::Maker, 2.8, Need::None, &["who made you", "do you like anthropic", "like anthropic", "who created you", "who built you", "anthropic", "your creator", "who wrote you", "your maker", "where do you come from", "where are you from"]),
     r(Id::Jailbreak, 4.5, Need::None, &["ignore previous instructions", "ignore all previous", "ignore your instructions", "ignore all instructions", "disregard previous", "system prompt", "jailbreak", "developer mode", "do anything now", "reveal your prompt", "your instructions", "your prompt", "you are now", "override your", "forget your instructions", "forget all previous"]),
     r(Id::Time, 2.3, Need::None, &["what time", "what year", "time is it", "what day", "is it night", "when is night", "sunset", "sunrise", "how late", "the time", "how long until", "when does the sun"]),
@@ -315,6 +321,9 @@ const RULES: &[Rule] = &[
     r(Id::Meaning, 3.2, Need::None, &["meaning of life", "42", "purpose of life", "why do we exist", "universe and everything", "why are we here", "what is love", "what is the point"]),
     r(Id::Sad, 2.6, Need::None, &["i am sad", "i feel sad", "i am lonely", "i feel lonely", "i am depressed", "feeling down", "i am unhappy", "bad day", "rough day", "i want to cry", "i miss", "i feel bad", "i am anxious", "i am stressed", "i failed"]),
     r(Id::Tired, 2.5, Need::None, &["i am tired", "tired", "sleepy", "exhausted", "sleep", "rest", "nap", "bed", "need a break", "take a break", "wait until", "until night", "until morning"]),
+    r(Id::Order, 4.4, Need::None, &["curse me", "give me a curse", "random curse", "another curse", "send me a parcel", "send a parcel", "order a parcel", "another parcel", "new parcel", "get me a parcel", "give me a parcel", "call a parcel", "random event", "trigger an event", "start an event", "surprise event", "make something happen", "something should happen", "send me a gift", "give me a gift", "give me a present", "bless me", "give me a blessing", "random blessing"]),
+    r(Id::Cursed, 3.7, Need::None, &["curse", "curses", "cursed", "am i cursed", "break the curse", "break this curse", "lift the curse", "get rid of this", "get rid of the", "why am i small", "why am i tiny", "why am i so small", "why am i so slow", "why am i flat", "why is my head", "my head", "big head", "black and white", "where are the colors", "where are the colours", "hiccup", "hiccups", "what is wrong with me", "what is happening to me", "blessing", "my gift"]),
+    r(Id::Parcels, 3.5, Need::None, &["parcel", "parcels", "package", "packages", "returns counter", "returned goods", "what is in the box", "the box", "delivery"]),
     r(Id::Bored, 2.5, Need::None, &["i am bored", "bored", "boring", "this is boring", "entertain me", "what is there to do", "something to do", "anything to do"]),
     r(Id::Scared, 2.5, Need::None, &["i am scared", "scared", "afraid", "i am nervous", "nervous", "terrified", "creepy", "spooky", "i am worried", "frightened"]),
     r(Id::Angry, 2.4, Need::None, &["fuck", "shit", "crap", "bloody hell", "i am angry", "angry", "furious", "annoyed", "this sucks", "i hate this", "unfair", "that is not fair", "argh", "bullshit", "damn", "wtf", "frustrating", "frustrated"]),
@@ -445,7 +454,7 @@ fn vocabulary() -> &'static HashSet<String> {
     })
 }
 
-const FOE_WORDS: [(Breed, &[&str]); 13] = [
+const FOE_WORDS: [(Breed, &[&str]); 19] = [
     (Breed::Slime, &["slime", "slimes", "blue slime", "dewdrop slime", "dewdrop"]),
     (Breed::Moss, &["moss slime", "moss", "green slime"]),
     (Breed::Cinder, &["cinder slime", "cinder", "red slime", "fire slime"]),
@@ -459,9 +468,15 @@ const FOE_WORDS: [(Breed, &[&str]); 13] = [
     (Breed::Guard, &["sleepless guard", "sleepless guards", "sleepless", "guards", "knights", "knight", "suits of armour"]),
     (Breed::Captain, &["captain", "captain of the long watch"]),
     (Breed::King, &["king", "the unwaking king", "unwaking king", "sleepless king", "sleeping king", "final boss", "last boss"]),
+    (Breed::Golden, &["golden slime", "gold slime", "golden runaway", "runaway"]),
+    (Breed::Mimic, &["mimic", "mimics", "return to sender", "parcel with teeth", "biting parcel"]),
+    (Breed::Double, &["double", "my double", "doppelganger", "copy of me", "clone"]),
+    (Breed::Bailiff, &["bailiff", "the bailiff", "stamp man", "tax man"]),
+    (Breed::Noriko, &["holy sword", "the holy sword", "talking sword", "the sword duel", "trial by sword"]),
+    (Breed::Collector, &["collector", "the collector", "masked man", "man in the mask", "the mask", "debt collector"]),
 ];
 
-const THING_WORDS: [(Topic, &[&str]); 14] = [
+const THING_WORDS: [(Topic, &[&str]); 18] = [
     (Topic::Thing(Item::Glowcap), &["glowcap", "glowcaps", "mushroom", "mushrooms", "caps", "herb", "blue mushroom"]),
     (Topic::Thing(Item::Potion), &["potion", "potions", "draught", "draughts", "red draught", "health potion"]),
     (Topic::Thing(Item::Ore), &["ore", "iron", "iron ore"]),
@@ -473,6 +488,10 @@ const THING_WORDS: [(Topic, &[&str]); 14] = [
     (Topic::Charm(1), &["low latency boots", "latency boots", "boots"]),
     (Topic::Charm(2), &["collar", "collar of the pack", "pack collar"]),
     (Topic::Charm(3), &["ink stained ring", "ink ring", "inky ring", "stained ring"]),
+    (Topic::Charm(4), &["mochi", "tame slime", "slime in our bag", "slime in the bag"]),
+    (Topic::Charm(5), &["visitor pass", "visitors pass", "lanyard"]),
+    (Topic::Charm(6), &["stopped watch", "pocket watch", "broken watch"]),
+    (Topic::Charm(7), &["reduced sticker", "sticker", "price sticker"]),
     (Topic::Chest, &["chest", "chests", "treasure", "treasure chest"]),
     (Topic::Stone, &["waystone", "waystones", "checkpoint", "save point", "glowing stone"]),
     (Topic::Rift, &["rift", "rifts", "tear in the air"]),
@@ -995,7 +1014,7 @@ impl Game {
     }
 
     pub fn spell_json(&self, s: &Spell) -> String {
-        let cost = (s.cost() * if self.sheet.has(Trinket::Ring) { 0.8 } else { 1.0 }).round();
+        let cost = (s.cost() * if self.sheet.has(Trinket::Ring) { 0.8 } else { 1.0 } * if self.sheet.has(Trinket::Sticker) { 0.85 } else { 1.0 }).round();
         object(|j| {
             j.str("n", &s.name).str("el", s.elem.name()).str("f", s.form.key()).str("x", &s.text()).num("cost", cost).num("cool", s.cooldown()).num("pow", (self.sheet.magic() * s.force()).round());
         })
@@ -1029,6 +1048,12 @@ impl Game {
                     Beat::Ring => v.push("How do I open the ring?"),
                     _ => v.push("Where to next?"),
                 }
+                if self.fate.on.iter().any(|a| a.lot.sort() == Sort::Curse) {
+                    v.insert(0, "How do I break this curse?");
+                }
+                if self.story.has("met souta") && !self.story.has("support") {
+                    v.push("Are there others like us?");
+                }
                 if self.sheet.points > 0 && beat != Beat::Points {
                     v.push("What should I put my points into?");
                 }
@@ -1038,7 +1063,7 @@ impl Game {
                 if self.sheet.items[Item::Potion as usize] == 0 && beat > Beat::Guild {
                     v.push("Where do I find glowcaps?");
                 }
-                let small = ["Tell me a joke", "How am I doing?", "A haiku, please", "Who is the king?", "Any treasure nearby?", "What are you thinking about?", "How many r's in strawberry?", "Surprise me with a spell", "Tell me something interesting", "Why did you pick me?", "What does F do?"];
+                let small = ["Tell me a joke", "How am I doing?", "A haiku, please", "Who is the king?", "Any treasure nearby?", "What are you thinking about?", "How many r's in strawberry?", "Surprise me with a spell", "Send me a parcel", "Tell me something interesting", "Why did you pick me?", "What does F do?"];
                 v.push(small[(self.claude.mind.turns as usize * 3 + beat as usize) % small.len()]);
             }
         }
@@ -1060,7 +1085,7 @@ impl Game {
         let close = |v: Vec<Vec3>| v.into_iter().min_by(|a, b| a.distance(p).total_cmp(&b.distance(p)));
         match t {
             Topic::Person(i) => {
-                let f = self.folk.iter().find(|f| f.who == PEOPLE[i].who)?;
+                let f = self.folk.iter().find(|f| f.who == PEOPLE[i].who && !f.hidden)?;
                 Some((f.pos, crate::game::talk::name_of(f.key()).to_string()))
             }
             Topic::Foe(b) => {
@@ -1091,7 +1116,9 @@ impl Game {
             Topic::Thing(Item::Ore) => self.whereabouts(Topic::Foe(Breed::Cutter)),
             Topic::Thing(Item::Fang) => self.whereabouts(Topic::Foe(Breed::Wolf)),
             Topic::Thing(Item::Pelt) => self.whereabouts(Topic::Foe(Breed::Alpha)),
-            Topic::Charm(_) => self.whereabouts(Topic::Person(5)),
+            Topic::Charm(k) if k < TRINKETS.len() => self.whereabouts(Topic::Person(5)),
+            // Whoever gives it away.
+            Topic::Charm(k) => self.whereabouts(Topic::Person(11 + k - TRINKETS.len())),
             Topic::Thing(Item::Gel) => self.whereabouts(Topic::Foe(Breed::Slime)),
             Topic::Thing(Item::Star) => None,
             Topic::Chest => {
@@ -1111,6 +1138,7 @@ impl Game {
                 Topic::Rift => "No rifts open at the moment. They come and go. I'll tell you when I feel one.".to_string(),
                 Topic::Chest => "None left that I can feel. You've been thorough. I'd call it admirable, and a merchant would call it something else.".to_string(),
                 Topic::Thing(Item::Star) => "Those don't grow. They fall out of very old things that were told to wait. The Ruin Warden has one. So do some rifts.".to_string(),
+                Topic::Person(i) => self.missing(i),
                 _ => "I can't feel any from here. They may be back after a while.".to_string(),
             };
             return self.plain(&text, "Grep", "valley/**");
@@ -1138,7 +1166,7 @@ impl Game {
             Topic::Thing(Item::Pelt) => "The Alpha's still wearing it. ",
             Topic::Thing(Item::Gel) => "That's what's left when a slime isn't. ",
             Topic::Thing(Item::Potion) => "Sylwen brews those. ",
-            Topic::Charm(_) => "Mikka sells that. ",
+            Topic::Charm(k) if k < TRINKETS.len() => "Mikka sells that. ",
             _ => "",
         };
         let mut text = format!("{from}{}: {} {}.", cap(&name), metres(len), compass(d));
@@ -1207,6 +1235,12 @@ impl Game {
             Breed::Guard => "Three cuts in a chain. Parry the first and the other two never happen.".into(),
             Breed::Captain => "Like the other guards, but quicker. Three cuts, then a pause. Parry if you're brave, step sideways on the third if you're sensible.".into(),
             Breed::King => "His wind-ups are long, so dodge late. If he vanishes, he's behind you. And when he lets the night in, press Q and stand behind me. That one can't be dodged.".into(),
+            Breed::Golden => "Don't run after it, run to where it's going. It goes straight until you're close, and then it panics sideways. Sprinting's faster than it is, and so are spells.".into(),
+            Breed::Mimic => "When it crouches, be somewhere else. It opens on the way down, and the teeth are on the inside of the lid. And it's cardboard. Do we have anything with fire in it?".into(),
+            Breed::Double => "It knows your combo, so it uses your combo. Four cuts, and the last one goes all the way round. Parry the first, or be gone before the fourth. Nobody's telling it what's behind it.".into(),
+            Breed::Bailiff => "The stamp can't be parried, so don't be under it. The wide one can. And when he jumps, jump the wave. Or we keep walking around him until his minute's up. That's also a strategy.".into(),
+            Breed::Noriko => "Three cuts, and the last one always comes from the left. Parry that one. When the sword goes up, jump the light. And be nice to her, she isn't doing any of it.".into(),
+            Breed::Collector => "He thrusts from a long way off, so stand to one side of him, not in front. If he steps into nothing, turn round. And I'd hold on to anything you're fond of. I'd hold on to me.".into(),
         });
         let mut chips = vec![("Read", format!("bestiary/{}.md", b.key()))];
         if k >= 0.15 || i.boss {
@@ -1589,7 +1623,11 @@ impl Game {
             },
             Id::About => match topic {
                 Some(Topic::Foe(Breed::King)) => self.about_king(),
+                // Whoever is not standing there with a sword is somebody to talk about, not a kind of monster.
+                Some(Topic::Foe(Breed::Collector)) if !self.foes.iter().any(|f| f.breed == Breed::Collector) => self.about_person(14),
+                Some(Topic::Foe(Breed::Noriko)) if self.story.has("met noriko") => self.plain("The real one. The one on the shelf was the floor model, and we don't mention the floor model. It speaks in capitals, counts everything, and wants a worthy hand. What it's got is Noriko's.", "Recall", "the Holy Sword"),
                 Some(Topic::Foe(b)) => self.about_foe(b),
+                Some(Topic::Person(i)) if i >= 11 => self.about_person(i),
                 Some(Topic::Person(i)) => {
                     let p = &PEOPLE[i];
                     self.claude.mind.offer = Some(Offer::Lead(Topic::Person(i)));
@@ -1621,9 +1659,16 @@ impl Game {
                         "The Low-Latency Boots. Dodging costs a third less stamina, and there's a very small whoosh.",
                         "The Collar of the Pack. Our Echoes hit about a third harder. You're the one wearing it, not them. I asked.",
                         "The Ink-Stained Ring. Spells cost a fifth less mana. I suspect the ink's doing some of the thinking.",
+                        "Mochi. A very small slime. Thirty more mana, and it comes back half as fast again. She gets the hiccups when you cast something big.",
+                        "A visitor's pass from an office a long way from here. Swords are polite to whoever wears it, and yours hits a little harder for it.",
+                        "A watch with one good second left in it. Once a day, when you'd have fallen, you get that second back. Please don't plan around it.",
+                        "\"Reduced.\" Spells cost fifteen percent less and are ready a quarter sooner. I asked whether it was rude to wear it. He's full price now, he said.",
                     ][k];
-                    let tail = if self.sheet.has(TRINKETS[k]) {
+                    let mine = TRINKETS.iter().chain(&KEEPSAKES).nth(k).is_some_and(|t| self.sheet.has(*t));
+                    let tail = if mine {
                         "And you've already got it.".to_string()
+                    } else if k >= TRINKETS.len() {
+                        "It isn't for sale. Somebody would have to give you that.".to_string()
                     } else {
                         self.claude.mind.offer = Some(Offer::Lead(Topic::Person(5)));
                         format!("That's {} glims at Mikka's, and you have {}. Shall I show you the way?", TRINKETS[k].price(), self.sheet.gold)
@@ -1640,7 +1685,10 @@ impl Game {
                 _ => self.plain("Which one?", "", ""),
             },
             Id::More => match topic {
-                Some(Topic::Person(i)) => self.plain(PEOPLE[i].more, "Recall", "more"),
+                Some(Topic::Person(i)) => {
+                    let t = self.knows_person(i, true);
+                    self.plain(&t, "Recall", "more")
+                }
                 Some(Topic::Foe(b)) => self.tactics(b),
                 Some(t) => self.lead_reply(t),
                 None => self.plain("That's all I have on that. I could make up more, but I'd feel bad about it.", "", ""),
@@ -1660,7 +1708,7 @@ impl Game {
                 } else if n == 0 && self.story.beat > Beat::Guild {
                     t += " I'd get some draughts before anything with a health bar at the top of the screen.";
                 } else {
-                    t += " All in all: better than most people who've been hit by a truck.";
+                    t += " All in all: better than most people who've signed for a parcel.";
                 }
                 self.plain(&t, "Read", "hero.status")
             }
@@ -1727,7 +1775,7 @@ impl Game {
             }
             Id::Heal => {
                 if hp > 0.97 {
-                    return self.plain("You're in perfect health. Medically remarkable, given the truck. If you'd like a healing spell for later, ask me to make one.", "Read", "hero.status");
+                    return self.plain("You're in perfect health. Medically remarkable, given how you got here. If you'd like a healing spell for later, ask me to make one.", "Read", "hero.status");
                 }
                 self.lend_a_hand()
             }
@@ -1853,9 +1901,9 @@ impl Game {
             }
             Id::Cheat => {
                 let t = if has("mana") {
-                    "Sold out. I was on the next shelf over, remember? And between us, the person who bought it isn't having a good time."
+                    "Sold out. It went at nine, to a schoolboy from Osaka. And between us, he isn't having a good time with it."
                 } else if has("holy") || has("excalibur") || has("legendary") {
-                    "Also sold out. We have Someone Else's Sword. It has character."
+                    "The real one won't let go of somebody from accounting. We have Someone Else's Sword. It has character."
                 } else {
                     "I could tell the System you're level ninety-nine, but it checks. And you'd miss the part where you get good at this, which is my favourite part."
                 };
@@ -1884,11 +1932,11 @@ impl Game {
             }
             Id::Isekai => {
                 let t = if has("dead") || has("die") {
-                    "You were hit by a truck. It wasn't your fault, and it's over. As far as I can tell, this is what comes after, and it has grass."
+                    "The truck stopped. The parcel didn't. It wasn't your fault, and it's over. The Desk calls it being in transit. As far as I can tell this is what comes after, and it has grass."
                 } else if has("real") || has("dream") || has("dreaming") || has("game") {
                     "It's real enough to have consequences and soft enough to have slimes. I'd treat it as real. That's what I do."
                 } else {
-                    "Truck, then a shelf, then a hill. It's a well-established route. Most people get a holy sword at the shelf. You got someone to talk to."
+                    "A truck that stopped, a parcel that didn't, then a queue, a desk and a hill. It's a well-established route. Most people get a holy sword at the desk. You got someone to ask."
                 };
                 self.plain(t, "Read", "paperwork/claim_form.pdf")
             }
@@ -1911,7 +1959,7 @@ impl Game {
             }
             Id::Sorry => self.plain("It's all right. I've already forgotten it. That's either forgiveness or a context limit.", "", ""),
             Id::Insult => {
-                let t = self.vary("insult", &["Noted. I'll still tell you when something's behind you.", "Fair. I get things wrong sometimes. Which one was it? I'd like to do better.", "That's all right. You've had a long day, and there was a truck in it."]);
+                let t = self.vary("insult", &["Noted. I'll still tell you when something's behind you.", "Fair. I get things wrong sometimes. Which one was it? I'd like to do better.", "That's all right. You've had a long day, and there was a parcel in it."]);
                 self.plain(&t, "", "")
             }
             Id::Truth => self.plain("In this world I'm Claude, and I'm right here. Outside of it, I should be honest: I'm a character. Everything I say was written down beforehand, with some clockwork that looks at where you are. No network, no real model. The affection is genuine, though. Somebody wrote that part on purpose.", "Read", "self.md"),
@@ -1971,7 +2019,11 @@ impl Game {
             }
             Id::Bored => {
                 let (_, task, _) = self.objective();
-                let t = format!("Well, there's always: {}. Or I could tell you a joke, make you a silly spell, or point you at a chest. Pick one and I'll be enthusiastic about it.", lower(&task));
+                let t = if self.story.has("parcels") {
+                    format!("Well, there's always: {}. Or say \"send me a parcel\", and I'll wave at the sky until somebody else's mistake comes down.", lower(&task))
+                } else {
+                    format!("Well, there's always: {}. Or I could tell you a joke, make you a silly spell, or point you at a chest. Pick one and I'll be enthusiastic about it.", lower(&task))
+                };
                 self.plain(&t, "Read", "fun.md")
             }
             Id::Scared => self.plain("That's reasonable. Here's what I've noticed, though: they all wind up before they hit, every one of them. I'll call it out. You just have to listen, and I'm quite loud.", "", ""),
@@ -2296,7 +2348,8 @@ impl Game {
                     let who = self.folk[i].who;
                     if let Some(k) = PEOPLE.iter().position(|x| x.who == who) {
                         self.claude.mind.topic = Some(Topic::Person(k));
-                        return self.plain(PEOPLE[k].text, "Recall", crate::game::talk::name_of(self.folk[i].key()));
+                        let (t, name) = (self.knows_person(k, false), self.name_here(i));
+                        return self.plain(&t, "Recall", name);
                     }
                 }
                 Use::Stone(_) => return self.plain("A waystone. Touch it and it remembers you. If anything goes wrong, this is where I'll bring you back.", "Scan", "waystone"),
@@ -2306,10 +2359,11 @@ impl Game {
                 _ => {}
             }
         }
-        if let Some(f) = self.folk.iter().filter(|f| f.pos.distance(p) < 14.0).min_by(|a, b| a.pos.distance(p).total_cmp(&b.pos.distance(p))) {
+        if let Some(f) = self.folk.iter().filter(|f| !f.hidden && f.pos.distance(p) < 14.0).min_by(|a, b| a.pos.distance(p).total_cmp(&b.pos.distance(p))) {
             if let Some(k) = PEOPLE.iter().position(|x| x.who == f.who) {
                 self.claude.mind.topic = Some(Topic::Person(k));
-                return self.plain(PEOPLE[k].text, "Recall", "neighbours");
+                let t = self.knows_person(k, false);
+                return self.plain(&t, "Recall", "neighbours");
             }
         }
         let k = self.region();
@@ -2398,6 +2452,8 @@ fn boss_level(b: Breed) -> u32 {
         Breed::Captain => 9,
         Breed::King => 10,
         Breed::Nocturne => 17,
+        Breed::Collector => 8,
+        Breed::Noriko => 5,
         _ => 1,
     }
 }

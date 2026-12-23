@@ -675,15 +675,24 @@ impl Fx {
         });
     }
     /// Pops live in real time, so numbers stay readable in slow motion.
+    /// Somebody's words are in the air.
+    pub fn calls(&self) -> bool {
+        self.pops.iter().any(|p| matches!(p.kind, "voice" | "sword") && p.age < 2.5)
+    }
     pub fn step_pops(&mut self, dt: f32) {
         self.pops.retain_mut(|p| {
             p.age += dt;
-            p.age < 1.1
+            // Whoever says something wants it to be read.
+            p.age < if matches!(p.kind, "voice" | "sword") { 2.9 } else { 1.1 }
         });
     }
 
-    pub fn draw(&self, list: &mut DrawList) {
-        for p in &self.puffs {
+    /// Only what flies about in pieces: for a close-up, where nothing else may be in the way.
+    pub fn draw_splinters(&self, list: &mut DrawList) {
+        self.draw_puffs(list, |p| p.kind == part::SHARD);
+    }
+    fn draw_puffs(&self, list: &mut DrawList, which: impl Fn(&Puff) -> bool) {
+        for p in self.puffs.iter().filter(|p| which(p)) {
             let t = p.age / p.life;
             // Drawings do not fade: they are there, get smaller, and are gone.
             let (fade, size) = match p.kind {
@@ -709,6 +718,10 @@ impl Fx {
                 seed: p.seed,
             });
         }
+    }
+
+    pub fn draw(&self, list: &mut DrawList) {
+        self.draw_puffs(list, |_| true);
         for f in &self.flashes {
             let t = f.age / f.life;
             let mut s = f.s;

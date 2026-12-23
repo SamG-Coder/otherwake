@@ -17,7 +17,7 @@ const ROUND = [
 ];
 const TOP = [['console', 'ask', 'Talk to Claude'], ['system', 'hex', 'The System'], ['map', 'chart', 'Map'], ['pause', 'pause', 'Pause']];
 /** Windows open at once and are not held. */
-const PAGES = ['console', 'system', 'map', 'pause'];
+const PAGES = ['console', 'system', 'parcels', 'map', 'pause'];
 
 /** From where on the stick counts, where it is pushed all the way, and where a sprint begins and ends. In rings. */
 const [DEAD, FULL, RUN, WALK] = [0.14, 0.92, 1.36, 1.14];
@@ -222,6 +222,8 @@ export function glass(app, act) {
     }
     // Whoever has no sword yet has nothing to strike with, and nobody to aim at.
     const bare = h.b === 'wake' || h.b === 'sword';
+    const home = h.m === 'walk';
+    for (const id of ['jump', 'dodge', 'system', 'map']) hide(by[id], home);
     for (const id of ['attack', 'guard']) hide(by[id], bare);
     hide(by.lock, bare || !(h.near || h.lock));
     flag(by.lock, 'held', h.lock);

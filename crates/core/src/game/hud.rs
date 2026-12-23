@@ -7,6 +7,7 @@ use super::hero::Act;
 use super::json::{object, quote};
 use super::story::Beat;
 use super::Game;
+use crate::city;
 use crate::math::*;
 use crate::terrain::place;
 use crate::world::{in_crypt, LampKind};
@@ -15,8 +16,8 @@ use glam::{Vec2, Vec3};
 /// Where the hero of the title stands and looks at the valley.
 pub const LOOKOUT: Vec2 = Vec2::new(-292.0, 320.0);
 
-/// Loudness of the world: wind, birds, crickets, water, fire, crypt, leaves.
-pub type Hum = [f32; 7];
+/// Loudness of the world: wind, birds, crickets, water, fire, crypt, leaves, rain on a street.
+pub type Hum = [f32; 8];
 
 impl Game {
     /// `w` and `h`: the size of the page's picture, in its own units.
@@ -32,6 +33,9 @@ impl Game {
             "talk"
         } else if self.stall.is_some() {
             "shop"
+        } else if let Some(p) = &q.past {
+            // Somebody else's evening: nothing to see but where to go.
+            if p.part == super::past::Part::Street { "walk" } else { "scene" }
         } else if hero.act == Act::Lie {
             "lie"
         } else if hero.act == Act::Dead {
@@ -44,6 +48,11 @@ impl Game {
             j.str("m", mode).str("mood", self.mood());
             if let Some(f) = &q.fade {
                 j.num("fade", f.cover()).yes("white", f.white);
+            } else if let Some(k) = q.past.as_ref().map(|p| p.dark()).filter(|k| *k > 0.0) {
+                j.num("fade", k);
+            }
+            if let Some(p) = &q.past {
+                j.str("past", super::past::PARTS[p.part as usize].1);
             }
             j.list("hum", &self.hum.map(|v| format!("{v:.2}")));
             if mode == "title" {
@@ -64,7 +73,7 @@ impl Game {
                 .map(|(i, x)| {
                     x.as_ref().map_or("null".into(), |x| {
                         object(|j| {
-                            j.str("n", &x.name).str("el", x.elem.name()).str("f", x.form.key()).num("c", self.cost(i)).num("cd", hero.cools[i] / x.cooldown().max(0.1)).yes("ok", hero.mp >= self.cost(i));
+                            j.str("n", &x.name).str("el", x.elem.name()).str("f", x.form.key()).num("c", self.cost(i)).num("cd", hero.cools[i] / x.cooldown().max(0.1)).yes("ok", hero.mp >= self.cost(i) || self.under(super::fate::Lot::Blood));
                         })
                     })
                 })
@@ -80,7 +89,7 @@ impl Game {
             }
             j.yes("ink", (0.0..0.36).contains(&(self.real - self.black.1)));
             if let Some((k, name, foe)) = self.close_name() {
-                j.num("close", k).str("cn", name).yes("cf", foe);
+                j.num("close", k).str("cn", name).int("cf", foe);
             }
             if q.binding {
                 let near = self.remnant.is_some_and(|r| r.0.distance(hero.pos) < 5.5);
@@ -89,11 +98,29 @@ impl Game {
             if let Some((e, left, _)) = hero.edge {
                 j.num("edge", left).str("eel", e.name());
             }
+            let mut slips = self.fate_list();
+            slips.extend(self.others_list());
+            if !slips.is_empty() {
+                j.list("fate", &slips);
+            }
+            j.yes("lost", self.others.taken);
             j.yes("met", q.met).yes("chat", self.chat).yes("danger", self.danger());
             // Where to.
             let (quest, task, goal) = self.objective();
             j.str("q", quest).str("task", &task).str("b", q.beat.key()).str("place", self.place_name()).num("sh", self.fx.shake.min(1.0));
             j.num("head", wrap_angle(-self.cam.yaw));
+            if mode == "walk" {
+                if let Some((p, d)) = goal.map(|p| (p, p.distance(hero.pos))) {
+                    if let Some(a) = seen(p) {
+                        j.raw("goal", &format!("[{:.1},{:.1},{:.0},{:.1},{:.1}]", a.0, a.1, d, a.0, a.1));
+                    }
+                }
+                if let Some((_, p, verb, what)) = self.reach() {
+                    if let Some(a) = seen(p) {
+                        j.raw("use", &format!("[{:.1},{:.1},{},{}]", a.0, a.1, quote(verb), quote(&what)));
+                    }
+                }
+            }
             if play {
                 let eye = self.cam.view.pos;
                 let bearing = |p: Vec3| wrap_angle(self.cam.yaw - dir_yaw(flat(p - hero.pos)));
@@ -117,6 +144,15 @@ impl Game {
                 }
                 if let Some(r) = &q.rift {
                     mark("rift", r.pos);
+                }
+                for p in self.fate.parcels.iter().filter(|p| p.lies() && p.pos.distance(hero.pos) < 130.0) {
+                    mark("parcel", p.pos);
+                }
+                if let Some(p) = self.fate_goal() {
+                    mark("event", p);
+                }
+                for (p, _, _) in self.people_about().filter(|p| p.0.distance(hero.pos) < 150.0) {
+                    mark("person", p);
                 }
                 for f in &self.foes {
                     if f.hostile() && f.aware && f.pos.distance(hero.pos) < 45.0 {
@@ -154,10 +190,10 @@ impl Game {
                     .folk
                     .iter()
                     .enumerate()
-                    .filter(|(_, f)| f.pos.distance(hero.pos) < 11.0)
+                    .filter(|(_, f)| !f.hidden && f.pos.distance(hero.pos) < 11.0)
                     .filter_map(|(i, f)| {
                         let a = seen(self.folk_head(i) + Vec3::Y * 0.36)?;
-                        Some(format!("[{:.1},{:.1},{:.2},{}]", a.0, a.1, smoothstep(11.0, 7.0, f.pos.distance(hero.pos)), quote(super::talk::name_of(f.key()))))
+                        Some(format!("[{:.1},{:.1},{:.2},{}]", a.0, a.1, smoothstep(11.0, 7.0, f.pos.distance(hero.pos)), quote(self.name_here(i))))
                     })
                     .collect();
                 if !tags.is_empty() {
@@ -249,6 +285,16 @@ impl Game {
         if self.title_on {
             return "title";
         }
+        if let Some(p) = &q.past {
+            use super::past::Part::*;
+            return match p.part {
+                Flash => "king",
+                Street => "rain",
+                Truck | Page | Delivery | Parcel => "none",
+                Between | Desk => "desk",
+                Drop | Sky => "wake",
+            };
+        }
         match q.beat {
             Beat::Wake => return "wake",
             Beat::Ask => return "ask",
@@ -280,7 +326,7 @@ impl Game {
         }
         self.region_t = 0.0;
         self.hum = self.listen();
-        if self.quiet() || self.title_on || self.story.beat <= Beat::Wake || self.hero.act == Act::Dead {
+        if self.story.past.is_some() || self.quiet() || self.title_on || self.story.beat <= Beat::Wake || self.hero.act == Act::Dead {
             return;
         }
         let k = self.region();
@@ -316,7 +362,12 @@ impl Game {
         let p = self.cam.view.pos;
         if in_crypt(p) {
             let fire = self.fire_near(p);
-            return [0.0, 0.0, 0.0, 0.0, fire, 1.0, 0.0];
+            return [0.0, 0.0, 0.0, 0.0, fire, 1.0, 0.0, 0.0];
+        }
+        if city::away(p) {
+            // The rain stops for a moment when everything does.
+            let still = self.slow.1 > 0.0 || self.story.past.as_ref().is_some_and(|e| e.part == super::past::Part::Page);
+            return [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, if city::at_desk(p) || still { 0.0 } else { 1.0 }];
         }
         let t = &self.world.terrain;
         let q = xz(p);
@@ -344,6 +395,7 @@ impl Game {
             self.fire_near(p),
             0.0,
             woods,
+            0.0,
         ]
     }
     fn fire_near(&self, p: Vec3) -> f32 {

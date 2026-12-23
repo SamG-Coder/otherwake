@@ -3,16 +3,16 @@ import { kbd, onNames, padded, rich, touched } from './keys.js';
 import { esc, icon } from './icons.js';
 import { $ } from './parts.js';
 
-const WASD = () => (padded() || touched() ? kbd('W') : ['W', 'A', 'S', 'D'].map((k) => kbd(k)).join(''));
+export const WASD = () => (padded() || touched() ? kbd('W') : ['W', 'A', 'S', 'D'].map((k) => kbd(k)).join(''));
 /**
  * keys: what is drawn. text: what it does. more: a second line, also for the list in the menu.
- * glass: the second line for people who play with their fingers, where it is another one.
+ * glass: the second line for people who play with their fingers, where it is another one. pad: the same for a gamepad.
  * when: is this the moment? did: has it been done? secs: goes by itself after so long, and counts as known.
  * fight: may appear while something is after us.
  */
 const H = (id, keys, text, more, o) => ({ id, keys: typeof keys === 'function' ? keys : () => keys.map((k) => kbd(k)).join('<i>or</i>'), text, more, ...o });
 export const HINTS = [
-  H('move', () => `${WASD()}<b>Move</b>${kbd('Mouse')}`, 'Look', 'The mouse wheel brings the view closer or takes it back.', { glass: 'The stick comes to wherever your left thumb lands. Drag on the right to look, with two fingers to come closer.', when: (h) => h.b !== 'wake', did: (m) => m.walked > 1.1 && m.looked > 0.5 }),
+  H('move', () => `${WASD()}<b>Move</b>${kbd('Mouse')}`, 'Look', 'The mouse wheel brings the view closer or takes it back.', { pad: 'Push the stick a little to walk, and all the way to run.', glass: 'The stick comes to wherever your left thumb lands. Drag on the right to look, with two fingers to come closer.', when: (h) => h.b !== 'wake', did: (m) => m.walked > 1.1 && m.looked > 0.5 }),
   H('jump', ['Space'], 'Jump', 'Strike in the air and you come down sword first.', { when: (h, m) => m.walked > 6 && !h.near, did: (m) => m.did.jump, secs: 16 }),
   H('strike', ['LMB'], 'Strike', 'Again and again for a combo of four. Hold it for a heavy blow.', { fight: true, when: (h) => h.first < 11, did: (m) => m.did.attack >= 3 }),
   H('dodge', ['Shift'], 'Dodge', 'Move at the last moment and strike back at once: that is a counter.', { fight: true, slow: true, when: (h, m) => m.knows('strike') && h.coming < 0.42, did: (m) => m.did.dodge }),
@@ -29,7 +29,7 @@ export const HINTS = [
   H('echo', ['F'], 'Bind an Echo', 'Stand by what is left of a strong enemy. The same key calls it later, and sends it away.', { glass: 'Stand by what is left of a strong enemy. The same button calls it later, and sends it away.', told: true, did: (m) => m.did.echo }),
   H('twin', ['V'], 'Resonance', 'For twelve seconds you and Claude are one: every cut lands twice. Press it again to end it with a single blow.', { glass: 'For twelve seconds you and Claude are one: every cut lands twice. Tap it again to end it with a single blow.', told: true, fight: true, did: (m) => m.did.resonate }),
 ];
-const more = (x) => (touched() && x.glass) || x.more;
+const more = (x) => (touched() && x.glass) || (padded() && x.pad) || x.more;
 /** The names the core uses when it wants something taught. */
 const TOLD = { T: 'ask', R: 'focus', F: 'echo', V: 'twin' };
 

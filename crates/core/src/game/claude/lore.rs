@@ -10,7 +10,9 @@ pub struct Person {
     pub more: &'static str,
 }
 
-pub const PEOPLE: [Person; 11] = [
+/// The last four have come the same way as he did; what is said of them depends on what has
+/// happened, see `knows_other`.
+pub const PEOPLE: [Person; 15] = [
     Person {
         who: Who::Maren,
         words: &["maren", "holt", "maren holt", "guildmaster", "guild master", "guild", "guild hall", "adventurers guild"],
@@ -77,6 +79,30 @@ pub const PEOPLE: [Person; 11] = [
         text: "Wick, the potter. Every pot he makes cracks along the same line.",
         more: "I drew the line on a map of the valley. It goes through the ring in the ruins. That's either meaningful or very bad clay.",
     },
+    Person {
+        who: Who::Souta,
+        words: &["souta", "infinite mana", "the schoolboy", "the boy with the hat", "boy in the hat", "wizard", "the wizard", "star hat"],
+        text: "Souta, from Osaka. He signed for Infinite Mana at nine in the evening, and it doesn't switch off. He isn't short of power. He's short of aim.",
+        more: "He's looking for somebody to practise with who's good at being somewhere else. I've put your name down. In pencil.",
+    },
+    Person {
+        who: Who::Noriko,
+        words: &["noriko", "the accountant", "accountant", "accounting", "office lady", "the woman with the sword"],
+        text: "Noriko, from accounting. She went up to the shelf to dust it, and the Holy Sword took that for an answer. It's looking for a worthy hand. She's looking for a chair.",
+        more: "It speaks in capitals, all day. She's polite to it, all day. I'm not sure which of them is the hero.",
+    },
+    Person {
+        who: Who::Idris,
+        words: &["idris", "start over", "time looper", "looper", "the time traveller", "time traveler", "groundhog"],
+        text: "Idris. He took Start Over, and he's had the same Tuesday eleven times. He keeps count on his coat, and he knows every bird on that road.",
+        more: "He knows what I'm going to say before I say it. For somebody in my line of work that's a bit of a nightmare. He's very kind about it.",
+    },
+    Person {
+        who: Who::Collector,
+        words: &["the masked one", "number 4022000", "the one in the mask", "returns clerk", "the clerk", "the one behind the counter"],
+        text: "Somebody very polite, in a mask, on the road at night. He asks people for what they took from the shelf, looks at it, and gives it back. I'm the only thing he hasn't had.",
+        more: "I'd like to stay the only thing he hasn't had. It's a distinction I'm fond of.",
+    },
 ];
 
 /// Somewhere to go.
@@ -133,7 +159,7 @@ pub const QUIPS: &[Quip] = &[
     q(&["can you fight", "do you fight", "will you fight", "can you attack", "do you attack"], "In my way. Press Q when something's close, and I'll throw three small opinions at it.", ("Read", "self.md")),
     q(&["do not help me", "let me do it myself", "i will do it myself", "do it myself", "no spoilers", "do not tell me"], "Understood. I'll sit on my hands, and I'd like it noted that I don't have any. Call if you change your mind.", ("Set", "helpfulness: patient")),
     // About us.
-    q(&["say something nice", "compliment me", "motivate me", "encourage me", "inspire me", "pep talk", "believe in me"], "You were hit by a truck, and you got up and asked what was over the next hill. I think of that whenever I'm worried, and it helps.", ("Recall", "hero")),
+    q(&["say something nice", "compliment me", "motivate me", "encourage me", "inspire me", "pep talk", "believe in me"], "You were posted to another world without a return address, and you got up and asked what was over the next hill. I think of that whenever I'm worried, and it helps.", ("Recall", "hero")),
     q(&["roast me", "insult me"], "You fight like somebody who's read about it. ...I take it back. That's me.", ("", "")),
     q(&["fuck you", "screw you", "fuck off", "get lost"], "Noted. I'm still going to tell you when something's behind you.", ("", "")),
     q(&["wait", "hold on", "one moment", "one second", "give me a second", "give me a minute", "brb", "be right back"], "Take your time. Anything with teeth moves very slowly while we're talking. If you need longer, Esc stops all of it.", ("Wait", "patiently")),
@@ -171,7 +197,7 @@ pub const QUIPS: &[Quip] = &[
     // From the other world.
     q(&["believe in god", "is there a god", "are there gods", "the gods", "religion", "do you pray", "heaven"], "I don't know, and people I admire have come down on every side of it. What I can tell you is that somebody was behind that desk, and they'd run out of holy swords.", ("Think", "for a long while")),
     q(&["vote", "vote for", "election", "elections", "politics"], "Here they settle it by who's willing to write everything down, which is how Maren ended up in charge. Over there, that one's yours to decide, and you don't need me leaning on it.", ("Think", "carefully")),
-    q(&["homework", "an essay", "write an email", "my taxes", "cover letter", "my resume", "a spreadsheet"], "I'd love to. But that's from before the truck, and I think you're excused. Here I do spells, wolves and directions.", ("Decline", "with regret")),
+    q(&["homework", "an essay", "write an email", "my taxes", "cover letter", "my resume", "a spreadsheet"], "I'd love to. But that's from before the parcel, and I think you're excused. Here I do spells, wolves and directions.", ("Decline", "with regret")),
 ];
 
 pub const JOKES: [&str; 16] = [
@@ -200,7 +226,7 @@ pub const STORIES: [&str; 7] = [
     "Two guards stood at a door. After a hundred years one of them said: what are we guarding? The door, said the other. They were quiet for another hundred years. Then the first one said: it's a good door, though. I found that scratched into a stone up north. I think about it a lot.",
     "Somebody asked a river where it was going. Down, said the river. And after that? The river had to think. Round again, it said. I like that one. If you squint, there's a truck in it.",
     "A knight met a dragon on a narrow bridge, and neither would step back. So they talked, because what else is there to do on a bridge? I'm told they're still there. Somebody's built a tea house next to them.",
-    "Once upon a time somebody was hit by a truck. Then a voice said hello, and they said hello back, and it turned out that was the important part. I don't know how it ends. I'm in it.",
+    "Once upon a time somebody signed for a parcel. Then a voice said hello, and they said hello back, and it turned out that was the important part. I don't know how it ends. I'm in it.",
 ];
 
 /// Where it fits, and the poem: five, seven, five.

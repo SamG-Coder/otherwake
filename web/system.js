@@ -10,6 +10,7 @@ const PAGES = {
   items: ['Items', items, ''],
   notes: ['Field notes', notes, 'Claude writes down whatever we meet.'],
   quests: ['Quests', quests, ''],
+  parcels: ['Parcels', parcels, 'Returned goods. What growls is cursed, what hums is not.'],
   titles: ['Titles', titles, 'The System hands them out for the strangest reasons.'],
   lines: ['Messages', lines, 'What was said lately, the oldest first.'],
 };
@@ -112,7 +113,7 @@ export function system(ui, tab) {
 
 const n = (v) => String(Math.round(v));
 const SHOW = { hpm: n, mpm: n, spm: n, atk: n, mag: n, def: n, crit: (v) => `${n(v)}%`, cd: (v) => `${n(v)}%`, think: (v) => `${v.toFixed(1)} s`, tempo: (v) => `${n(v)}%` };
-const card = (o) => `<div class="card${o.cls ? ` ${o.cls}` : ''}" ${o.el ? `data-el="${o.el}"` : ''}><div class="ico">${o.ico}</div><h3>${o.name}</h3>${o.act ? `<div class="act">${o.act}</div>` : ''}<div class="what">${o.text}</div></div>`;
+const card = (o) => `<div class="card${o.cls ? ` ${o.cls}` : ''}" ${o.el ? `data-el="${o.el}"` : ''}${o.s ? `data-s="${o.s}"` : ''}><div class="ico">${o.ico}</div><h3>${o.name}</h3>${o.act ? `<div class="act">${o.act}</div>` : ''}<div class="what">${o.text}</div></div>`;
 
 function status(s) {
   const row = (t, i) => `<div class="stat"><b>${t.k}</b><span class="n">${t.n}</span><small>${esc(t.t)}. ${esc(t.x)}</small>
@@ -170,6 +171,22 @@ function quests(s, pick) {
     <div class="one"><h2>${esc(q.t)}</h2><div class="quote">${spark}<p>${esc(q.x)}</p></div>
     <h4>${now ? 'What to do' : 'What was done'}</h4><ul class="steps">${q.steps.map((t) => `<li class="${t.done ? 'done' : 'now'}">${icon(t.done ? 'tick' : 'goal')}<span>${rich(t.t)}</span></li>`).join('')}</ul>
     ${now ? '<button class="btn" data-map="1">Show on map</button>' : ''}</div></div>`;
+}
+
+/** What was in them, and first of all what has not worn off yet. */
+function parcels(s, pick, ui) {
+  if (!s.lots.length) return '<p class="empty">Nothing signed for yet. They come down outside the village, and they are hard to miss.</p>';
+  const on = new Map((ui.app.h.fate ?? []).map((a) => [a.k, a]));
+  const one = (l) => {
+    const a = on.get(l.k);
+    const how = a?.of > 1 ? ` ${a.n} of ${a.of}` : '';
+    const now = a ? '<em>Now</em>' : l.broke ? '<em>Broken</em>' : '';
+    const text = `<p>${esc(l.what)}${l.but ? ` ${esc(l.but)}` : ''}</p>${l.out ? `<p class="out"><b>${l.s === 'curse' ? 'Way out' : 'What to do'}</b>${esc(l.out)}.${how}</p>` : ''}<p class="why"><b>Returned</b>${esc(l.why)}</p>`;
+    return card({ s: l.s, ico: icon(`lot-${l.k}`), name: `${esc(l.t)}${now}`, text });
+  };
+  const part = (title, list) => (list.length ? `<h4>${title}</h4><div class="grid">${list.map(one).join('')}</div>` : '');
+  const rest = (sort) => s.lots.filter((l) => l.s === sort && !on.has(l.k));
+  return `<p class="empty">Opened ${s.opened}. Curses broken ${s.broken}. ${s.lots.length} of ${s.lotn} things the Desk has had back.</p>${part('Right now', s.lots.filter((l) => on.has(l.k)))}${part('Curses', rest('curse'))}${part('Gifts', rest('gift'))}${part('Events', rest('event'))}`;
 }
 
 function titles(s) {

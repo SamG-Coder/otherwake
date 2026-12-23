@@ -119,9 +119,25 @@ impl Manner {
             Who::Elder | Who::Farmer => Manner::Behind,
             Who::Dagna | Who::Pip => Manner::Shouldered,
             Who::Tobb => Manner::Post,
+            Who::Idris => Manner::Folded,
+            Who::Collector => Manner::Behind,
             _ => Manner::Easy,
         }
     }
+}
+
+/// Something long in the right hand that does not want to be carried: while she walks the point of
+/// it runs along the ground behind her, and when she stands it leans on the ground before her.
+pub fn drag(rig: &Rig, p: &mut Pose, len: f32, walk: f32) {
+    let at = |b: u8| rig.rest[b as usize];
+    let w = v(at(bone::THIGH[R]).x + 0.170, at(bone::HIPS).y - 0.045, lerp(-0.045, 0.130, walk));
+    p.hand[R] = (w - at(bone::ARM[R])) / rig.arm_len();
+    let down = ((w.y + p.hips.y * rig.leg_len() - 0.015) / len).min(0.97);
+    let out = (1.0 - down * down).sqrt();
+    p.aim[R] = v(lerp(0.42, 0.10, walk), -down / out, lerp(-0.90, 1.0, walk)).normalize();
+    p.elbow[R] = v(0.55, 0.0, 1.0);
+    p.torso.z -= 0.05;
+    p.torso.y -= 0.07 * walk;
 }
 
 /// Standing about in one's own way.

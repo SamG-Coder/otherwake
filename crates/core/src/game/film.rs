@@ -57,7 +57,26 @@ impl Game {
                 let p = self.hero.pos;
                 self.cam.film = Some(Stand { eye: p + yaw_dir(v[0]) * v[1] + Vec3::Y * v[2], look: p + Vec3::Y * v[3], fov: v.get(4).copied().unwrap_or(0.8), ease: 0.0 });
             }
+            // One of the others: other=souta,2.4
+            "other" => {
+                let (who, d) = val.split_once(',').unwrap_or((val, "2.4"));
+                self.film_other(who, d.parse().expect("metres"));
+            }
+            // does=duel, knows=met_souta
+            "does" => self.film_does(val),
+            "knows" => self.film_knows(val),
+            // What is left of the one he is fighting with: theirs=0.3
+            "theirs" => self.film_theirs(real()),
             "hour" => self.hour = real(),
+            // A parcel in front of him, one on its way down, or none of all that any more.
+            "parcel" | "send" => {
+                let lot = super::fate::Lot::from_key(val).expect("lot");
+                self.film_parcel(lot, cmd == "send");
+            }
+            "fate" => {
+                self.void_fate();
+                self.fate.parcels.clear();
+            }
             // A longer or a shorter lens for the camera behind the hero.
             "lens" => self.cam.wide = real(),
             // The same dice again: what is filmed twice happens twice.
@@ -78,6 +97,7 @@ impl Game {
                 self.hero.mp = self.sheet.max_mp();
             }
             "weapon" => self.sheet.weapon = val.parse().unwrap(),
+            "draughts" => self.sheet.items[super::data::Item::Potion as usize] = val.parse().unwrap(),
             // How far the hero and Claude are in step, 0 to 1.
             "sync" => self.reso.sync = real(),
             "spell" => {
@@ -145,6 +165,15 @@ impl Game {
                     "arc" => self.fx.arc(q + Vec3::Y, self.hero.pos + Vec3::Y * 1.2, Elem::Storm.color(), n(2), 0.3),
                     e => self.fx.blast(Elem::from_name(e).expect("element"), q + Vec3::Y * 0.4, n(2)),
                 }
+            }
+            // past=street: a piece of the evening before. still=0: a drawing of it.
+            "past" => {
+                let p = super::past::PARTS.iter().find(|p| p.1 == val).expect("part").0;
+                self.story.past.get_or_insert_default();
+                self.part(p);
+            }
+            "still" => {
+                self.draw_still(val.parse().unwrap());
             }
             "beat" => {
                 let b = Beat::from_key(val).expect("beat");
