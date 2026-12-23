@@ -69,6 +69,8 @@ function bakery(module, made, step) {
         const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
         team.set(w, undefined);
         w.onerror = (e) => lose(w, e.message || 'the workers did not start');
+        // Some never say a word, not even an error. The game must not wait for those.
+        setTimeout(() => w.ready || lose(w, 'the workers do not answer'), 6000);
         w.onmessage = ({ data }) => {
           w.ready = true;
           if (data.bytes) {

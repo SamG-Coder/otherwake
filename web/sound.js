@@ -22,9 +22,29 @@ export class Sound {
     this.beat = 0;
   }
 
+  /**
+   * Calls the workers for the sounds. They wait until [`prepare`] gives them something to do, but
+   * their code has to be here before the first picture: with WebGPU running, Firefox can be
+   * unable to look up where the page came from, and then nothing more arrives.
+   */
+  hire() {
+    const crew = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
+    this.crew = Array.from({ length: crew }, () => {
+      try {
+        return this.helper();
+      } catch {
+        return null;
+      }
+    });
+  }
+  helper() {
+    const w = new Worker(new URL('./choir.js', import.meta.url), { type: 'module' });
+    w.onerror = (e) => (w.gone = e.message || 'it did not start');
+    return w;
+  }
   /** Starts working out the sounds. The most urgent come first. */
   prepare() {
-    const crew = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
+    const crew = this.crew.length;
     // One share of the list, from sound number `at` on. A worker that fails is replaced twice.
     const share = (at, tries) =>
       new Promise((done) => {
@@ -34,8 +54,12 @@ export class Sound {
           else done();
         };
         try {
-          const w = new Worker(new URL('./choir.js', import.meta.url), { type: 'module' });
+          const w = this.crew.pop() ?? this.helper();
+          if (w.gone) return again(w.gone);
+          // Whoever says nothing at all never will.
+          const deaf = setTimeout(() => (w.terminate(), again('it does not answer')), 15000);
           w.onmessage = ({ data }) => {
+            clearTimeout(deaf);
             if (data) {
               at += crew;
               return this.keep(data);
@@ -44,6 +68,7 @@ export class Sound {
             done();
           };
           w.onerror = (e) => {
+            clearTimeout(deaf);
             w.terminate();
             again(e.message || 'it did not start');
           };

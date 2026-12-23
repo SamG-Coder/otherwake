@@ -132,7 +132,7 @@ fn skin(base: u32, v: SIn, normal: vec3f) -> Skinned {
   return Skinned(p, n);
 }
 
-@vertex fn vs_skin(v: SIn) -> VOut { return figure(v, skin(u32(actors[v.inst].root.x), v, v.normal.xyz), vec3f(0.0)); }
+@vertex fn vs_skin(v: SIn) -> VOut { return figure(v.inst, v, skin(u32(actors[v.inst].root.x), v, v.normal.xyz), vec3f(0.0)); }
 
 // The ink line round a figure: its own back faces, pushed outwards by the width of a pen
 // and a little away from the eye, so that only the outline shows.
@@ -144,7 +144,7 @@ fn skin(base: u32, v: SIn, normal: vec3f) -> Skinned {
   // Always the same on the screen, but never fat on somebody far away.
   let w = min(z * frame.cam_up.w * 0.0034, 0.0046 * sqrt(size)) * v.hull.w;
   let n = normalize(s.n);
-  return figure(v, Skinned(s.p, n), n * w + normalize(q) * w * 0.8);
+  return figure(v.inst, v, Skinned(s.p, n), n * w + normalize(q) * w * 0.8);
 }
 
 // Too much power for one body: a line of it round the ink, as wide as a pen is, trembling on
@@ -160,19 +160,21 @@ fn skin(base: u32, v: SIn, normal: vec3f) -> Skinned {
   let reach = smoothstep(0.40, 0.75, k);
   let z = max(dot(s.p - frame.cam.xyz, frame.cam_fwd.xyz), 0.1);
   let w = min(z * frame.cam_up.w * mix(0.0078, 0.0128, reach), mix(0.012, 0.020, reach) * size);
-  var o = figure(v, Skinned(s.p, n), n * w * sat(a.aura.w * 3.0) * step(0.01, v.hull.w));
+  var o = figure(v.inst, v, Skinned(s.p, n), n * w * sat(a.aura.w * 3.0) * step(0.01, v.hull.w));
   o.pos.z *= o.pos.w / (o.pos.w + 0.2 * size);
   o.uv = vec2f(reach, 0.0);
   return o;
 }
 
-fn figure(v: SIn, s0: Skinned, push: vec3f) -> VOut {
-  let a = actors[v.inst];
+// `who` comes by itself, because Firefox 162 forgets which instance it is drawing when the
+// number travels inside of `v`: everybody then had the face of the first one.
+fn figure(who: u32, v: SIn, s0: Skinned, push: vec3f) -> VOut {
+  let a = actors[who];
   let s = Skinned(s0.p + push, s0.n);
   var pr = skin(u32(a.root.y), v, v.normal.xyz);
   pr.p += push;
   var o: VOut;
-  o.who = v.inst;
+  o.who = who;
   o.pos = frame.view_proj * vec4f(s.p, 1.0);
   o.wpos = s.p;
   o.normal = s.n;

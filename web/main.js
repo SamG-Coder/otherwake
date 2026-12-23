@@ -686,6 +686,7 @@ async function raise(game) {
   $('fps').hidden = !settings.fps;
   letters();
   size();
+  sound.hire();
   if (!(await raise())) return;
   sound.prepare();
   app.busy = false;

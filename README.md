@@ -59,11 +59,13 @@ people, the monsters and the orchestra are all worked out by code when the page 
   </tr>
   <tr>
     <td valign="top"><b>A valley to walk through.</b> A village with people to talk to, a forest, ruins and a lake, with day and night, weather, shops, a guild and a map.</td>
-    <td valign="top"><b>And afterwards.</b> Levels and stats, titles, chests, bounties, rifts to close, and fallen bosses that rise again as Echoes and fight for you.</td>
+    <td valign="top"><b>Magic with a grammar.</b> Eight elements, twelve shapes and a handful of adjectives: bolts, lances, blasts, rain from the sky, chain lightning, wards, burning blades.</td>
   </tr>
 </table>
 
-The story should take about an hour. The game saves by itself, in your browser.
+The story should take about an hour. Around it there are levels and stats, titles, chests and bounties, and
+fallen bosses that rise again as Echoes and fight for you. When it is over, rifts open in the valley. The game
+saves by itself, in your browser.
 
 ## The Claude in this game is pretend
 
@@ -81,9 +83,10 @@ Some things to say to it (press T):
 ## Play
 
 **[samg-coder.github.io/otherwake](https://samg-coder.github.io/otherwake/)**, on a computer with a
-reasonably modern graphics card and a browser with WebGPU. The game was tested in Edge and Chrome on
-Windows. Firefox and Safari have WebGPU too, but nobody has tried the game there yet. The download is
-about 1.5 MB; after that it takes a few seconds until the world is worked out.
+reasonably modern graphics card and a browser with WebGPU. The whole story was tested in Edge and in
+Firefox on Windows. Chrome has the same engine as Edge. Safari has WebGPU too, but nobody has tried the
+game there yet. The download is about 1.5 MB; after that it takes a few seconds until the world is worked
+out.
 
 ### Controls
 
@@ -134,7 +137,7 @@ flowchart LR
     core --> bridge
     core --> render --> bridge
   end
-  subgraph page["Plain JavaScript, no framework"]
+  subgraph page["Plain JavaScript"]
     ui["windows, HUD,<br>keys, gamepad"]
     sound["synthesizer,<br>sounds, music"]
   end
