@@ -1,6 +1,6 @@
 // The stack of screens: which one is in front, where the cursor stands, and the keys that every
 // screen understands. What the screens look like is in the files they come from.
-import { doing } from './keys.js';
+import { doing, touched } from './keys.js';
 import { $, STOPS, stops } from './parts.js';
 import { code, pause, saves, sure, title } from './menu.js';
 import { system } from './system.js';
@@ -31,12 +31,26 @@ export class Ui {
     this.talk = new Talk(app);
     // One cursor for everything: the mouse carries it along.
     $('screens').addEventListener('pointermove', (e) => {
-      if (!e.movementX && !e.movementY) return;
+      if (e.pointerType === 'touch' || (!e.movementX && !e.movementY)) return;
       const b = e.target.closest?.(STOPS);
       if (!b || b === document.activeElement || typing(document.activeElement)) return;
       b.focus({ preventScroll: true });
       app.sound.play('point', 0.12);
     });
+    // The cross in the corner of a window, for people without an Esc key.
+    $('screens').addEventListener(
+      'click',
+      (e) => {
+        if (!e.target.closest?.('[data-shut]')) return;
+        e.stopPropagation();
+        this.back();
+      },
+      true
+    );
+  }
+  /** One step back, as if by Esc. */
+  back() {
+    this.key({ code: 'Escape', key: 'Escape', target: document.body, preventDefault() {} });
   }
   get top() {
     return this.stack.at(-1);
@@ -62,7 +76,9 @@ export class Ui {
     this.stack.push(s);
     $('screens').append(s.el);
     const own = s.el.querySelector('[autofocus]');
-    if (own) own.focus();
+    // Fingers need no cursor, and a keyboard that jumps up by itself is in the way.
+    if (touched()) document.activeElement?.blur?.();
+    else if (own) own.focus();
     else if (s.focus) s.focus();
     else this.first(s.el);
     this.app.changed();
@@ -79,7 +95,7 @@ export class Ui {
     document.activeElement?.blur?.();
     if (below) {
       below.el.hidden = false;
-      below.last?.focus?.({ preventScroll: true });
+      if (!touched()) below.last?.focus?.({ preventScroll: true });
     }
     this.app.changed();
   }
@@ -93,7 +109,7 @@ export class Ui {
   // ------------------------------------------------------------ The cursor
 
   first(el) {
-    stops(el)[0]?.focus({ preventScroll: true });
+    if (!touched()) stops(el)[0]?.focus({ preventScroll: true });
   }
   /** To the next thing in a direction, the way it looks. */
   go(dx, dy) {

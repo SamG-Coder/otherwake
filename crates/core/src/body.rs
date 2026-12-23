@@ -6,6 +6,7 @@ use crate::rig::{bone::*, *};
 use crate::sdf::*;
 use crate::tailor::{grid, project};
 use glam::{Mat3, Mat4, Quat, Vec2, Vec3};
+use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
 pub(crate) fn v3(x: f32, y: f32, z: f32) -> Vec3 {
     Vec3::new(x, y, z)
@@ -24,12 +25,23 @@ pub fn steel(c: u32, rough: f32) -> Mat {
     Mat { layer: layer::NONE, ..Mat::metal(c, rough) }
 }
 
+/// How much bigger than usual everybody's triangles are, in hundredths.
+static ROUGH: AtomicU32 = AtomicU32::new(100);
+pub(crate) fn rough() -> f32 {
+    ROUGH.load(Relaxed) as f32 / 100.0
+}
+/// Whoever is made from now on has triangles `k` times as big. On a small screen nobody sees that,
+/// and a phone has less to carry.
+pub fn roughen(k: f32) {
+    ROUGH.store((k.clamp(1.0, 1.5) * 100.0) as u32, Relaxed);
+}
+
 /// A character under construction.
 pub struct Body {
     pub mesh: SkinMesh,
     pub rig: Rig,
     pub build: Build,
-    /// Multiplies the size of triangles: 1 for the hero, more for the crowd.
+    /// Multiplies the size of triangles: 1 for the hero, more for the crowd, and see [`roughen`].
     pub coarse: f32,
     /// Everything solid so far: darkens creases between garments.
     all: Field,
@@ -39,7 +51,7 @@ pub struct Body {
 
 impl Body {
     pub fn new(build: Build) -> Body {
-        Body { mesh: SkinMesh::default(), rig: Rig::new(&build), build, coarse: 1.0, all: Field::default(), fold: Default::default() }
+        Body { mesh: SkinMesh::default(), rig: Rig::new(&build), build, coarse: rough(), all: Field::default(), fold: Default::default() }
     }
     pub fn j(&self, b: u8) -> Vec3 {
         self.rig.rest[b as usize]

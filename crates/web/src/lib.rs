@@ -2,6 +2,7 @@
 //! feeds input in and passes everything the page shows out as JSON.
 #![cfg(target_arch = "wasm32")]
 
+use otherwake_core::body::roughen;
 use otherwake_core::doll::Stage;
 use otherwake_core::foliage::{leaf, LeafAtlas};
 use otherwake_core::game::{chart::chart, Input, BTNS};
@@ -25,9 +26,11 @@ pub fn parts() -> u32 {
 const FIRST: u32 = 1 + HELPINGS;
 const HELPINGS: u32 = 4;
 
-/// Makes one of them. Slow, and needs nothing else, so workers do it.
+/// Makes one of them. Slow, and needs nothing else, so workers do it. `rough` is how much bigger
+/// the triangles of people and beasts may be: 1 for a big screen, more for a small one.
 #[wasm_bindgen]
-pub fn bake(i: u32) -> Vec<u8> {
+pub fn bake(i: u32, rough: f32) -> Vec<u8> {
+    roughen(rough);
     match i {
         0 => pack::pack_land(&Terrain::generate()),
         1..FIRST => {
@@ -68,8 +71,8 @@ pub struct Loader {
 
 #[wasm_bindgen]
 impl Loader {
-    /// Finds the graphics card. `quality` is 0 (low) to 3 (ultra).
-    pub async fn start(canvas: HtmlCanvasElement, w: u32, h: u32, quality: u32) -> Result<Loader, JsValue> {
+    /// Finds the graphics card. `quality` is 0 (low) to 3 (ultra), `scale` see [`Game::scale`].
+    pub async fn start(canvas: HtmlCanvasElement, w: u32, h: u32, quality: u32, scale: f32) -> Result<Loader, JsValue> {
         console_error_panic_hook::set_once();
         let err = |s: String| JsValue::from_str(&s);
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
@@ -98,7 +101,7 @@ impl Loader {
         Ok(Loader {
             screen: Screen { surface, config, lost },
             gpu: Some(Gpu::new(device, queue)),
-            quality: [Quality::LOW, Quality::MEDIUM, Quality::HIGH, Quality::ULTRA][quality.min(3) as usize],
+            quality: Quality { scale: scale.clamp(0.4, 1.0), ..[Quality::LOW, Quality::MEDIUM, Quality::HIGH, Quality::ULTRA][quality.min(3) as usize] },
             lib: Library::default(),
             leaves: None,
             world: None,

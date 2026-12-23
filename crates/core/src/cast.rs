@@ -636,7 +636,7 @@ pub(crate) fn gold() -> Mat {
 
 fn maren() -> Body {
     let mut b = Body::new(Build { leg: 1.12, torso: 0.91, arm: 0.95, shoulders: 0.72, hips: 0.92, head: 1.26, low: 0.006, bulk: 0.72, scale: 0.93 });
-    b.coarse = 1.32;
+    b.coarse *= 1.32;
     let female = 0.75;
     let shirt = top(&b, &Top { g: 0.010, female, sleeve: 0.16, cuff: 0.010, bare: false });
     let pants = legs(&b, 0.010);
@@ -720,7 +720,7 @@ fn maren() -> Body {
 
 fn dagna() -> Body {
     let mut b = Body::new(Build { leg: 0.74, torso: 0.86, arm: 0.88, shoulders: 0.84, hips: 1.02, head: 1.52, low: 0.024, bulk: 0.94, scale: 0.84 });
-    b.coarse = 1.32;
+    b.coarse *= 1.32;
     let female = 0.85;
     let shirt = top(&b, &Top { g: 0.012, female, sleeve: 0.0, cuff: 0.0, bare: true });
     let pants = legs(&b, 0.014);
@@ -801,7 +801,7 @@ fn dagna() -> Body {
 
 fn sylwen() -> Body {
     let mut b = Body::new(Build { leg: 1.15, torso: 0.91, arm: 0.98, shoulders: 0.68, hips: 0.86, head: 1.25, low: 0.004, bulk: 0.68, scale: 0.95 });
-    b.coarse = 1.32;
+    b.coarse *= 1.32;
     let female = 0.7;
     let robe = top(&b, &Top { g: 0.012, female, sleeve: 0.92, cuff: 0.020, bare: false });
     let pants = legs(&b, -0.020);
@@ -880,7 +880,7 @@ fn sylwen() -> Body {
 
 fn tobb() -> Body {
     let mut b = Body::new(Build { leg: 1.06, torso: 0.94, shoulders: 0.92, head: 1.26, bulk: 0.90, scale: 0.96, ..Build::default() });
-    b.coarse = 1.32;
+    b.coarse *= 1.32;
     let mail = top(&b, &Top { g: 0.014, female: 0.0, sleeve: 0.55, cuff: 0.012, bare: false });
     let pants = legs(&b, 0.012);
     let tabard = top(&b, &Top { g: 0.026, female: 0.0, sleeve: 0.0, cuff: 0.0, bare: true });
@@ -990,7 +990,7 @@ fn tobb() -> Body {
 
 fn pip() -> Body {
     let mut b = Body::new(Build { leg: 0.84, torso: 0.80, arm: 0.84, shoulders: 0.64, hips: 0.80, head: 1.74, low: 0.030, bulk: 0.72, scale: 0.70 });
-    b.coarse = 1.32;
+    b.coarse *= 1.32;
     let tunic = top(&b, &Top { g: 0.024, female: 0.0, sleeve: 0.35, cuff: 0.018, bare: false });
     let pants = legs(&b, 0.018);
     let fore = arms(&b, 1.25);
@@ -1072,7 +1072,7 @@ fn pip() -> Body {
 
 fn mikka() -> Body {
     let mut b = Body::new(Build { leg: 1.10, torso: 0.89, arm: 0.94, shoulders: 0.69, hips: 0.90, bulk: 0.70, head: 1.34, low: 0.020, scale: 0.89 });
-    b.coarse = 1.32;
+    b.coarse *= 1.32;
     let female = 0.8;
     let blouse = top(&b, &Top { g: 0.014, female, sleeve: 0.62, cuff: 0.030, bare: false });
     let pants = legs(&b, 0.004);
@@ -1164,7 +1164,7 @@ fn mikka() -> Body {
 
 fn bram() -> Body {
     let mut b = Body::new(Build { leg: 0.96, torso: 0.98, shoulders: 0.98, hips: 1.16, bulk: 1.18, head: 1.32, scale: 0.95, ..Build::default() });
-    b.coarse = 1.32;
+    b.coarse *= 1.32;
     let mut shirt = top(&b, &Top { g: 0.012, female: 0.0, sleeve: 0.12, cuff: 0.012, bare: false });
     let h = b.j(HIPS);
     shirt.ball(SPINE, h + v3(0.0, 0.13, -0.075), v3(0.150, 0.130, 0.120), 0.07);
@@ -1238,7 +1238,7 @@ struct Folk {
 /// Ambient villagers from one pattern.
 fn folk(k: Folk) -> Body {
     let mut b = Body::new(k.build);
-    b.coarse = 1.32;
+    b.coarse *= 1.32;
     let fem = if k.female { 0.8 } else { 0.0 };
     let shirt = top(&b, &Top { g: 0.014, female: fem, sleeve: if k.female { 0.80 } else { 0.45 }, cuff: 0.012, bare: false });
     let pants = legs(&b, if k.female { -0.022 } else { 0.012 });

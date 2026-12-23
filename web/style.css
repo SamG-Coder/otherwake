@@ -775,8 +775,8 @@ body:has(.console) #skills, body:has(.console) #hint { opacity: 0; }
 .intro .glass p.dimmed { color: #b7cfe4; font-size: 1.1rem; margin-top: 0.5rem; }
 .intro .glass .btn { margin-top: 1.4rem; padding: 0.5rem 2.6rem; font-size: 1.1rem; }
 .intro .shelf { display: grid; justify-items: center; gap: 1.7rem; grid-template-columns: none; }
-.intro .shelf > h2 { font-weight: 400; font-size: 1.7rem; letter-spacing: 0.06em; animation: appear 0.6s both; }
-.intro .shelf > h2 small { display: block; text-align: center; font-size: 1.1rem; color: #b7cfe4; letter-spacing: 0.02em; margin-top: 0.3rem; }
+.intro .shelf > h2 { text-align: center; font-weight: 400; font-size: 1.7rem; letter-spacing: 0.06em; animation: appear 0.6s both; }
+.intro .shelf > h2 small { display: block; font-size: 1.1rem; color: #b7cfe4; letter-spacing: 0.02em; margin-top: 0.3rem; }
 .intro .shelf .row { display: flex; gap: 1.4rem; perspective: 90rem; }
 .skillcard { --c: 1rem; width: 14rem; height: 19.5rem; position: relative; text-align: center; padding: 1.4rem 1.1rem; animation: deal 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.05) both; animation-delay: var(--d, 0s); z-index: 0; transition: transform 0.25s; }
 .skillcard::before, .skillcard::after { content: ""; position: absolute; inset: 0; clip-path: var(--cut); z-index: -1; }

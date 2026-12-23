@@ -3,6 +3,7 @@
 use crate::math::*;
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat3, Mat4, Quat, Vec2, Vec3};
+use std::collections::{HashMap, HashSet};
 
 /// Detail-texture layers, in the order `texsynth.wgsl` bakes them.
 pub mod layer {
@@ -248,7 +249,7 @@ impl Mesh {
                 .map(|v| SkinVertex::new(v, [joint, 0, 0, 0], [255, 0, 0, 0]))
                 .collect(),
             idx: self.idx,
-            face: None,
+            ..Default::default()
         }
     }
 }
@@ -257,8 +258,13 @@ impl Mesh {
 pub struct SkinMesh {
     pub verts: Vec<SkinVertex>,
     pub idx: Vec<u32>,
+    /// The same corners with far fewer triangles between them, for shadows.
+    pub sketch: [Vec<u32>; 2],
     pub face: Option<Features>,
 }
+
+/// How big the cubes are in which a sketch keeps only one corner, in metres.
+pub const SKETCH: [f32; 2] = [0.016, 0.05];
 
 impl SkinMesh {
     pub fn append(&mut self, other: SkinMesh) {
@@ -270,6 +276,37 @@ impl SkinMesh {
     pub fn tris(&self) -> usize {
         self.idx.len() / 3
     }
+    /// Triangles between a few of the corners: one stands for all that lie in the same cube and
+    /// hang on the same joint. Up close that is no figure, but its shadow looks the same.
+    pub fn sketched(&self, cube: f32) -> Vec<u32> {
+        let key = |v: &SkinVertex| {
+            let main = (0..4).max_by_key(|k| v.weights[*k]).unwrap();
+            let [x, y, z] = v.v.pos.map(|x| (x / cube).floor() as i32);
+            [x, y, z, v.joints[main] as i32]
+        };
+        let keys: Vec<[i32; 4]> = self.verts.iter().map(key).collect();
+        let mut cubes: HashMap<[i32; 4], (u32, f32)> = HashMap::with_capacity(self.verts.len() / 3);
+        for (i, (v, k)) in self.verts.iter().zip(&keys).enumerate() {
+            let middle = (Vec3::new(k[0] as f32, k[1] as f32, k[2] as f32) + 0.5) * cube;
+            let d = middle.distance_squared(v.v.pos.into());
+            let best = cubes.entry(*k).or_insert((i as u32, d));
+            if d < best.1 {
+                *best = (i as u32, d);
+            }
+        }
+        let stands: Vec<u32> = keys.iter().map(|k| cubes[k].0).collect();
+        let mut seen = HashSet::with_capacity(self.idx.len() / 6);
+        let mut out = vec![];
+        for t in self.idx.chunks_exact(3) {
+            let t = [t[0], t[1], t[2]].map(|i| stands[i as usize]);
+            let mut s = t;
+            s.sort_unstable();
+            if s[0] != s[1] && s[1] != s[2] && seen.insert(s) {
+                out.extend(t);
+            }
+        }
+        out
+    }
     /// Pen width of everything from vertex `from` on.
     pub fn pen(&mut self, from: usize, k: f32) {
         for v in &mut self.verts[from..] {
@@ -279,7 +316,7 @@ impl SkinMesh {
     /// Works out where the ink lines go: outwards from every corner, even where
     /// the shading has a hard edge, so that the line never tears.
     pub fn ink(&mut self) {
-        let mut at: std::collections::HashMap<([i32; 3], u8), Vec3> = std::collections::HashMap::with_capacity(self.verts.len());
+        let mut at: HashMap<([i32; 3], u8), Vec3> = HashMap::with_capacity(self.verts.len());
         let key = |v: &SkinVertex| (v.v.pos.map(|x| (x * 5000.0).round() as i32), v.joints[0]);
         for t in self.idx.chunks_exact(3) {
             let q = [0, 1, 2].map(|k| self.verts[t[k] as usize]);

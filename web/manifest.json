@@ -1,0 +1,32 @@
+{
+  "name": "Otherwake",
+  "short_name": "Otherwake",
+  "description": "I Was Reincarnated in Another World and My Only Cheat Skill Is Claude.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

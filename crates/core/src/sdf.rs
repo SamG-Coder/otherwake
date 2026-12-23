@@ -476,7 +476,7 @@ fn wrap_uv(p: Vec3, a: Vec3, axis: Vec3, r: f32) -> Vec2 {
 /// Builds one garment. `all` is everything on the body and only darkens creases.
 pub fn garment(f: &Field, all: &Field, voxel: f32, soft: f32, uv_of: &dyn Fn(u8) -> (Vec3, Vec3, f32), folds: Option<Folds>, paint: Paint) -> SkinMesh {
     let (pts, idx) = polygonize(f, voxel);
-    let mut out = SkinMesh { verts: Vec::with_capacity(pts.len()), idx, face: None };
+    let mut out = SkinMesh { verts: Vec::with_capacity(pts.len()), idx, ..Default::default() };
     for p in pts {
         let n = f.normal(p, voxel * 0.5);
         let mut ao = 1.0;

@@ -148,6 +148,15 @@ fn vf(g: &Gpu, label: &str, items: &[B]) -> Bound {
     g.bind(label, ShaderStages::VERTEX_FRAGMENT, items)
 }
 
+impl Drop for Targets {
+    /// The browser would tidy them away some day. A phone needs the room at once.
+    fn drop(&mut self) {
+        let all = self.gbuf.iter().chain(&self.ao).chain([&self.depth, &self.vol, &self.hdr.1, &self.hist[0].1, &self.hist[1].1, &self.resolved.1, &self.bloom[0]]);
+        all.for_each(|v| v.texture().destroy());
+        self.copy.destroy();
+    }
+}
+
 impl Targets {
     fn new(g: &Gpu, s: &Shared, env: &Buffer, w: u32, h: u32) -> (Targets, Layouts) {
         let ra = TextureUsages::RENDER_ATTACHMENT;
@@ -307,6 +316,8 @@ impl Renderer {
 
         let mut props = Props::new(g, lib, &group0, &mats, &GBUF);
         props.lod_scale = quality.lod;
+        // Fewer texels show less.
+        props.shadow_lod = quality.lod.min(1.0) * (quality.shadow_size as f32 / 2048.0).min(1.0);
         let ground = Ground::new(g, terrain, &group0.layout, &mats.layout, &props.cascade_layout, &GBUF);
         let grass = Grass::new(g, &group0.layout, &mats.layout, &GBUF, quality.grass);
         let fx = Fx::new(g, &group0.layout, &layouts.fx);
@@ -451,14 +462,17 @@ impl Renderer {
         }
         let (light_col, sun_power) = if e.indoor { (e.key_color, 0.0) } else { (sky.color, SUN_POWER) };
 
-        // Near cascades every frame, distant ones in turn.
+        // Near cascades every frame, distant ones in turn. On Low only the nearest is always fresh.
+        let low = self.quality.shadow_size <= 1024;
         let redraw: [bool; CASCADES] = std::array::from_fn(|i| {
             light_col.max_element() > 1e-3
-                && match i {
-                    0 | 1 => true,
-                    2 => self.age < 2 || self.frame.is_multiple_of(2),
-                    _ => self.age < 2 || self.frame % 4 == 1,
-                }
+                && (self.age < 2
+                    || match i {
+                        0 => true,
+                        1 => !low || self.frame % 2 == 1,
+                        2 => self.frame.is_multiple_of(if low { 4 } else { 2 }),
+                        _ => self.frame % 4 == if low { 2 } else { 1 },
+                    })
         });
         for i in 0..CASCADES {
             if redraw[i] {
@@ -540,7 +554,7 @@ impl Renderer {
             self.ground.prepare(&self.gpu, cam.pos, &frustum, vol);
         }
         let texel = self.cascades.texel;
-        self.props.prepare(&self.gpu, list, &frustum, std::array::from_fn(|i| vol[i].map(|v| (v, texel[i]))));
+        self.props.prepare(&self.gpu, list, h as f32 * 0.5 / cam.tan.y, &frustum, std::array::from_fn(|i| vol[i].map(|v| (v, texel[i]))));
         self.fx.prepare(&self.gpu, list);
 
         let g = &self.gpu;

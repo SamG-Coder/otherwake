@@ -5,7 +5,7 @@ use crate::gpu::*;
 use crate::ground::SHADOW_BIAS;
 use glam::{Quat, Vec3};
 use otherwake_core::foliage::leaf;
-use otherwake_core::mesh::{Features, Mesh, SkinVertex, Vertex};
+use otherwake_core::mesh::{Features, Mesh, SkinVertex, Vertex, SKETCH};
 use otherwake_core::scene::{Actor, DrawList, Expression, Inst, Joint, Library};
 use std::collections::HashMap;
 use std::ops::Range;
@@ -105,7 +105,10 @@ pub struct Props {
     svb: Buffer,
     sib: Buffer,
     models: Vec<ModelGpu>,
-    bodies: Vec<Geo>,
+    /// Everybody in full, and the two sketches of them.
+    bodies: Vec<[Geo; 3]>,
+    /// Which of the three a shadow is made of. The camera's own view decides for each one.
+    sketch: [usize; VIEWS],
     faces: Vec<Features>,
     items: Vec<(u16, Inst)>,
     cells: Vec<Cell>,
@@ -120,9 +123,33 @@ pub struct Props {
     pipes: Pipes,
     prev: HashMap<u32, (u32, u32)>,
     prev_joints: Vec<Joint>,
-    /// Mesh, which views see it, and whether it gets an ink line and an aura.
-    drawn: Vec<(u16, [bool; VIEWS], [bool; 2])>,
+    /// Mesh, which of its three forms the camera sees, which views see it at all, and whether
+    /// it gets an ink line and an aura.
+    drawn: Vec<(u16, usize, [bool; VIEWS], [bool; 2])>,
     pub lod_scale: f32,
+    /// The same for shadows.
+    pub shadow_lod: f32,
+}
+
+/// Many pieces one after another in one buffer. They go to the graphics card one by one, because
+/// a phone may not have the room for all of them twice.
+struct Pile {
+    buf: Buffer,
+    at: u64,
+}
+impl Pile {
+    fn new<T>(g: &Gpu, label: &str, n: usize, usage: BufferUsages) -> Pile {
+        Pile { buf: g.buffer(label, (n * size_of::<T>()) as u64, usage), at: 0 }
+    }
+    /// Where they lie, counted in pieces of their own size.
+    fn put<T: bytemuck::Pod>(&mut self, g: &Gpu, data: &[T]) -> Range<u32> {
+        let from = (self.at / size_of::<T>() as u64) as u32;
+        if !data.is_empty() {
+            g.queue.write_buffer(&self.buf, self.at, bytemuck::cast_slice(data));
+            self.at += size_of_val(data) as u64;
+        }
+        from..from + data.len() as u32
+    }
 }
 
 const ATTRS: [VertexAttribute; 5] = [
@@ -156,18 +183,14 @@ struct Picture {
 impl Props {
     pub fn new(g: &Gpu, lib: &mut Library, group0: &Bound, mats: &Bound, targets: &[(TextureFormat, Option<BlendState>)]) -> Self {
         // One vertex buffer and one index buffer hold every model.
-        let mut verts: Vec<Vertex> = Vec::new();
-        let mut idx: Vec<u32> = Vec::new();
-        let mut put = |m: &Mesh| {
-            let geo = Geo { idx: idx.len() as u32..(idx.len() + m.idx.len()) as u32, base: verts.len() as i32 };
-            verts.extend_from_slice(&m.verts);
-            idx.extend_from_slice(&m.idx);
-            geo
-        };
+        let all = || lib.models.iter().flat_map(|m| &m.lods).flat_map(|(p, _)| [&p.solid, &p.leafy]);
+        let mut verts = Pile::new::<Vertex>(g, "models", all().map(|m| m.verts.len()).sum(), BufferUsages::VERTEX);
+        let mut idx = Pile::new::<u32>(g, "model idx", all().map(|m| m.idx.len()).sum(), BufferUsages::INDEX);
+        let mut put = |m: &Mesh| Geo { base: verts.put(g, &m.verts).start as i32, idx: idx.put(g, &m.idx) };
         let mut models = Vec::new();
         let mut bucket = 0;
         let mut pictures: Vec<Picture> = Vec::new();
-        for (i, m) in lib.models.iter().enumerate() {
+        for (i, m) in std::mem::take(&mut lib.models).into_iter().enumerate() {
             let (lo, hi) = m.lods[0].0.bounds();
             let picture = (m.impostor > 0.0).then(|| {
                 let pink = m.lods[0].0.leafy.verts.first().is_some_and(|v| v.mat[0] & 31 == leaf::SAKURA);
@@ -180,26 +203,21 @@ impl Props {
             models.push(ModelGpu { lods, picture, far, center: (lo + hi) * 0.5, radius: (hi - lo).length() * 0.5, bucket, shell: m.shell });
             bucket += n;
         }
-        let vb = g.buffer_init("models", bytemuck::cast_slice(&verts), BufferUsages::VERTEX);
-        let ib = g.buffer_init("model idx", bytemuck::cast_slice(&idx), BufferUsages::INDEX);
-        drop((verts, idx));
+        let (vb, ib) = (verts.buf, idx.buf);
 
-        let mut sverts: Vec<SkinVertex> = Vec::new();
-        let mut sidx: Vec<u32> = Vec::new();
-        let bodies = lib
-            .bodies
-            .iter()
+        let faces = lib.bodies.iter().map(|b| b.face.unwrap_or_default()).collect();
+        let mut verts = Pile::new::<SkinVertex>(g, "bodies", lib.bodies.iter().map(|b| b.verts.len()).sum(), BufferUsages::VERTEX);
+        let mut idx = Pile::new::<u32>(g, "body idx", lib.bodies.iter().map(|b| b.idx.len() + b.sketch.iter().map(Vec::len).sum::<usize>()).sum(), BufferUsages::INDEX);
+        let bodies = std::mem::take(&mut lib.bodies)
+            .into_iter()
             .map(|b| {
-                let geo = Geo { idx: sidx.len() as u32..(sidx.len() + b.idx.len()) as u32, base: sverts.len() as i32 };
-                sverts.extend_from_slice(&b.verts);
-                sidx.extend_from_slice(&b.idx);
-                geo
+                let base = verts.put(g, &b.verts).start as i32;
+                let full = Geo { idx: idx.put(g, &b.idx), base };
+                let [near, far] = b.sketch.each_ref().map(|s| if s.is_empty() { full.clone() } else { Geo { idx: idx.put(g, s), base } });
+                [full, near, far]
             })
             .collect();
-        let faces = lib.bodies.iter().map(|b| b.face.unwrap_or_default()).collect();
-        let svb = g.buffer_init("bodies", bytemuck::cast_slice(&sverts), BufferUsages::VERTEX);
-        let sib = g.buffer_init("body idx", bytemuck::cast_slice(&sidx), BufferUsages::INDEX);
-        drop((sverts, sidx));
+        let (svb, sib) = (verts.buf, idx.buf);
 
         // Bucket the world into cells.
         let mut items = std::mem::take(&mut lib.statics);
@@ -285,6 +303,7 @@ impl Props {
             sib,
             models,
             bodies,
+            sketch: [0; VIEWS],
             faces,
             items,
             cells,
@@ -301,6 +320,7 @@ impl Props {
             prev_joints: Vec::new(),
             drawn: Vec::new(),
             lod_scale: 1.0,
+            shadow_lod: 1.0,
         }
     }
 
@@ -397,8 +417,9 @@ impl Props {
         (view_array(&alb), view_array(&nor), info)
     }
 
-    /// Sorts everything visible into per-model, per-detail buckets.
-    pub fn prepare(&mut self, g: &Gpu, list: &DrawList, view: &dyn Volume, beams: [Option<(&dyn Volume, f32)>; CASCADES]) {
+    /// Sorts everything visible into per-model, per-detail buckets. `px` is how many pixels a
+    /// metre has that is a metre away.
+    pub fn prepare(&mut self, g: &Gpu, list: &DrawList, px: f32, view: &dyn Volume, beams: [Option<(&dyn Volume, f32)>; CASCADES]) {
         for b in &mut self.buckets {
             b.iter_mut().for_each(|v| v.clear());
         }
@@ -461,9 +482,10 @@ impl Props {
         }
 
         // Shadow casters: hard cuts, nothing smaller than a few texels, and never more detail than on High.
-        let k = k.min(1.0);
+        let k = self.shadow_lod;
         for (ci, b) in beams.iter().enumerate() {
             let Some((beam, texel)) = b else { continue };
+            self.sketch[ci + 1] = SKETCH.iter().rposition(|cube| *cube < texel * 0.6).map_or(0, |n| n + 1);
             let mut add = |m: u16, i: &Inst| {
                 let md = &models[m as usize];
                 let r = md.radius * i.scale;
@@ -552,7 +574,10 @@ impl Props {
                 // Figures made of light cast no shadow.
                 v[i + 1] = a.spectral < 0.5 && a.dissolve < 0.6 && b.is_some_and(|b| b.0.sphere(a.center, a.radius));
             }
-            (a.mesh, v, [a.spectral < 0.5 && a.center.distance(cam) < INK_FAR + a.radius, a.aura.w > 0.01])
+            // Where a whole cube is smaller than a pixel, one corner in it is enough.
+            let d = (a.center.distance(cam) - a.radius).max(0.1);
+            let form = SKETCH.iter().rposition(|cube| cube * px < d * 0.7).map_or(0, |n| n + 1);
+            (a.mesh, form, v, [a.spectral < 0.5 && a.center.distance(cam) < INK_FAR + a.radius, a.aura.w > 0.01])
         }));
         if grew {
             self.group = Self::group(g, &self.insts, &self.joints, &self.actors);
@@ -599,9 +624,9 @@ impl Props {
                 2 => p.set_pipeline(&self.pipes.aura),
                 _ => {}
             }
-            for (i, (mesh, vis, extra)) in self.drawn.iter().enumerate() {
+            for (i, (mesh, form, vis, extra)) in self.drawn.iter().enumerate() {
                 if vis[v] && (pass == 0 || extra[pass - 1]) {
-                    let geo = &self.bodies[*mesh as usize];
+                    let geo = &self.bodies[*mesh as usize][if v == 0 { *form } else { self.sketch[v] }];
                     p.draw_indexed(geo.idx.clone(), geo.base, i as u32..i as u32 + 1);
                 }
             }

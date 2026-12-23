@@ -93,7 +93,8 @@ export class Sound {
   /** Browsers allow sound only after a key or a click. */
   wake() {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended' && !this.quiet) this.ctx.resume();
+      // 'interrupted' is what Safari says after a phone call.
+      if (!['running', 'closed'].includes(this.ctx.state) && !this.quiet) this.ctx.resume().catch(() => {});
       return;
     }
     this.open(new AudioContext({ latencyHint: 'interactive' }));

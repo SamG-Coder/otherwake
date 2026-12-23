@@ -89,7 +89,7 @@ impl Game {
             if let Some((e, left, _)) = hero.edge {
                 j.num("edge", left).str("eel", e.name());
             }
-            j.yes("chat", self.chat).yes("danger", self.danger());
+            j.yes("met", q.met).yes("chat", self.chat).yes("danger", self.danger());
             // Where to.
             let (quest, task, goal) = self.objective();
             j.str("q", quest).str("task", &task).str("b", q.beat.key()).str("place", self.place_name()).num("sh", self.fx.shake.min(1.0));

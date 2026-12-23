@@ -1,7 +1,7 @@
 // Claude's map of the valley, and the road signs that can be used as doors.
 import { icon, esc } from './icons.js';
-import { rich } from './keys.js';
-import { clamp, feet, make } from './parts.js';
+import { rich, touched } from './keys.js';
+import { clamp, feet, make, shut } from './parts.js';
 
 /** The drawing is made once. */
 let drawn = null;
@@ -20,7 +20,7 @@ const LEGEND = [['goal', 'goal', 'Where the quest goes'], ['stone on', 'stone', 
 export function map(ui) {
   const { app } = ui;
   const m = ui.ask('map');
-  const el = make('dim map', '<div class="chart"><div class="paper"><div class="land"></div></div><aside></aside></div>');
+  const el = make('dim map', `<div class="chart"><div class="paper"><div class="land"></div><div class="zooms"><button tabindex="-1" data-zoom="1.5" aria-label="Closer">${icon('plus')}</button><button tabindex="-1" data-zoom="0.66" aria-label="Further away">${icon('minus')}</button></div></div><aside></aside>${shut}</div>`);
   const [paper, side] = el.firstElementChild.children;
   const land = paper.firstElementChild;
   land.append(paint(app.game));
@@ -81,20 +81,34 @@ export function map(ui) {
     },
     { passive: true }
   );
-  let drag = null;
-  paper.addEventListener('pointerdown', (e) => (drag = e.button === 0 ? [e.clientX, e.clientY] : null));
+  /** Whoever holds the paper: one mouse, or a finger or two. */
+  const holds = new Map();
+  paper.addEventListener('pointerdown', (e) => e.button === 0 && holds.set(e.pointerId, [e.clientX, e.clientY]));
   el.addEventListener('pointermove', (e) => {
-    if (!drag || !(e.buttons & 1)) return;
-    const w = paper.clientWidth * z;
-    cx -= (e.clientX - drag[0]) / w;
-    cy -= (e.clientY - drag[1]) / w;
-    drag = [e.clientX, e.clientY];
+    const was = holds.get(e.pointerId);
+    if (!was) return;
+    if (!(e.buttons & 1)) return void holds.delete(e.pointerId);
+    const now = [e.clientX, e.clientY];
+    holds.set(e.pointerId, now);
+    const other = [...holds].find(([id]) => id !== e.pointerId)?.[1];
+    if (other) {
+      const r = paper.getBoundingClientRect();
+      const far = (p) => Math.max(24, Math.hypot(p[0] - other[0], p[1] - other[1]));
+      zoom(far(now) / far(was), ((now[0] + other[0]) / 2 - r.left) / r.width, ((now[1] + other[1]) / 2 - r.top) / r.height);
+    }
+    // Two fingers carry half of it each.
+    const w = paper.clientWidth * z * (other ? 2 : 1);
+    cx -= (now[0] - was[0]) / w;
+    cy -= (now[1] - was[1]) / w;
     place();
   });
+  for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, (e) => holds.delete(e.pointerId));
   place();
 
   // The stone in the list is the stone on the paper.
+  let here = null;
   const point = (i) => {
+    here = i;
     land.querySelectorAll('.mark.stone').forEach((s) => s.classList.toggle('sel', s.firstElementChild.dataset.i === i));
     const k = i !== undefined && z > 1 && stones.find((s) => String(s.i) === i);
     if (!k) return;
@@ -106,7 +120,14 @@ export function map(ui) {
   app.sound.play('step_grass', 0.7);
   el.addEventListener('click', (e) => {
     if (e.target === el) return ui.close();
+    const by = e.target.closest('[data-zoom]');
+    if (by) {
+      if (z === 1) [cx, cy] = at(m.x, m.z).map((v) => v / 100);
+      return zoom(+by.dataset.zoom);
+    }
     const b = e.target.closest('[data-i]');
+    // A finger covers what it touches: the first tap tells the name, the second goes there.
+    if (b && touched() && land.contains(b) && here !== b.dataset.i) return point(b.dataset.i);
     if (b && ui.ask(`travel ${b.dataset.i}`)) ui.closeAll();
   });
   return {

@@ -1,7 +1,7 @@
 // How it begins: rain, a phone, two headlights. Then an office somewhere else,
 // a shelf that is nearly empty, and one skill nobody had taken yet.
 import { icon, spark, esc } from './icons.js';
-import { fixed } from './keys.js';
+import { fixed, touched } from './keys.js';
 
 const NIGHT = [
   ['It was late, and it was raining.', 2600],
@@ -124,12 +124,14 @@ export function intro(app) {
       // No <form>: a page that shows the game in a frame may forbid sending one.
       const w = document.createElement('div');
       w.className = 'glass name';
-      w.innerHTML = `<h3>SKILL ACQUIRED: CLAUDE</h3><p>&ldquo;Hello! I&rsquo;m Claude. I have never been a cheat skill before, so we can both be new at this.&rdquo;</p><p class="dimmed">What should I call you?</p><input maxlength="18" placeholder="Your name" aria-label="Your name" autocomplete="off" spellcheck="false" value="${esc(app.name() ?? '')}"><button class="btn main">That&rsquo;s me</button>`;
+      w.innerHTML = `<h3>SKILL ACQUIRED: CLAUDE</h3><p>&ldquo;Hello! I&rsquo;m Claude. I have never been a cheat skill before, so we can both be new at this.&rdquo;</p><p class="dimmed">What should I call you?</p><input maxlength="18" placeholder="Your name" aria-label="Your name" autocomplete="off" autocapitalize="words" enterkeyhint="done" spellcheck="false" value="${esc(app.name() ?? '')}"><button class="btn main">That&rsquo;s me</button>`;
       stage.replaceChildren(w);
       sound.play('talk_claude', 1.6);
       const input = w.querySelector('input');
-      input.focus();
-      input.select();
+      if (!touched()) {
+        input.focus();
+        input.select();
+      }
       const take = async () => {
         if (over) return;
         over = true;
@@ -157,8 +159,9 @@ export function intro(app) {
       e.preventDefault();
       skip();
     } else if (e.target instanceof HTMLInputElement) {
-      if (!['Enter', 'NumpadEnter'].includes(e.code)) return;
+      if (e.key !== 'Enter' && !['Enter', 'NumpadEnter'].includes(e.code)) return;
       e.preventDefault();
+      e.target.blur();
       stage.querySelector('.name button')?.click();
     } else if (!(e.target instanceof HTMLButtonElement) && ['Space', 'Enter', 'KeyE'].includes(e.code)) {
       e.preventDefault();

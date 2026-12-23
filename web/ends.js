@@ -1,6 +1,7 @@
 // Endings, small and large.
 import { spark, esc } from './icons.js';
 import { logo } from './logo.js';
+import { thing } from './options.js';
 import { make, pick } from './parts.js';
 
 const text = (name) => `
@@ -16,7 +17,7 @@ const text = (name) => `
 <h2>Made of</h2>
 <p>Rust, WebAssembly and WebGPU<br>Every hill, face, leaf and note is worked out by the program.<br>Nothing was scanned, recorded or downloaded.</p>
 <h2>A word from the other Claude</h2>
-<p>Everything Claude says in this story was written beforehand,<br>and none of it leaves your computer.<br>But asking for help is a real skill. You can keep that one.</p>
+<p>Everything Claude says in this story was written beforehand,<br>and none of it leaves your ${thing}.<br>But asking for help is a real skill. You can keep that one.</p>
 <h2>And</h2><p>No trucks were harmed.<br>This is a fan game, not an official product of Anthropic.</p>
 <div class="spark">${spark}</div>
 <p>Tomorrow has been waiting for you.</p>`;

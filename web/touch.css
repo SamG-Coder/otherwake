@@ -1,0 +1,335 @@
+/* Played with fingers. The upper half of the picture tells, the lower corners belong to the thumbs.
+   One --tu is about as wide as a thumb; a rem is smaller here, because a phone is closer to the eye. */
+html.touch {
+  font-size: calc(max(clamp(12px, 3.1vh, 13px), min(1.95vh, 1.5vw, 44px)) * var(--text, 1));
+  /* The buttons and spells reach four of them up, and the quest above them needs its room as well. */
+  --tu: max(44px, min(clamp(44px, 13.2vmin, 62px) * var(--reach, 1), (100dvh - 11rem - var(--sb)) / 4.15));
+  /* How wide the panels in the two upper corners are, and what they leave in the middle. */
+  --pw: min(16rem, 26vw);
+  --qw: min(15rem, 25vw);
+  --mw: calc(100vw - var(--sl) - var(--sr) - 2 * var(--pw) - 2rem);
+  /* What the edge of the phone cuts off: its round corners, and the notch. */
+  --sl: max(1.1rem, env(safe-area-inset-left));
+  --sr: max(1.1rem, env(safe-area-inset-right));
+  --st: max(0.7rem, env(safe-area-inset-top));
+  --sb: max(0.5rem, env(safe-area-inset-bottom) * 0.6);
+  --tl: max(0.5rem, env(safe-area-inset-left) * 0.85);
+  --tr: max(0.5rem, env(safe-area-inset-right) * 0.85);
+  overscroll-behavior: none;
+}
+.touch body { position: fixed; inset: 0; overscroll-behavior: none; touch-action: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.touch #screens, .touch #talk { touch-action: pan-x pan-y; }
+
+/* What does the same on the glass, drawn small: in sentences, hints and lists. */
+.touch kbd {
+  display: inline-grid; place-items: center; min-width: 1.9em; height: 1.9em; padding: 0 0.3em; border-radius: 1em; vertical-align: -0.52em;
+  background: rgb(10 24 48 / 0.92); color: #f0f8ff; font-size: 0.95em; line-height: 1; box-shadow: 0 0 0 1px rgb(var(--sys) / 0.75), 0 0.15em 0.4em rgb(0 0 0 / 0.5);
+}
+.touch p kbd { margin: 0 0.12em; }
+.touch kbd svg.i { width: 1.35em; height: 1.35em; }
+.touch .feet, .touch #talk kbd, .touch #skip kbd, .touch .skipper kbd { display: none; }
+.shut, .zooms, .console .send, #touch, .set small { display: none; }
+
+/* ------------------------------------------------------------ Under the thumbs */
+
+.touch #touch { display: block; position: fixed; inset: 0; z-index: 10; pointer-events: none; transition: opacity 0.2s; }
+.touch #touch.off { opacity: 0; }
+#stick { position: absolute; left: calc(var(--tl) + var(--tu) * 1.72); top: calc(100% - var(--sb) - var(--tu) * 1.62); width: calc(var(--tu) * 2.5); height: calc(var(--tu) * 2.5); transform: translate(-50%, -50%); opacity: 0.68; transition: opacity 0.15s; }
+#stick.on { opacity: 1; }
+#stick svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#stick svg { filter: drop-shadow(0 0 1.5px rgb(4 12 28 / 0.75)); }
+#stick .r { fill: rgb(var(--night) / 0.38); stroke: rgb(226 240 255 / 0.78); stroke-width: 1.7; }
+#stick .q { stroke: rgb(214 234 252 / 0.2); stroke-width: 1; }
+#stick .t { stroke: rgb(214 234 252 / 0.7); stroke-width: 2.4; }
+#stick .go { stroke: rgb(var(--gold)); stroke-width: 5; opacity: 0; transform: rotate(var(--way, 0rad)); }
+#stick.run .r { stroke: rgb(var(--gold)); stroke-width: 2.6; }
+#stick.run .go { opacity: 1; }
+#stick i { position: absolute; left: 50%; top: 50%; width: calc(var(--tu) * 1.02); height: calc(var(--tu) * 1.02); margin: calc(var(--tu) * -0.51); border-radius: 50%; background: radial-gradient(circle at 50% 32%, rgb(255 255 255 / 0.92), rgb(176 206 236 / 0.82) 62%, rgb(120 156 196 / 0.86)); box-shadow: 0 0 0 1.5px rgb(6 14 30 / 0.5), 0 0.2rem 0.8rem rgb(0 0 0 / 0.45); }
+
+.tb { position: absolute; right: calc(var(--tr) + (var(--x) - var(--d) / 2) * var(--tu)); bottom: calc(var(--sb) + (var(--y) - var(--d) / 2) * var(--tu)); width: calc(var(--d) * var(--tu)); height: calc(var(--d) * var(--tu)); display: grid; place-items: center; border-radius: 50%; color: #eef7ff; background: radial-gradient(circle at 50% 30%, rgb(58 92 138 / 0.5), rgb(var(--night) / 0.56) 72%); box-shadow: inset 0 0 0 1.5px rgb(206 230 252 / 0.62), 0 0.1rem 0.7rem rgb(0 0 0 / 0.35); }
+.tb svg.i { width: 54%; height: 54%; stroke-width: 1.7; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.7)); }
+.tb[data-do="attack"] { background: radial-gradient(circle at 50% 30%, rgb(108 148 200 / 0.62), rgb(14 30 60 / 0.68) 74%); box-shadow: inset 0 0 0 2px rgb(236 246 255 / 0.85), inset 0 0 0 0.42rem rgb(236 246 255 / 0.1), 0 0.1rem 1rem rgb(0 0 0 / 0.4); }
+.tb[data-do="attack"] svg.i { width: 50%; height: 50%; stroke-width: 1.5; }
+.tb.held { color: #ffe39a; box-shadow: inset 0 0 0 2px rgb(var(--gold)), 0 0 0.9rem rgb(var(--gold) / 0.5); }
+.tb.tap { background: rgb(196 226 255 / 0.62); color: #fff; transform: scale(0.94); }
+
+/* The spells lie around the sword, everything else in a row between the thumbs. */
+.touch #skills { inset: 0; transform: none; justify-content: center; gap: 0.35rem; padding-bottom: var(--sb); }
+.touch .slots { display: contents; }
+.touch .skill { --c: calc(var(--tu) * 0.17); width: calc(var(--tu) * 0.88); height: calc(var(--tu) * 0.88); }
+.touch .slots .skill { position: absolute; right: calc(var(--tr) + (var(--x) - 0.45) * var(--tu)); bottom: calc(var(--sb) + (var(--y) - 0.45) * var(--tu)); width: calc(var(--tu) * 0.9); height: calc(var(--tu) * 0.9); }
+.touch .slots .skill:nth-child(1) { --x: 3.78; --y: 1.5; }
+.touch .slots .skill:nth-child(2) { --x: 3.44; --y: 2.44; }
+.touch .slots .skill:nth-child(3) { --x: 2.72; --y: 3.36; }
+.touch .slots .skill:nth-child(4) { --x: 1.76; --y: 3.7; }
+.touch .slots .skill.none { opacity: 0.6; }
+.touch .skill kbd { display: none; }
+.touch .slots .skill kbd { display: block; left: 0.3rem; top: 0.25rem; min-width: 0; height: auto; padding: 0; background: none; box-shadow: none; font-size: min(0.95rem, var(--tu) * 0.26); color: #dcecfb; text-shadow: 0 0 2px #000, 0 1px 2px #000; }
+.touch .skill svg.i, .touch .slots .skill svg.i { width: 58%; height: 58%; margin: 0; top: 50%; transform: translate(-50%, -50%); }
+.touch .skill:has(small) svg.i { width: 50%; height: 50%; top: 39%; margin: 0; }
+.touch .skill small { bottom: 0.2rem; font-size: min(0.88rem, var(--tu) * 0.22); }
+.touch .skill b { font-size: min(0.92rem, var(--tu) * 0.24); }
+.touch .skill.help { transform: scale(1.12); margin: 0 0.2rem; }
+.touch .skill.tap { filter: brightness(1.7); scale: 0.94; }
+
+/* Whatever is in front of us */
+#use { right: calc(var(--tr) + var(--tu) * 4.5); bottom: calc(var(--sb) + var(--tu) * 1.22); width: auto; height: calc(var(--tu) * 0.82); display: flex; align-items: center; gap: 0.5rem; padding: 0 1.2rem 0 0.8rem; border-radius: 2rem; white-space: nowrap; font-size: 1.2rem; font-weight: 600; background: linear-gradient(180deg, rgb(78 158 250 / 0.96), rgb(32 96 196 / 0.96)); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.75), 0 0.15rem 1rem rgb(0 0 0 / 0.45); text-shadow: 0 1px 2px rgb(0 20 60 / 0.8); animation: pill 0.22s ease-out; }
+#use svg.i { width: 1.7rem; height: 1.7rem; }
+@keyframes pill { from { opacity: 0; transform: translateX(-0.8rem); } }
+
+/* Windows */
+#tops { position: absolute; right: var(--sr); top: var(--st); display: flex; gap: 0.45rem; --u: clamp(38px, 10vmin, 46px); }
+#tops .tb { position: relative; right: auto; bottom: auto; width: var(--u); height: var(--u); }
+#tops [data-do="console"] { color: #ffe9de; background: radial-gradient(circle at 50% 30%, rgb(236 142 108 / 0.95), rgb(176 78 46 / 0.92) 75%); box-shadow: inset 0 0 0 1.5px rgb(255 220 204 / 0.8), 0 0.1rem 0.7rem rgb(0 0 0 / 0.35); }
+
+/* The other way round */
+.lefty #stick { left: calc(100% - var(--tr) - var(--tu) * 1.72); }
+.lefty .tb { right: auto; left: calc(var(--tl) + (var(--x) - var(--d) / 2) * var(--tu)); }
+.lefty #tops .tb { left: auto; }
+.lefty .slots .skill { right: auto; left: calc(var(--tl) + (var(--x) - 0.45) * var(--tu)); }
+.lefty #use { right: auto; left: calc(var(--tl) + var(--tu) * 4.5); }
+
+/* ------------------------------------------------------------ On top of the picture */
+
+.touch #hud { padding: 0 var(--sr) 0 var(--sl); }
+.touch canvas#view, .touch canvas#over { width: 100%; height: 100%; }
+.touch #vignette::before { box-shadow: inset 0 0 7rem 1rem rgb(170 12 16 / 0.88); }
+.touch #vignette::after { box-shadow: inset 0 0 7rem 0.6rem rgb(var(--coral) / 0.55); }
+
+.touch #plate { left: var(--sl); top: var(--st); width: var(--pw); grid-template-columns: 3.1rem 1fr; column-gap: 0.55rem; row-gap: 0.18rem; }
+.touch #plate::before { inset: calc(var(--st) * -1) -3.4rem -0.5rem calc(var(--sl) * -1); }
+.touch #plate .badge { width: 3.1rem; height: 3.1rem; }
+.touch #plate .badge b { font-size: 1.6rem; }
+.touch .who { font-size: 1.08rem; line-height: 1.15; gap: 0.5rem; }
+.touch #p-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.touch .who .lvl { flex: none; }
+.touch .who .lvl b { font-size: 1.15rem; }
+.touch #plate .bar.hp { height: 1.05rem; }
+.touch #plate .bar.mp { height: 0.95rem; }
+.touch #plate .bar.sp { height: 0.3rem; }
+.touch #plate .bar.xp { height: 0.16rem; margin-top: 0.05rem; }
+.touch .bar span, .touch .bar small { font-size: 0.88rem; }
+.touch #p-gain { font-size: 1rem; left: calc(100% + 0.5rem); }
+.touch #gained { top: calc(var(--st) + 6.95rem); padding: 0.35rem 2.6rem 0.4rem var(--sl); }
+.touch #gained b { font-size: 1.25rem; }
+.touch #p-points { justify-self: start; padding: 0.1rem 0.7rem 0.1rem 0.1rem; margin-top: 0.15rem; }
+
+.touch #quest { right: var(--sr); top: calc(var(--st) + clamp(38px, 10vmin, 46px) + 0.55rem); max-width: var(--qw); padding-right: 0.6rem; }
+.touch #quest::before { inset: calc(var(--st) * -1 - 4.4rem) calc(var(--sr) * -1) -0.5rem -3rem; }
+.touch #quest .q { font-size: 0.86rem; letter-spacing: 0.1em; }
+.touch #quest .task { font-size: 1.1rem; line-height: 1.25; margin: 0.05rem 0 0.25rem; }
+.touch #quest .row { gap: 0.9rem; font-size: 0.95rem; }
+
+.touch #boss { top: calc(var(--st) * 0.7 + 0.2rem); width: min(42rem, var(--mw)); }
+.touch #boss::before { inset: -1rem -1.4rem -0.5rem; }
+.touch #boss .t { font-size: 1.2rem; gap: 0.6rem; margin-bottom: 0.25rem; white-space: nowrap; }
+.touch #b-rank { font-size: 0.85rem; padding: 0.02rem 0.4rem; }
+.touch #boss .bar { height: 0.8rem; }
+
+/* What is said, what helps, and what time does: one below the other. */
+#mid { display: contents; }
+.touch #mid { position: absolute; left: 50%; top: calc(var(--st) + 4.1rem); width: min(33rem, var(--mw)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.45rem; }
+.touch #boss:not([hidden]) ~ #mid { top: calc(var(--st) + 3.8rem); }
+.touch #think, .touch #say, .touch #hint { position: static; transform: none; }
+.touch #think { font-size: 1.15rem; }
+.touch #say { max-width: 100%; gap: 0.35rem; }
+.touch #say .spark { width: 1.5rem; height: 1.5rem; }
+.touch #say p { font-size: 1.1rem; line-height: 1.36; padding: 0.42rem 0.8rem 0.46rem; border-radius: 0.7rem 0.7rem 0.7rem 0.15rem; }
+.touch #say.gone { display: none; }
+.touch #hint { max-width: 100%; padding: 0.4rem 1.6rem 0.42rem; }
+.touch #hint .in { font-size: 1.22rem; gap: 0.5rem; }
+.touch #hint p { font-size: 1rem; line-height: 1.32; }
+.touch #hint.away, .touch #hint.leave { position: absolute; top: 100%; visibility: hidden; }
+.touch .keys b { margin: 0 0.8rem 0 0.2rem; }
+.touch #call { bottom: calc(var(--sb) + var(--tu) + 2.2rem); left: 22%; right: 22%; font-size: 1.6rem; line-height: 1.2; }
+
+.touch #toasts { right: auto; left: var(--sl); top: calc(var(--st) + 6.8rem); width: 15rem; align-items: flex-start; }
+.touch #gained:not([hidden]) ~ #toasts { top: calc(var(--st) + 10.9rem); }
+.touch .toast { min-height: 2.2rem; padding: 0.22rem 0.8rem 0.22rem 0.45rem; font-size: 1rem; gap: 0.5rem; }
+.touch .toast svg.i { width: 1.5rem; height: 1.5rem; }
+.touch .toast small { font-size: 0.9rem; }
+.touch #region { top: max(27%, calc(var(--st) + 9.9rem)); padding: 1rem 0; }
+.touch #region h2 { font-size: 2.5rem; }
+.touch #region h2::after { margin: 0.4rem auto 0.3rem; }
+.touch #region.short h2 { font-size: 1.9rem; }
+.touch #region p { font-size: 1.15rem; }
+.touch #notices { position: static; width: max-content; max-width: min(30rem, 44vw); margin: 0; }
+.touch .notice { margin-top: 0.8rem; padding: 0.65rem 1.2rem 0.75rem; }
+.touch #notices .big { font-size: 1.9rem; }
+.touch #press { left: 50%; right: auto; top: 56%; transform: translateX(-50%); white-space: nowrap; font-size: 1.6rem; padding: 0.4rem 1.4rem; border-radius: 3rem; background: rgb(var(--night) / 0.6); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35); }
+.touch #press kbd { font-size: 1.25rem; }
+.touch #saved { z-index: 9; right: auto; left: calc(var(--tl) + var(--tu) * 3.2); bottom: calc(var(--sb) + 0.2rem); font-size: 0.9rem; }
+.touch.lefty #saved { left: auto; right: calc(var(--tr) + var(--tu) * 3.2); }
+/* A low picture: the short version of everything that would come on top of something else. */
+@media (max-height: 380px) {
+  .touch #mid:has(.notice) #hint p, .touch #gained span { display: none; }
+  .touch #gained:not([hidden]) ~ #toasts { top: calc(var(--st) + 9.6rem); }
+}
+@media (max-aspect-ratio: 1/1) { .touch #saved { bottom: calc(var(--sb) + var(--tu) + 0.5rem); } }
+.touch body:is(:has(.title), :has(#talk:not([hidden]))) #saved { display: none; }
+.touch #fps { left: 0; right: 0; bottom: auto; top: 0.1rem; text-align: center; font-size: 0.85rem; }
+.touch #card { bottom: calc(var(--sb) + var(--tu) * 2.95); padding: 0.3rem 0; }
+.touch #card .slab { min-width: 28rem; padding: 0.55rem 7rem 0.6rem calc(var(--sl) + 1.6rem); }
+.touch #card .slab::after { font-size: 4.8rem; }
+.touch #card h2 { font-size: 2.5rem; }
+.touch body:has(.fallen) #card { display: none; }
+.touch #card p { font-size: 1.1rem; }
+
+/* Conversations and scenes */
+.touch #bars i { height: 7vh; }
+.touch #talk { bottom: calc(var(--sb) + 0.2rem); width: min(52rem, 100vw - var(--sl) - var(--sr)); }
+.touch #talk .box { padding: 1.15rem 1.4rem 1rem; min-height: 6.4rem; }
+.touch #talk p { font-size: 1.28rem; line-height: 1.42; min-height: 2.84em; }
+.touch #talk ol { margin-top: 0.5rem; gap: 0.35rem; }
+.touch #talk li { align-items: center; min-height: 38px; padding: 0.3rem 0.8rem; line-height: 1.25; background: rgb(255 255 255 / 0.08); border-left-color: rgb(var(--gold) / 0.55); }
+.touch #talk li.sel { background: rgb(255 255 255 / 0.08); color: inherit; }
+.touch #talk li:active { background: rgb(var(--gold) / 0.4); }
+.touch #talk.claude li { background: rgb(120 70 40 / 0.1); }
+.touch #skip { right: calc(var(--tr) + 0.8rem); bottom: calc(var(--sb) + 0.5rem); min-height: 38px; display: grid; place-items: center; padding: 0 1.5rem; font-size: 1.1rem; border-radius: 2rem; background: rgb(var(--night) / 0.6); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4); }
+
+/* ------------------------------------------------------------ Windows */
+
+.touch .dim { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgb(3 8 18 / 0.78); }
+.touch .glass { filter: none; }
+.touch .shut { display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin: -0.5rem -0.6rem -0.5rem 0; color: rgb(var(--sys)); letter-spacing: 0; }
+.touch .shut svg.i { width: 1.6rem; height: 1.6rem; }
+.touch header .shut { order: 9; }
+.touch .btn { min-height: 38px; }
+.touch .window, .touch .pausebox { width: calc(100vw - var(--sl) - var(--sr)); height: calc(100vh - 1rem); height: calc(100dvh - 1rem); max-width: 80rem; max-height: 56rem; padding: 0.8rem 1.2rem 0.8rem; gap: 0.6rem 1.2rem; }
+.touch .system > footer { display: none; }
+.touch .system { grid-template-rows: auto minmax(0, 1fr); }
+.touch .tabs { overflow: auto; scrollbar-width: none; }
+.touch .tabs button { min-height: 36px; padding-block: 0.3rem; }
+.touch .page, .touch .rows, .touch .log { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.touch .plus { width: 38px; height: 38px; }
+.touch .card h3 kbd { vertical-align: 0.02em; font-size: 0.78em; }
+.touch .stat { grid-template-columns: 2.7rem 2.2rem 1fr auto; min-height: 44px; }
+.touch .subtabs { flex: none; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+.touch .subtabs button { flex: none; min-height: 38px; }
+.touch .pausebox { grid-template: auto minmax(0, 1fr) / 15.5rem minmax(0, 1fr); }
+.touch .pausebox > .menu { overflow: auto; scrollbar-width: none; }
+.touch .pausebox > .menu button { min-height: 40px; letter-spacing: 0.01em; }
+.touch .pausebox > footer { display: none; }
+.touch .set { min-height: 46px; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); padding-block: 0.35rem; line-height: 1.25; }
+.touch .set.slide { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) 3.4rem; }
+.touch .set small { display: block; margin-top: 0.1rem; font: 0.98rem/1.3 var(--f-book); color: #b9d0e4; }
+.touch .set:focus { background: none; border-left-color: transparent; }
+.touch .set input { height: 38px; }
+.touch .set input::-webkit-slider-thumb { width: 1.6rem; height: 1.9rem; margin-top: -0.7rem; }
+.touch .set input::-moz-range-thumb { width: 1.6rem; height: 1.9rem; }
+.touch .seg button { min-height: 36px; }
+/* Big letters on a small phone: the choices go below what they are about. */
+.touch .rows { container-type: inline-size; }
+@container (max-width: 29rem) {
+  .touch .set { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; padding-block: 0.6rem; }
+  .touch .set.slide { grid-template-columns: minmax(0, 1fr) 3.4rem; }
+  .touch .set.slide > span { grid-column: 1 / -1; }
+}
+.tip kbd.g { display: inline-grid; place-items: center; min-width: 2.7rem; height: 2.7rem; border-radius: 50%; padding: 0; background: rgb(10 24 48 / 0.92); color: #f0f8ff; font-size: 1rem; box-shadow: 0 0 0 1px rgb(var(--sys) / 0.75); }
+.tip kbd.g svg.i { width: 1.6rem; height: 1.6rem; }
+.tip:has(kbd.g) { grid-template-columns: 3.4rem 1fr; }
+.touch .tips { padding-right: 0.4rem; }
+.touch .tip { grid-template-columns: 6.6rem 1fr; }
+.touch .tip:has(kbd.g) { grid-template-columns: 3.4rem 1fr; }
+
+.touch .saves { width: calc(100vw - var(--sl) - var(--sr)); max-width: 68rem; max-height: calc(100dvh - 0.8rem - var(--sb)); grid-template-rows: auto minmax(0, 1fr) auto; }
+.touch .saves .shelf { overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; }
+.touch .saves > header { letter-spacing: 0.04em; }
+
+/* The title */
+.touch .title .foot { left: max(5vw, var(--sl)); right: var(--sr); bottom: calc(var(--sb) + 0.3rem); font-size: min(0.95rem, 1.72vw); }
+.touch .title .foot > :last-child { flex: none; }
+.touch .title .in { left: max(5vw, var(--sl)); }
+.touch .menu button { min-height: 40px; }
+
+/* The map */
+.touch .chart { position: relative; height: min(100vh - 0.8rem, 100vw - var(--side2) - var(--sl) - var(--sr)); height: min(100dvh - 0.8rem, 100vw - var(--side2) - var(--sl) - var(--sr)); }
+.touch .paper { touch-action: none; }
+.touch .zooms { display: grid; gap: 0.4rem; position: absolute; left: 0.7rem; bottom: 0.7rem; }
+.zooms button { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; color: #4a3526; background: rgb(255 248 234 / 0.92); box-shadow: 0 0 0 1px rgb(120 80 50 / 0.5), 0 0.1rem 0.5rem rgb(60 30 0 / 0.3); }
+.zooms svg.i { width: 1.6rem; height: 1.6rem; }
+.touch .chart > .shut { position: absolute; right: 0.4rem; top: 0.4rem; margin: 0; color: #8a4a2c; }
+.touch .chart h2 { padding-right: 2.4rem; font-size: 1.7rem; }
+.touch .stones button { min-height: 38px; }
+.touch .mark.stone button { padding: 0.7rem; }
+
+/* Claude's console: up there, where the keyboard leaves room */
+.touch .console .sheet { left: 50%; bottom: auto; top: calc(var(--vvt, 0px) + 0.5rem); translate: -50% 0; width: min(46rem, 100vw - var(--sl) - var(--sr)); max-height: calc(var(--vvh, 100vh) - 1rem); padding: 0.7rem 1rem 0.8rem; }
+.touch .console .shut { color: rgb(168 74 42); margin: -0.6rem -0.6rem -0.6rem 0; }
+.touch .console footer { display: none; }
+.touch .console .chips { overflow: auto; scrollbar-width: none; }
+.touch .chips button { min-height: 36px; padding: 0.2rem 1rem; }
+.touch .console .line { padding: 0.2rem 0.3rem 0.2rem 0.9rem; min-height: 44px; }
+.touch .console input { font-size: max(16px, 1.12rem); }
+.touch .console .send { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 0.5rem; color: #fff8f2; background: rgb(196 92 60); }
+.console .send svg.i { width: 1.5rem; height: 1.5rem; }
+.touch .console .spell .place button { width: 38px; height: 34px; }
+.touch.typing .console .chips { flex-wrap: nowrap; }
+.touch.typing .console .chips button { flex: none; }
+.touch.typing .console .top { display: none; }
+
+/* Shops */
+.touch .wood { right: var(--sr); width: min(44rem, 66vw); max-height: calc(100vh - 0.8rem); max-height: calc(100dvh - 0.8rem); padding: 0.8rem 1.1rem 0.7rem; }
+.touch .wood h2 { font-size: 1.6rem; }
+.touch .said { font-size: 1.08rem; margin: 0.1rem 0 0.4rem; min-height: 0; }
+.touch .count button { width: 38px; height: 38px; }
+.touch .ware { padding: 0.5rem; }
+.touch .ware .do { grid-template-columns: auto auto; justify-content: end; }
+.touch .ware .do > :only-child, .touch .ware .do > small, .touch .ware .do > .btn:has(+ small) { grid-column: 1 / -1; min-width: 8rem; }
+.touch .ware .do > [data-sell] { grid-column: 1 / -1; order: 2; }
+.touch .wood footer { padding-top: 0.45rem; }
+
+/* The beginning */
+.touch .intro .skipper { right: calc(var(--tr) + 0.8rem); bottom: calc(var(--sb) + 0.5rem); min-height: 40px; padding: 0 1.5rem; border-radius: 2rem; background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3); }
+.touch .intro .btn { min-height: 42px; }
+.touch .intro .name input { font-size: max(16px, 1.6rem); }
+.touch.typing .intro .stage { inset: var(--vvt, 0) 0 auto; height: var(--vvh, 100%); }
+
+/* ------------------------------------------------------------ Not high: a phone on its side */
+
+.touch .low .title .in { max-width: none; transform: none; translate: 0 -53%; }
+.touch .low .logo { width: min(30rem, 44vw); }
+.touch .low .title .sub { font-size: 1.15rem; margin: 0.2rem 0 0.9rem 0.2rem; }
+/* First the stories, then everything else beside them. */
+.touch .low .title .menu { grid-auto-flow: column; grid-template-rows: repeat(3, auto); justify-content: start; column-gap: 1.2rem; }
+.touch .low .title .menu:not(:has(> :nth-child(5))) { grid-template-rows: repeat(2, auto); }
+.touch .low .title .menu button { font-size: 1.36rem; padding: 0.2rem 1rem; }
+.touch .low .title .menu button small { font-size: 0.95rem; line-height: 1.2; max-width: 20rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.touch .low .system .me { gap: 0.8rem; margin-bottom: 0.5rem; }
+.touch .low .system .me .badge { width: 3.6rem; height: 3.6rem; }
+.touch .low .system .me .badge b { font-size: 2rem; }
+.touch .low .system .me h2 { display: inline; font-size: 1.6rem; }
+.touch .low .system .me .ttl { display: inline; margin-left: 0.7rem; }
+.touch .low .system .me .bar { margin-top: 0.3rem; }
+.touch .low .cols { gap: 0.4rem 2rem; }
+.touch .low .cols h4 { margin-bottom: 0.2rem; }
+.touch .low .stat { min-height: 42px; padding-block: 0.1rem; }
+.touch .low .nums { gap: 0.1rem 1rem; }
+.touch .low #talk ol { grid-template-columns: 1fr 1fr; }
+.touch .low #talk ol:not(:has(li:nth-child(2))) { grid-template-columns: 1fr; }
+.touch .low .shelf { gap: 0.7rem; }
+.touch .low .save { min-height: 0; padding: 0.8rem; gap: 0.3rem; }
+.touch .low .saves { padding: 0.8rem 1.1rem; gap: 0.7rem; }
+.touch .low .saves > footer { display: none; }
+.touch .low .save .where { font-size: 1.05rem; }
+.touch .low .intro .shelf { gap: 0.8rem; }
+.touch .low .intro .shelf > h2 { font-size: 1.4rem; }
+.touch .low .intro .shelf > h2 small { font-size: 1rem; margin-top: 0.1rem; }
+.touch .low .skillcard { width: 14rem; height: 17.4rem; padding: 0.8rem 1rem; }
+.touch .low .skillcard svg.i, .touch .low .skillcard .big { width: 4.2rem; height: 4.2rem; margin: 0.2rem auto 0.5rem; }
+.touch .low .skillcard .left { bottom: 0.7rem; }
+.touch .low .intro .glass { padding: 1.1rem 1.8rem 1.1rem; }
+.touch .low .intro .glass h3 { margin-bottom: 0.5rem; }
+.touch .low .intro .glass .btn { margin-top: 0.8rem; }
+.touch .low .askbox { padding: 1rem 1.6rem; }
+.touch .low .codebox textarea { height: 6rem; }
+.touch .low .sum dl { gap: 0.4rem 1rem; padding: 0.6rem 0; margin-bottom: 0.6rem; font-size: 1.1rem; }
+
+/* ------------------------------------------------------------ Held upright */
+
+#turn { position: fixed; inset: 0; z-index: 70; display: grid; place-content: center; justify-items: center; gap: 1.6rem; padding: 2rem; text-align: center; color: rgb(var(--ember)); background: radial-gradient(30rem 24rem at 50% 46%, #1c1411, #050404 75%); }
+#turn svg.i { width: 5.6rem; height: 5.6rem; stroke-width: 1.3; animation: tilt 3.2s ease-in-out infinite; }
+#turn svg.i .o { display: none; }
+#turn p { font: 1.5rem/1.4 var(--f-book); color: #f4e4d8; }
+#turn small { display: block; margin-top: 0.6rem; font: 1.05rem/1.5 var(--f-sys); color: #c8ac9c; }
+@keyframes tilt { 0%, 30% { transform: none; } 55%, 85% { transform: rotate(-90deg); } 100% { transform: none; } }

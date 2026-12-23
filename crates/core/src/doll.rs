@@ -6,7 +6,7 @@ use crate::beast::{self, Gait, Jelly, Kind, Quad, Stance, GELS};
 use crate::body::grip;
 use crate::cast::{self, Gear, GEAR};
 use crate::math::*;
-use crate::mesh::SkinMesh;
+use crate::mesh::{SkinMesh, SKETCH};
 use crate::rig::{bone, Pose, Rig, Solved, Strings, R};
 use crate::scene::{joint, part, Actor, Expression, DrawList, Library, Particle};
 use crate::world::World;
@@ -43,7 +43,7 @@ impl Stage {
     }
     /// The slow part, which can run on any thread.
     pub fn make(k: Kind) -> (SkinMesh, Option<Rig>) {
-        match k {
+        let (mut mesh, rig) = match k {
             Kind::Person(w) => {
                 let b = cast::make(w);
                 (b.mesh, Some(b.rig))
@@ -55,7 +55,9 @@ impl Stage {
             Kind::Wolf(i) => (beast::wolf(i), None),
             Kind::Slime(i) => (beast::slime(GELS[i as usize].0, GELS[i as usize].1), None),
             Kind::Gear(g) => (cast::gear(g), None),
-        }
+        };
+        mesh.sketch = SKETCH.map(|c| mesh.sketched(c));
+        (mesh, rig)
     }
     pub fn add(&mut self, k: Kind, made: (SkinMesh, Option<Rig>), lib: &mut Library) {
         if let Some(r) = made.1 {
@@ -647,6 +649,17 @@ mod tests {
                             let n = unpack_normal(v.v.normal).length();
                             assert!((0.9..1.1).contains(&n), "{k:?}: normal {i} is {n} long at {p}");
                             assert_eq!(v.weights.iter().map(|w| *w as u32).sum::<u32>(), 255, "{k:?}: corner {i} hangs loose");
+                        }
+                        // Their sketches are simpler, and still as big as they are.
+                        let size = |idx: &[u32]| {
+                            let p = || idx.iter().map(|i| Vec3::from(mesh.verts[*i as usize].v.pos));
+                            p().fold(Vec3::MIN, Vec3::max) - p().fold(Vec3::MAX, Vec3::min)
+                        };
+                        let mut last = mesh.idx.len();
+                        for (idx, cube) in mesh.sketch.iter().zip(SKETCH) {
+                            assert!(!idx.is_empty() && idx.len() % 3 == 0 && idx.len() <= last, "{k:?}: {} corners in a sketch, {last} before", idx.len());
+                            assert!((size(&mesh.idx) - size(idx)).max_element() < cube * 2.0, "{k:?} lost {}", size(&mesh.idx) - size(idx));
+                            last = idx.len();
                         }
                     }
                 });

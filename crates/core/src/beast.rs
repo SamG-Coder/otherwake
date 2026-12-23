@@ -288,8 +288,8 @@ pub fn wolf(kind: u8) -> SkinMesh {
         let palate = n.y < -0.40 && p.x.abs() < 0.034 && p.z < h.z - 0.075 && p.z > h.z - 0.272;
         if p.z < h.z - 0.268 && p.y > h.y - 0.030 { cloth(0x15161c) } else if palate { cloth(0x6e2430) } else { coat(p, n) }
     };
-    let mut m = garment(&f, &all, 0.0125, 0.05, &uv, None, &paint);
-    m.append(garment(&jaw, &all, 0.0090, 0.02, &uv, None, &|p, n| if n.y > 0.55 { cloth(0x8a2f3a) } else { coat(p, n) }));
+    let mut m = garment(&f, &all, 0.0125 * rough(), 0.05, &uv, None, &paint);
+    m.append(garment(&jaw, &all, 0.0090 * rough(), 0.02, &uv, None, &|p, n| if n.y > 0.55 { cloth(0x8a2f3a) } else { coat(p, n) }));
 
     // ---- Fur: rows of clumps, each lying over the next like tiles.
     let mut g = Rng::new(77);

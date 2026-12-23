@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Otherwake</title>
 <meta name="claude:search" content="A third-person fantasy action RPG that runs in the browser with WebGPU and Rust. You wake up in another world and your only cheat skill is Claude, a scripted companion who answers questions, writes spells and helps with quests, without any connection to the internet. Sword fights with parries, late dodges that are answered with a counter, and Resonance, a state in which hero and companion fight as one. Levels and stats, fallen bosses that rise again as Echoes, a dungeon and a story in eight chapters. Drawn like a fantasy anime, with cel-shaded figures, ink lines and a painted world. An isekai game in the spirit of Solo Leveling and Shangri-La Frontier.">
 <meta name="description" content="I Was Reincarnated in Another World and My Only Cheat Skill Is Claude. An action RPG in the browser, made with Rust and WebGPU.">
@@ -15,8 +15,16 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Otherwake">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cg stroke='%23d97757' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M0-10V-3M0 10V3M-10 0H-3M10 0H3M-7-7-2.2-2.2M7 7 2.2 2.2M7-7 2.2-2.2M-7 7-2.2 2.2'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="touch.css">
 <link rel="modulepreload" href="otherwake.js">
 </head>
 <body>
@@ -34,7 +42,7 @@
     <div class="bar xp"><i class="fill"></i></div>
     <b id="p-gain"></b>
     <div id="p-edge" hidden></div>
-    <div id="p-points" hidden><kbd data-k="Tab">Tab</kbd> <span></span></div>
+    <div id="p-points" data-do="system" hidden><kbd data-k="Tab">Tab</kbd> <span></span></div>
   </section>
   <div id="gained" aria-live="polite" hidden></div>
 
@@ -51,26 +59,29 @@
   </section>
 
   <section id="skills">
-    <div class="skill potion" id="s-potion"><kbd data-k="H">H</kbd><em></em><b></b></div>
+    <div class="skill potion" id="s-potion" data-do="potion"><kbd data-k="H">H</kbd><em></em><b></b></div>
     <div class="slots" id="slots"></div>
-    <div class="skill coral" id="s-assist"><kbd data-k="Q">Q</kbd><em></em><small>Claude</small></div>
-    <div class="skill coral" id="s-focus" hidden><kbd data-k="R">R</kbd><em></em><small>Think</small></div>
-    <div class="skill violet" id="s-echo" hidden><kbd data-k="F">F</kbd><em></em><small>Echo</small></div>
-    <div class="skill twin" id="s-reso" hidden><i></i><kbd data-k="V">V</kbd><small></small></div>
+    <div class="skill coral" id="s-assist" data-do="assist"><kbd data-k="Q">Q</kbd><em></em><small>Claude</small></div>
+    <div class="skill coral" id="s-focus" data-do="focus" hidden><kbd data-k="R">R</kbd><em></em><small>Think</small></div>
+    <div class="skill violet" id="s-echo" data-do="echo" hidden><kbd data-k="F">F</kbd><em></em><small>Echo</small></div>
+    <div class="skill twin" id="s-reso" data-do="resonate" hidden><i></i><kbd data-k="V">V</kbd><small></small></div>
   </section>
 
-  <section id="say" class="gone" aria-live="polite" hidden>
-    <div class="spark"></div>
-    <p></p>
-  </section>
+  <div id="mid">
+    <div id="think" hidden><b>Extended Thinking</b><span></span></div>
+    <section id="say" class="gone" aria-live="polite" hidden>
+      <div class="spark"></div>
+      <p></p>
+    </section>
+    <div id="hint" aria-live="polite" hidden></div>
+    <div id="notices"></div>
+  </div>
   <div id="call" aria-live="assertive"></div>
   <div id="region" hidden><h2></h2><p></p></div>
   <div id="press" hidden></div>
-  <div id="think" hidden><b>Extended Thinking</b><span></span></div>
   <div id="toasts"></div>
-  <div id="notices"></div>
-  <div id="hint" aria-live="polite" hidden></div>
 </div>
+<div id="touch" class="off"></div>
 
 <div id="talk" hidden>
   <div class="box">
@@ -83,12 +94,13 @@
 <div id="bars" aria-hidden="true"><i></i><i></i></div>
 <div id="card" aria-live="polite" hidden><div class="slab"><span></span><h2></h2><p></p></div></div>
 <div id="close" aria-hidden="true" hidden><i></i><i></i><h2><small></small><span></span></h2></div>
-<div id="skip" hidden><kbd data-k="Space">Space</kbd> Skip</div>
+<div id="skip" role="button" hidden><kbd data-k="Space">Space</kbd> Skip</div>
 <div id="saved" aria-live="polite">Saved</div>
 
 <div id="fade" aria-hidden="true"></div>
 <div id="screens"></div>
 <div id="boot"><div class="spinner"></div><p id="boot-text">Reincarnating</p><div class="track"><i></i></div></div>
+<div id="turn" hidden></div>
 <div id="fps" hidden></div>
 <script type="module" src="main.js"></script>
 <noscript><p class="plain">Otherwake is a game made of JavaScript and WebAssembly. Please switch JavaScript on.</p></noscript>

@@ -48,6 +48,10 @@ pub fn pack(mesh: &SkinMesh, rig: Option<&Rig>) -> Vec<u8> {
     o.u(mesh.idx.len());
     o.0.extend(cast_slice::<_, u8>(&mesh.verts));
     o.0.extend(cast_slice::<_, u8>(&mesh.idx));
+    for s in &mesh.sketch {
+        o.u(s.len());
+        o.0.extend(cast_slice::<_, u8>(s));
+    }
     o.u(mesh.face.is_some() as usize);
     mesh.face.iter().flatten().flatten().for_each(|x| o.f(*x));
     o.u(rig.is_some() as usize);
@@ -78,8 +82,12 @@ pub fn unpack(bytes: &[u8]) -> (SkinMesh, Option<Rig>) {
     let mut i = In(bytes);
     let (nv, ni) = (i.u(), i.u());
     let (verts, idx) = (i.all::<SkinVertex>(nv), i.all::<u32>(ni));
+    let sketch = std::array::from_fn(|_| {
+        let n = i.u();
+        i.all::<u32>(n)
+    });
     let face: Option<Features> = (i.u() != 0).then(|| std::array::from_fn(|_| std::array::from_fn(|_| i.f())));
-    let mesh = SkinMesh { verts, idx, face };
+    let mesh = SkinMesh { verts, idx, sketch, face };
     if i.u() == 0 {
         return (mesh, None);
     }
@@ -151,7 +159,7 @@ mod tests {
         for k in [all[0], all[all.len() - 1]] {
             let (mesh, rig) = Stage::make(k);
             let (m, r) = unpack(&pack(&mesh, rig.as_ref()));
-            assert!(m.verts == mesh.verts && m.idx == mesh.idx && m.face == mesh.face);
+            assert!(m.verts == mesh.verts && m.idx == mesh.idx && m.sketch == mesh.sketch && m.face == mesh.face);
             assert_eq!(format!("{r:?}"), format!("{rig:?}"));
         }
         let l = LeafAtlas::paint(32);

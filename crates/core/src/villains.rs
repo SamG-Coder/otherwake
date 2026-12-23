@@ -201,7 +201,7 @@ pub fn goblin(job: Job) -> Body {
         Job::Prodder => Build { leg: 0.76, torso: 0.78, arm: 1.18, shoulders: 0.70, hips: 0.76, head: 1.62, low: 0.040, bulk: 0.64, scale: 0.82 },
         Job::Foreman => Build { leg: 0.66, torso: 0.98, arm: 1.22, shoulders: 1.12, hips: 1.10, head: 1.36, low: 0.012, bulk: 1.24, scale: 0.80 },
     });
-    b.coarse = 1.2;
+    b.coarse *= 1.2;
     let green = [0x86b03c, 0xa3b548, 0x5d9440][job as usize];
     let k = b.build.bulk;
     let (n, h) = (b.j(NECK), b.j(HIPS));
@@ -639,7 +639,7 @@ fn helm(b: &mut Body, k: &Plate, captain: bool) {
 
 pub fn knight(captain: bool) -> Body {
     let mut b = Body::new(Build { leg: 1.16, torso: 0.94, arm: 1.02, shoulders: 1.04, hips: 0.88, head: 0.94, low: 0.0, bulk: 0.88, scale: 1.05 });
-    b.coarse = 1.2;
+    b.coarse *= 1.2;
     let k = if captain {
         Plate { steel: steel(0x2b3046, 0.34), edge: steel(0xd4dcf0, 0.28), under: cloth(0x15161f), reach: 1.18, robe: 0.030 }
     } else {

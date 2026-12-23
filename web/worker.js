@@ -6,7 +6,7 @@ onmessage = async ({ data }) => {
     await init({ module_or_path: data.module });
     postMessage({ ready: true });
   } else {
-    const bytes = bake(data.i);
+    const bytes = bake(data.i, data.rough);
     postMessage({ i: data.i, bytes }, [bytes.buffer]);
   }
 };

@@ -1,8 +1,8 @@
 // Claude's console: something is typed, or picked from what is offered, and Claude goes to work.
 // All of it is played by the game itself; nothing is sent anywhere.
 import { icon, spark, esc } from './icons.js';
-import { keyed } from './keys.js';
-import { feet, make, trim, upper } from './parts.js';
+import { keyed, touched } from './keys.js';
+import { feet, make, shut, trim, upper } from './parts.js';
 
 const SIGNS = '\u00b7\u2722\u2733\u2736\u273b\u273d\u273b\u2736\u2733\u2722';
 /** What was said here last, and what was typed. */
@@ -14,14 +14,16 @@ export function chat(ui) {
   const open = ui.ask('chat 1');
   if (!open) return null;
   const el = make('console');
-  el.innerHTML = `<div class="sheet"><div class="top"><div class="spark">${spark}</div>Claude<span></span></div><div class="log" aria-live="polite"></div><div class="chips"></div><label class="line"><input autofocus maxlength="220" autocomplete="off" spellcheck="false" aria-label="Say something to Claude"></label><footer></footer></div>`;
+  el.innerHTML = `<div class="sheet"><div class="top"><div class="spark">${spark}</div>Claude<span></span>${shut}</div><div class="log" aria-live="polite"></div><div class="chips"></div><label class="line"><input autofocus maxlength="220" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" spellcheck="false" aria-label="Say something to Claude"><button class="send" aria-label="Send">${icon('send')}</button></label><footer></footer></div>`;
   const [log, chips, input] = [el.querySelector('.log'), el.querySelector('.chips'), el.querySelector('input')];
   el.querySelector('.top span').textContent = open.fight ? 'The world waits. Mostly.' : '';
   el.querySelector('footer').innerHTML = feet(['Enter', 'A', 'Send'], ['Tab', '', 'Take the first suggestion'], ['Esc', 'B', 'Close']);
   input.placeholder = open.craft ? 'What should it be made of, and what should it do?' : open.ask ? 'Say anything.' : 'Ask, or describe a spell';
   if (open.ask) past = [];
   past.slice(-2).forEach((h) => log.append(h.cloneNode(true)));
-  const offer = (list) => (chips.innerHTML = list.map((t) => `<button>${esc(t)}</button>`).join(''));
+  const offer = (list) => (chips.innerHTML = list.map((t) => `<button data-say="${esc(t)}">${esc(keyed(t))}</button>`).join(''));
+  /** Ready for the next words. On glass that would bring up the keyboard, in front of the answer. */
+  const ready = () => touched() || input.focus();
   offer(open.s);
   const down = () => (log.scrollTop = log.scrollHeight);
   let at = typed.length;
@@ -33,6 +35,7 @@ export function chat(ui) {
     typed.push(t);
     at = typed.length;
     input.value = '';
+    if (touched()) input.blur();
     chips.innerHTML = '';
     const box = make('entry');
     box.append(make('you', esc(t)));
@@ -50,12 +53,12 @@ export function chat(ui) {
   /** What a new spell looks like, and the key it goes to. */
   const card = (r) => {
     const s = r.spell;
-    const c = make('spell', `<div class="ico">${icon(s.f)}</div><h3>${esc(s.n)}</h3><p>${esc(upper(s.x))}.</p><div class="meta"><span>Power ${s.pow}</span><span>Mana ${s.cost}</span><span>Cooldown ${trim(s.cool)} s</span><span class="place">Key ${[1, 2, 3, 4].map((k) => `<button data-k="${k - 1}" class="${r.slot === k ? 'sel' : ''}">${k}</button>`).join('')}</span></div>`);
+    const c = make('spell', `<div class="ico">${icon(s.f)}</div><h3>${esc(s.n)}</h3><p>${esc(upper(s.x))}.</p><div class="meta"><span>Power ${s.pow}</span><span>Mana ${s.cost}</span><span>Cooldown ${trim(s.cool)} s</span><span class="place">${touched() ? 'Box' : 'Key'} ${[1, 2, 3, 4].map((k) => `<button data-k="${k - 1}" class="${r.slot === k ? 'sel' : ''}">${k}</button>`).join('')}</span></div>`);
     c.dataset.el = s.el;
     c.addEventListener('click', (e) => {
       const b = e.target.closest('[data-k]');
       if (b && ui.ask(`place ${b.dataset.k}`)) c.querySelectorAll('[data-k]').forEach((x) => x.classList.toggle('sel', x === b));
-      input.focus();
+      ready();
     });
     return c;
   };
@@ -112,8 +115,13 @@ export function chat(ui) {
   };
   el.addEventListener('click', (e) => {
     const b = e.target.closest('.chips button');
-    if (b) send(b.textContent);
-    if (!getSelection()?.toString()) input.focus();
+    if (b) send(b.dataset.say);
+    else if (e.target.closest('.send')) {
+      // The button lies inside the line, whose label would hand the cursor back to the input.
+      e.preventDefault();
+      send(input.value);
+    }
+    if (!getSelection()?.toString()) ready();
   });
   return {
     el,
@@ -127,8 +135,8 @@ export function chat(ui) {
       if (e.code === 'Tab') {
         e.preventDefault();
         const c = chips.querySelector('button');
-        if (c && !input.value) input.value = c.textContent;
-      } else if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+        if (c && !input.value) input.value = c.dataset.say;
+      } else if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') {
         e.preventDefault();
         if (e.repeat) return true;
         if (!input.value.trim() && !job) ui.close();

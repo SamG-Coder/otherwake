@@ -1,6 +1,6 @@
 // The gamepad: what its buttons do in menus, how it shakes, and a picture of it with everything written
 // on. Works with pads the browser knows as "standard" (Xbox, PlayStation and most others).
-import { padNames } from './keys.js';
+import { padNames, touched } from './keys.js';
 import { esc } from './icons.js';
 
 const held = new Map();
@@ -58,12 +58,15 @@ export function scroll(v, top, dt) {
 }
 
 let shaken = 0;
-/** `v`: how much the picture trembles, 0 to 1. The pad joins in when that jumps up. */
+/** `v`: how much the picture trembles, 0 to 1. The pad joins in when that jumps up, or without one the phone. */
 export function rumble(pad, v) {
   const up = v - shaken;
   shaken = v;
-  if (up < 0.09 || !pad?.vibrationActuator?.playEffect) return;
+  if (up < 0.09) return;
   const k = Math.min(1, v);
+  // A phone knows only on and off, so a heavy blow is a longer one.
+  if (!pad) return void (touched() && navigator.userActivation?.hasBeenActive !== false && navigator.vibrate?.(Math.round(12 + 60 * k * k)));
+  if (!pad.vibrationActuator?.playEffect) return;
   try {
     pad.vibrationActuator.playEffect('dual-rumble', { duration: 70 + 210 * k, strongMagnitude: k * k, weakMagnitude: Math.min(1, 0.25 + 0.6 * k) })?.catch?.(() => {});
   } catch {

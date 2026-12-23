@@ -716,6 +716,12 @@ impl Fx {
             s.progress = t;
             if f.pop > 0 {
                 s.scale *= popped(f.age, f.life);
+                // One that shoots right past the lens would hide everything else.
+                let (at, way) = (Vec3::from(s.pos), Quat::from_array(s.rot) * Vec3::Z * s.scale);
+                let eye = list.view.pos;
+                if seg_seg_dist(at - way * 0.5, at + way, eye, eye).0 < 0.6 + 0.2 * s.scale {
+                    continue;
+                }
             } else {
                 s.opacity = f.s.opacity * smoothstep(0.0, 0.12, t) * smoothstep(1.0, 0.55, t);
             }

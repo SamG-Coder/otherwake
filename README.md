@@ -73,7 +73,7 @@ Claude is a character here, not a service. Everything it says and does is writte
 no network traffic, no account and no key, and it works offline. It still reads the situation, answers
 typed questions, warns you of attacks and turns descriptions into spells.
 
-Some things to say to it (press T):
+Some things to say to it (press T, or tap the speech bubble):
 
 - `three spears of ice that pierce everything`, `a storm around me that heals`, `make it bigger`
 - `how do I beat this one?`, `what is it weak to?`, `where do I go?`, `show me the nearest chest`
@@ -82,11 +82,17 @@ Some things to say to it (press T):
 
 ## Play
 
-**[samg-coder.github.io/otherwake](https://samg-coder.github.io/otherwake/)**, on a computer with a
-reasonably modern graphics card and a browser with WebGPU. The whole story was tested in Edge and in
-Firefox on Windows. Chrome has the same engine as Edge. Safari has WebGPU too, but nobody has tried the
-game there yet. The download is about 1.5 MB; after that it takes a few seconds until the world is worked
-out.
+**[samg-coder.github.io/otherwake](https://samg-coder.github.io/otherwake/)**, in a browser with WebGPU:
+on a computer with a reasonably modern graphics card, or on a recent phone or tablet. The download is about
+1.5 MB; after that it takes a few seconds until the world is worked out.
+
+- **On a computer** the whole story was tested in Edge and in Firefox on Windows. Chrome has the same engine
+  as Edge. Safari has WebGPU too, but nobody has tried the game there yet.
+- **On a phone or a tablet** the game notices by itself that it is played with fingers: there is an analog
+  stick under the left thumb and everything else under the right one, and the graphics are lighter. It takes
+  Safari on iOS 26 or iPadOS 26, or Chrome on Android 12 and later. So far that has been tested with phones
+  imitated on a computer, not with a real one, so please [say so](https://github.com/SamG-Coder/otherwake/issues)
+  if something is off on yours.
 
 ### Controls
 
@@ -108,6 +114,28 @@ out.
 | H, Tab, M, Esc | Red Draught, the System, the map, pause |
 
 All of these can be changed under Esc, Controls.
+
+<details>
+<summary>On a phone or a tablet</summary>
+
+<p align="center"><img src="docs/touch.jpg" width="100%" alt="The game on a phone: an analog stick on the left, and on the right a large sword button with guard, dodge, jump and spells around it"></p>
+
+| On the screen | What it does |
+| --- | --- |
+| Left thumb, anywhere on the left | The analog stick comes to it. A little is walking, more is running, past the ring is sprinting |
+| Drag on the right | Look around; two fingers bring the view closer |
+| Sword | Strike, four times in a row; hold for a heavy blow, in the air for a plunge |
+| Shield, boot, arrow | Guard, dodge (hold to sprint), jump |
+| Crosshair | Lock on to an enemy |
+| The four squares | Cast a spell |
+| Blue button | Talk, take, open, touch; it appears when there is something to do |
+| Speech bubble, hexagon, map, bars | Talk to Claude in your own words, the System, the map, pause |
+| The row at the bottom | Red Draught, Claude helps, Extended Thinking, Echo, Resonance |
+
+Under Settings, Controls there are the size of the buttons, the speed of the view, and the stick for the
+right thumb. From the home screen the game opens without the bars of the browser.
+
+</details>
 
 <details>
 <summary>With a gamepad</summary>
@@ -138,7 +166,7 @@ flowchart LR
     core --> render --> bridge
   end
   subgraph page["Plain JavaScript"]
-    ui["windows, HUD,<br>keys, gamepad"]
+    ui["windows, HUD,<br>keys, touch, gamepad"]
     sound["synthesizer,<br>sounds, music"]
   end
   bridge <--> ui
@@ -152,7 +180,7 @@ flowchart LR
 | `crates/core` | The game itself, without any graphics API: terrain, meshes, bodies, animation, fights, story, Claude |
 | `crates/render` | The renderer (wgpu): shadows, sky and clouds, ambient light, water, grass, fog, exposure |
 | `crates/web` | The thin layer between the two and the page |
-| `web` | The page: windows, HUD, gamepad, sound and music, all of it plain JavaScript |
+| `web` | The page: windows, HUD, touch controls, gamepad, sound and music, all of it plain JavaScript |
 | `crates/serve` | The local server, reachable from this computer only |
 | `crates/shot` | A tool that plays scripted scenes without a window and saves pictures |
 | `site` | The trailer and its page, added when the game goes online |
@@ -205,7 +233,7 @@ and the browser build. When all of it passes on `main`, the game goes online on 
 ## If something is wrong
 
 - **"WebGPU is not available"**: update the browser and the graphics driver. On Linux, WebGPU may have to
-  be switched on in the browser's flags.
+  be switched on in the browser's flags. An iPhone or iPad needs version 26 of its system.
 - **It is slow**: choose a lower picture quality under Esc, Settings, Graphics. The game also lowers its resolution
   by itself when it has to. On a laptop with two graphics chips, make sure that the browser uses the fast
   one (Windows: Settings, System, Display, Graphics).

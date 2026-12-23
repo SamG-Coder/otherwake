@@ -725,7 +725,10 @@ impl Game {
             self.hero.sprint = false;
             return;
         }
-        if !self.input.held(Btn::Dodge) || wish.length_squared() < 0.05 {
+        // In a fight a thumb goes past the edge of its stick all the time. That begins no sprint there,
+        // but one that is under way goes on.
+        let run = self.input.held(Btn::Dodge) || (self.input.held(Btn::Run) && (self.hero.sprint || self.hero.alone > 5.0));
+        if !run || wish.length_squared() < 0.05 {
             self.hero.sprint = false;
         } else if self.hero.t > 0.1 {
             self.hero.sprint = true;
@@ -1532,5 +1535,32 @@ impl Game {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::bout::real_world;
+    use super::super::input::Input;
+    use super::*;
+
+    #[test]
+    fn past_the_edge_of_the_stick_he_sprints_but_begins_no_sprint_in_a_fight() {
+        let mut g = real_world();
+        let mut push = |fight: bool| {
+            for _ in 0..60 {
+                g.hero.alone = if fight { 0.0 } else { 9.0 };
+                let mut k = Input::default();
+                k.mv = Vec2::Y;
+                k.press(Btn::Run);
+                g.update(1.0 / 60.0, k);
+            }
+            (g.hero.sprint, g.hero.speed)
+        };
+        let (sprint, speed) = push(true);
+        assert!(!sprint && speed > 3.0, "in a fight: {speed} m/s");
+        let (sprint, speed) = push(false);
+        assert!(sprint && speed > RUN + 1.0, "in peace: {speed} m/s");
+        assert!(push(true).0, "the one under way goes on");
     }
 }

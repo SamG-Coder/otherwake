@@ -21,9 +21,12 @@ pub enum Btn {
     Potion,
     Walk,
     Resonate,
+    /// Faster, without the leap that [`Btn::Dodge`] begins with: a thumb that pushes the stick on
+    /// the glass past its edge.
+    Run,
 }
 
-pub const BTNS: [(&str, Btn); 16] = [
+pub const BTNS: [(&str, Btn); 17] = [
     ("attack", Btn::Attack),
     ("guard", Btn::Guard),
     ("dodge", Btn::Dodge),
@@ -40,6 +43,7 @@ pub const BTNS: [(&str, Btn); 16] = [
     ("potion", Btn::Potion),
     ("walk", Btn::Walk),
     ("resonate", Btn::Resonate),
+    ("run", Btn::Run),
 ];
 
 #[derive(Clone, Copy, Default, Debug)]

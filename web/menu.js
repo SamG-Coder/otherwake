@@ -1,13 +1,14 @@
 // The title, the pause menu with its settings and keys, and the shelf with the saves.
 import { icon, esc } from './icons.js';
-import { ACTIONS, barred, bind, cap, keysOf, padded, relabel, useKeys } from './keys.js';
-import { DEFAULTS, OPTIONS, says } from './options.js';
+import { ACTIONS, barred, bind, cap, handheld, keysOf, padded, relabel, touched, useKeys } from './keys.js';
+import { DEFAULTS, OPTIONS, rows, says, thing } from './options.js';
 import { ago, lasted, pack, unpack } from './saves.js';
 import { gamepad } from './pad.js';
+import { lesson } from './touch.js';
 import { logo } from './logo.js';
-import { badge, feet, make } from './parts.js';
+import { badge, feet, make, shut } from './parts.js';
 
-export const VERSION = '1.0';
+export const VERSION = '1.1';
 
 /** The level and what goes with it: the same letters as in the core. */
 const rankOf = (lvl) => (lvl < 5 ? 'E' : lvl < 9 ? 'D' : lvl < 13 ? 'C' : lvl < 18 ? 'B' : lvl < 25 ? 'A' : 'S');
@@ -30,7 +31,7 @@ export function title(ui) {
       <button data-do="controls">Controls</button>
       <button data-do="credits">Credits</button>
     </div></div>
-    <div class="foot"><span>Best with sound, and at home with a gamepad. Claude is a character in this story: nothing you type leaves your computer.</span><span>Version ${VERSION}</span></div>`;
+    <div class="foot"><span>${handheld ? 'Best with sound.' : 'Best with sound, and at home with a gamepad.'} Claude is a character in this story: nothing you type leaves your ${thing}.</span><span>Version ${VERSION}</span></div>`;
   const go = {
     continue: () => app.resume(last),
     new: () => {
@@ -70,7 +71,7 @@ export function saves(ui, mode) {
   const el = make('dim solid', '<div class="glass saves"><header></header><div class="shelf"></div><footer></footer></div>');
   const [head, box, foot] = el.firstElementChild.children;
   const begin = mode === 'new';
-  head.textContent = begin ? 'Where should the new story go?' : 'Your stories';
+  head.innerHTML = `<span>${begin ? 'Where should the new story go?' : 'Your stories'}</span>${shut}`;
   const draw = () => {
     box.innerHTML = app.saves
       .all()
@@ -141,13 +142,16 @@ export function code(ui, { save, done }) {
 
 // ------------------------------------------------------------ Pause
 
+/** The three ways to play. */
+const SHEETS = [['keys', 'Keyboard and mouse'], ['pad', 'Gamepad'], ['glass', 'Touch']];
+
 export function pause(ui, part) {
   const { app } = ui;
   const alone = !!part;
   const el = make('dim blur', '<div class="glass pausebox"><header></header><nav class="menu"></nav><div class="page"></div><footer></footer></div>');
   const [head, nav, page, foot] = el.firstElementChild.children;
   let tab = Object.keys(OPTIONS)[0];
-  let keys = padded() ? 'pad' : 'keys';
+  let keys = touched() ? 'glass' : padded() ? 'pad' : 'keys';
   let listen = null;
   const names = { settings: 'Settings', controls: 'Controls', hints: 'Hints' };
 
@@ -159,19 +163,22 @@ export function pause(ui, part) {
       <p class="by">The story saves itself: after every quest, at every waystone, and when you leave.</p></div>`;
   };
 
+  /** What a setting does. The screen cannot always be filled. */
+  const what = (o) => (o.key === 'full' && !document.fullscreenEnabled ? (handheld ? 'This browser has no such mode. From the home screen, the game has the whole screen to itself.' : 'This page may not fill the screen. F11 may help.') : says(o, app.settings[o.key]));
   const row = (o) => {
     const v = o.key === 'full' ? +!!document.fullscreenElement : app.settings[o.key];
     const off = o.key === 'full' && !document.fullscreenEnabled;
-    const what = o.choices
+    const how = o.choices
       ? `<div class="seg">${o.choices.map((n, i) => `<button tabindex="-1" data-v="${i}" class="${+v === i ? 'sel' : ''}" ${off ? 'disabled' : ''}>${n}</button>`).join('')}</div>`
       : `<input type="range" tabindex="-1" min="${o.min}" max="${o.max}" step="${o.step}" value="${v}" style="--p:${(v - o.min) / (o.max - o.min)}" aria-label="${o.name}"><output>${o.show(v)}</output>`;
-    return `<div class="set ${o.choices ? '' : 'slide'}" tabindex="0" role="group" aria-label="${o.name}" data-key="${o.key}"><span>${o.name}</span>${what}</div>`;
+    return `<div class="set ${o.choices ? '' : 'slide'}" tabindex="0" role="group" aria-label="${o.name}" data-key="${o.key}"><span>${o.name}<small>${what(o)}</small></span>${how}</div>`;
   };
-  const settings = () => `<div class="subtabs">${Object.keys(OPTIONS).map((k) => `<button tabindex="-1" data-tab="${k}" class="${k === tab ? 'sel' : ''}">${k}</button>`).join('')}</div><div class="rows">${OPTIONS[tab].map(row).join('')}</div><button class="btn reset" data-reset>Reset ${tab === 'Accessibility' ? 'these' : tab.toLowerCase()} to defaults</button>`;
+  const settings = () => `<div class="subtabs">${Object.keys(OPTIONS).map((k) => `<button tabindex="-1" data-tab="${k}" class="${k === tab ? 'sel' : ''}">${k}</button>`).join('')}</div><div class="rows">${rows(tab).map(row).join('')}</div><button class="btn reset" data-reset>Reset ${tab === 'Accessibility' ? 'these' : tab.toLowerCase()} to defaults</button>`;
 
   const controls = () => {
-    const tabs = `<div class="subtabs">${[['keys', 'Keyboard and mouse'], ['pad', 'Gamepad']].map(([k, n]) => `<button tabindex="-1" data-keys="${k}" class="${k === keys ? 'sel' : ''}">${n}</button>`).join('')}</div>`;
+    const tabs = `<div class="subtabs">${SHEETS.map(([k, n]) => `<button tabindex="-1" data-keys="${k}" class="${k === keys ? 'sel' : ''}">${n}</button>`).join('')}</div>`;
     if (keys === 'pad') return tabs + gamepad();
+    if (keys === 'glass') return tabs + lesson();
     const groups = [...new Set(ACTIONS.map((a) => a.group))];
     const line = (a) => {
       const two = keysOf(a.id);
@@ -183,15 +190,16 @@ export function pause(ui, part) {
 
   const explain = (r) => {
     const o = r && OPTIONS[tab].find((x) => x.key === r.dataset.key);
-    const t = part === 'settings' && o ? (o.key === 'full' && !document.fullscreenEnabled ? 'This page may not fill the screen. F11 may help.' : says(o, app.settings[o.key])) : part === 'controls' && keys === 'keys' ? 'Choose a key, then press the new one. Backspace leaves the place empty.' : '';
+    const t = part === 'settings' && o ? what(o) : part === 'controls' && keys === 'keys' ? 'Choose a key, then press the new one. Backspace leaves the place empty.' : '';
     const turn = part === 'settings' || part === 'controls' ? [['Q', 'LB', ''], ['E', 'RB', 'Page']] : [];
     foot.innerHTML = `<span>${t}</span>${feet(...turn, ['Enter', 'A', 'Choose'], ['Esc', 'B', alone || part ? 'Back' : 'Resume'])}`;
   };
   const draw = () => {
-    head.textContent = part ? names[part].toUpperCase() : 'PAUSED';
+    head.innerHTML = `<span>${part ? names[part].toUpperCase() : 'PAUSED'}</span>${shut.replace('data-shut', 'data-do="go"')}`;
     const pages = Object.entries(names).map(([k, n]) => `<button data-do="${k}" class="${k === part ? 'open' : ''}">${n}</button>`).join('');
     nav.innerHTML = alone ? `${pages}<button data-do="go">Back</button>` : `<button data-do="go">Resume</button>${pages}<button data-do="quit">Save and quit to title</button>`;
     page.innerHTML = part === 'settings' ? settings() : part === 'controls' ? controls() : part === 'hints' ? `<div class="tips">${app.hints.list()}</div>` : summary();
+    page.querySelector('.subtabs .sel')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     explain(null);
   };
   draw();
@@ -214,6 +222,7 @@ export function pause(ui, part) {
       i.style.setProperty('--p', (v - o.min) / (o.max - o.min));
       r.querySelector('output').textContent = o.show(v);
     }
+    r.querySelector('small').textContent = what(o);
     explain(r);
   };
   const flip = (step) => {
@@ -221,7 +230,10 @@ export function pause(ui, part) {
     if (part === 'settings') {
       const all = Object.keys(OPTIONS);
       tab = all[(all.indexOf(tab) + step + all.length) % all.length];
-    } else keys = keys === 'pad' ? 'keys' : 'pad';
+    } else {
+      const all = SHEETS.map(([k]) => k);
+      keys = all[(all.indexOf(keys) + step + all.length) % all.length];
+    }
     draw();
     ui.first(page);
   };
@@ -244,7 +256,8 @@ export function pause(ui, part) {
       app.sound.play(codeOf === 'Escape' ? 'next' : 'pick');
     };
     const onKey = (e) => listen?.(e.code, e);
-    const onMouse = (e) => listen?.(`Mouse${e.button}`, e);
+    // A finger that taps somewhere is no mouse button.
+    const onMouse = (e) => listen?.(touched() ? 'Escape' : `Mouse${e.button}`, e);
     b.classList.add('listen');
     b.innerHTML = '<i>Press a key</i>';
     setTimeout(() => {
@@ -260,7 +273,7 @@ export function pause(ui, part) {
     const d = b.dataset;
     if (d.v !== undefined) {
       app.sound.play('pick', 0.6);
-      b.closest('.set').focus();
+      b.closest('.set').focus({ preventScroll: true });
       return change(b.closest('.set'), +d.v);
     }
     app.sound.play('pick', 0.6);
@@ -269,8 +282,8 @@ export function pause(ui, part) {
     else if (d.do) {
       part = d.do;
       draw();
-      if (part === 'hints') nav.querySelector('[data-do="hints"]').focus();
-      else ui.first(page);
+      if (part !== 'hints') ui.first(page);
+      else if (!touched()) nav.querySelector('[data-do="hints"]').focus();
     } else if (d.tab) {
       tab = d.tab;
       draw();

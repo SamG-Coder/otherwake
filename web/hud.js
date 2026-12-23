@@ -2,7 +2,7 @@
 // to show (see `hud.rs`); panels are plain elements that change only when their
 // value does, and whatever moves with the world goes onto one canvas.
 import { icon, spark, esc } from './icons.js';
-import { kbd, keyName, keyed, rich } from './keys.js';
+import { kbd, keyName, keyed, rich, touched } from './keys.js';
 import { $, clamp, replay } from './parts.js';
 
 const TAU = Math.PI * 2;
@@ -70,6 +70,7 @@ export class Hud {
       const el = document.createElement('div');
       el.innerHTML = `${kbd(i + 1)}<em></em><b></b>`;
       el.className = 'skill none';
+      el.dataset.do = `spell${i + 1}`;
       $('slots').append(el);
       return el;
     });
@@ -86,7 +87,22 @@ export class Hud {
     this.g.setTransform(r, 0, 0, r, 0, 0);
     this.u = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     // Where the skills and Claude's words don't fit next to each other, one goes above the other.
-    document.body.classList.toggle('tight', this.w / this.u < 88);
+    const tight = this.w / this.u < 88;
+    const { classList } = document.body;
+    classList.toggle('tight', tight);
+    // A phone on its side is wide enough, but not high.
+    classList.toggle('low', this.h / this.u < 40);
+    classList.toggle('small', this.w / this.u < 64);
+    // What the panels in the upper corners take, and what is cut off by the edge of a phone.
+    const { u } = this;
+    const edge = getComputedStyle(this.root);
+    this.sl = parseFloat(edge.paddingLeft) || 0;
+    this.sr = parseFloat(edge.paddingRight) || 0;
+    // The same widths as --pw and --qw in touch.css.
+    const [pw, qw] = [Math.min(u * 16, this.w * 0.26), Math.min(u * 15, this.w * 0.25)];
+    this.room = touched()
+      ? { dial: this.sl + pw + u * 1.4, left: this.sl + pw + u * 2, right: this.sr + qw + u * 1.5, low: u * 10, name: u * 5, top: u * 5.6, bottom: u * 5 }
+      : { dial: u * (tight ? 25 : 27), left: u * 26, right: u * 25, low: u * 9.4, name: u * 7, top: u * 7.5, bottom: u * 9.5 };
     this.stale = true;
   }
 
@@ -142,6 +158,7 @@ export class Hud {
     if (press !== this.pressing) {
       this.pressing = press;
       $('press').innerHTML = press === 'strike' ? `${kbd('LMB')}Strike` : `${kbd('T')}Ask for help`;
+      $('press').dataset.do = press === 'strike' ? 'attack' : 'console';
       $('press').classList.toggle('warm', press === 'plea');
       show($('press'), press);
     }
@@ -421,7 +438,7 @@ export class Hud {
       el.n = n;
       el.innerHTML = `${icon(pic)}<div><span></span>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
       box.append(el);
-      while (box.children.length > 5) box.firstElementChild.remove();
+      while (box.children.length > (touched() ? 3 : 5)) box.firstElementChild.remove();
     }
     el.querySelector('span').textContent = pic === 'coin' ? `+${el.n} ${title}` : el.n > 1 ? `${title} \u00d7${el.n}` : title;
     el.timer = setTimeout(() => {
@@ -521,7 +538,7 @@ export class Hud {
     for (const f of h.foes ?? []) this.foe(f);
     if (h.lock) this.reticle(h.lock);
     for (const b of h.behind ?? []) this.behind(b);
-    if (h.use) this.prompt(h.use);
+    if (h.use) touched() ? this.spot(h.use) : this.prompt(h.use);
     for (const p of h.pops ?? []) this.pop(p);
   }
 
@@ -551,7 +568,7 @@ export class Hud {
     const { g, u } = this;
     const cx = this.w / 2;
     const y = u * 2;
-    const half = Math.min(u * 14.5, cx - u * (document.body.classList.contains('tight') ? 25 : 27));
+    const half = Math.min(u * 14.5, cx - this.room.dial);
     const span = 1.3;
     const at = (a) => cx + (a / span) * half;
     const seen = (a) => 1 - ease(0.74, 1, Math.abs(a) / span);
@@ -621,7 +638,7 @@ export class Hud {
     // Not in the way of whoever is being fought, and not over what we are looking at.
     const a = (0.4 + 0.6 * ease(3, 12, mid)) * (near ? 0.45 : 1);
     const px = clamp(x, u * 3, this.w - u * 3);
-    const py = clamp(y, u * 7.5, this.h - u * 9.5);
+    const py = clamp(y, this.room.top, this.h - this.room.bottom);
     if (px === x && py === y && gy > y) {
       const l = g.createLinearGradient(x, y, gx, gy);
       l.addColorStop(0, `rgb(255 224 150 / ${0.8 * a})`);
@@ -647,8 +664,9 @@ export class Hud {
     const { x } = f;
     const y = f.y - u * 1.1 * s;
     // The panels at the top keep their places.
-    if (y < u * 9.4 && (x < u * 26 || x > this.w - u * 25)) return;
-    if (this.old.boss && y < u * 7 && Math.abs(x - this.w / 2) < u * 23) return;
+    const { room } = this;
+    if (y < room.low && (x < room.left || x > this.w - room.right)) return;
+    if (this.old.boss && y < room.name && Math.abs(x - this.w / 2) < u * 23) return;
     g.fillStyle = 'rgb(4 6 12 / .72)';
     g.fillRect(x - w / 2 - 2, y - hh / 2 - 2, w + 4, hh + 4);
     g.fillStyle = '#ffd9a8';
@@ -725,6 +743,24 @@ export class Hud {
     g.beginPath();
     g.arc(x, y, u * 0.14, 0, TAU);
     g.fill();
+  }
+
+  /** On glass a button says what can be done. This shows with what. */
+  spot([x, y]) {
+    const { g, u } = this;
+    const r = u * (0.62 + 0.07 * Math.sin(performance.now() / 260));
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
+    g.fillStyle = 'rgb(52 132 236 / .9)';
+    g.fill();
+    g.lineWidth = Math.max(1.5, u * 0.14);
+    g.strokeStyle = '#fff';
+    g.stroke();
+    g.beginPath();
+    g.arc(x, y, r * 1.75, 0, TAU);
+    g.lineWidth = Math.max(1, u * 0.09);
+    g.strokeStyle = 'rgb(255 255 255 / .55)';
+    g.stroke();
   }
 
   prompt([x, y, verb, what]) {

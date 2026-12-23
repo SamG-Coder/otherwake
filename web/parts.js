@@ -1,5 +1,5 @@
 // Small pieces that several screens are made of.
-import { esc } from './icons.js';
+import { esc, icon } from './icons.js';
 import { fixed } from './keys.js';
 
 export const $ = (id) => document.getElementById(id);
@@ -16,6 +16,9 @@ export const trim = (n) => String(Math.round(n * 10) / 10);
 export const badge = (r) => `<div class="badge" data-rank="${esc(r)}"><b>${esc(r)}</b></div>`;
 /** What the keys do in a window, for its last line: [key, button, word]. */
 export const feet = (...list) => `<span class="feet">${list.map(([k, p, t]) => (t ? `<span>${fixed(k, p)} ${t}</span>` : `<span class="one">${fixed(k, p)}</span>`)).join('')}</span>`;
+
+/** The way out of a window, for fingers. */
+export const shut = `<button class="shut" data-shut tabindex="-1" aria-label="Close">${icon('cross')}</button>`;
 
 /** Everything the cursor can stand on. */
 export const STOPS = 'button:not(:disabled):not([tabindex="-1"]), input:not([tabindex="-1"]), textarea, [tabindex="0"]';

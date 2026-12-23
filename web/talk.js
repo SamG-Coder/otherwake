@@ -5,6 +5,17 @@ import { $ } from './parts.js';
 
 const KEPT = 60;
 
+/** Letters `from` to `to` of a line. Words between asterisks lean, also while only half of one is there. */
+function part(all, from, to) {
+  let lean = all.slice(0, from).filter((c) => c === '*').length % 2 > 0;
+  let out = lean ? '<em>' : '';
+  for (const c of all.slice(from, to)) {
+    if (c !== '*') out += esc(c);
+    else out += (lean = !lean) ? '<em>' : '</em>';
+  }
+  return lean ? `${out}</em>` : out;
+}
+
 export class Talk {
   constructor(app) {
     this.app = app;
@@ -30,8 +41,8 @@ export class Talk {
   }
   /** Writes a line down. The same one twice in a row counts once. */
   note(who, name, text) {
-    if (!text || this.lines.at(-1)?.text === text) return;
-    this.lines.push({ who, name, text });
+    if (!text || this.lines.at(-1)?.text === text.replaceAll('*', '')) return;
+    this.lines.push({ who, name, text: text.replaceAll('*', '') });
     if (this.lines.length > KEPT) this.lines.shift();
   }
   draw(h) {
@@ -56,7 +67,7 @@ export class Talk {
       this.shown = upto;
       const all = [...keyed(t.t)];
       const n = t.d ? all.length : t.c;
-      this.p.innerHTML = `${esc(all.slice(0, n).join(''))}<i>${esc(all.slice(n).join(''))}</i>`;
+      this.p.innerHTML = `${part(all, 0, n)}<i>${part(all, n)}</i>`;
     }
     const picks = t.d ? t.p : [];
     const key = picks.join('\n');

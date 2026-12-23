@@ -1,7 +1,7 @@
 // The System: levels, spells, Echoes, pockets, and everything that was written down on the way.
 import { icon, spark, esc } from './icons.js';
-import { kbd, keyed, rich } from './keys.js';
-import { again, badge, feet, make, stops, trim, upper } from './parts.js';
+import { kbd, keyed, rich, touched } from './keys.js';
+import { again, badge, feet, make, shut, stops, trim, upper } from './parts.js';
 
 const PAGES = {
   status: ['Status', status, 'Strength for the blade, Intellect for spells. Claude has opinions, if you ask.'],
@@ -19,7 +19,7 @@ const ALIAS = { quest: 'quests' };
 export function system(ui, tab) {
   const { app } = ui;
   if (tab) ui.tab = ALIAS[tab] ?? tab;
-  const el = make('dim', '<div class="glass window system"><header>THE SYSTEM</header><nav class="tabs"></nav><div class="page"></div><footer></footer></div>');
+  const el = make('dim', `<div class="glass window system"><header><span>THE SYSTEM</span>${shut}</header><nav class="tabs"></nav><div class="page"></div><footer></footer></div>`);
   const [, nav, page, foot] = el.firstElementChild.children;
   const pick = { note: null, quest: null };
   let s = null;
@@ -49,7 +49,7 @@ export function system(ui, tab) {
       e.classList.toggle('up', !!up);
     }
   };
-  const start = () => (page.querySelector('.list .sel') ?? stops(page)[0])?.focus({ preventScroll: true });
+  const start = () => touched() || (page.querySelector('.list .sel') ?? stops(page)[0])?.focus({ preventScroll: true });
   const turn = (to) => {
     ui.tab = to;
     page.scrollTop = 0;
@@ -123,7 +123,7 @@ function status(s) {
   return `<div class="me">${badge(s.rank)}<div><h2>${esc(s.name)}</h2><div class="ttl">${esc(s.titles.at(-1) ?? 'No titles yet')}</div>
     <div class="bar"><i class="fill" style="--v:${s.xp / s.need}"></i></div><small>Level ${s.lvl}. ${s.xp} of ${s.need} experience</small></div></div>
     <div class="cols"><div><h4>Attributes${s.points ? `<em>${s.points} to spend</em>` : ''}</h4>${s.stats.map(row).join('')}
-    <p class="aside">${spent ? 'Points can be taken back until this window closes.' : s.points ? 'The numbers on the right show what a point would do.' : 'Every level brings three points.'}</p></div>
+    <p class="aside">${spent ? 'Points can be taken back until this window closes.' : s.points ? touched() ? 'Tap + to spend one. It can be taken back until this window closes.' : 'The numbers on the right show what a point would do.' : 'Every level brings three points.'}</p></div>
     <div><h4>Combat stats</h4><div class="nums">${num('Health', 'hpm')}${num('Mana', 'mpm')}${num('Stamina', 'spm')}${num('Attack', 'atk')}${num('Magic', 'mag')}${num('Defence', 'def')}${num('Speed of strikes', 'tempo')}${num('Critical chance', 'crit')}${num('Critical damage', 'cd')}${s.thinking ? num('Extended Thinking', 'think') : ''}</div>
     <h4>Weapon</h4>${card({ ico: icon(w.k), name: `${esc(w.t)}${w.plus ? ` +${w.plus}` : ''}`, text: `<p>${esc(w.x)}</p>` })}</div></div>`;
 }

@@ -1,7 +1,7 @@
 // Which key does what, what it is called, and how it is drawn. The story and the texts speak of keys
 // by the names they have while nobody has changed anything ("press T"); here those names become
-// whatever the player really uses, a gamepad included.
-import { esc } from './icons.js';
+// whatever the player really uses, be it other keys, a gamepad or the glass of a phone.
+import { esc, icon } from './icons.js';
 
 /** id, what it does, where it is listed, its keys, and the name texts use for it. */
 const A = (id, name, group, keys, label) => ({ id, name, group, keys, label });
@@ -125,6 +125,69 @@ let names = XBOX;
 export const padded = () => on;
 export const padNames = () => names;
 
+// ------------------------------------------------------------ The glass
+
+/**
+ * A phone or a tablet: its first way in is a finger. With a trackpad on its back an iPad says that it has a
+ * mouse, and it always says that it is a Mac. But no Mac has a glass to touch.
+ */
+export const handheld =
+  (navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches) ||
+  (navigator.maxTouchPoints > 1 && /^(Mac|iP)/.test(navigator.platform)) ||
+  /Android/.test(navigator.userAgent) ||
+  !!navigator.userAgentData?.mobile;
+/** What does the same on the glass: its picture, and its name in a sentence. */
+const GLASS = {
+  W: ['stick', 'the stick'], A: ['stick', 'the stick'], S: ['stick', 'the stick'], D: ['stick', 'the stick'], Z: ['stick', 'the stick'],
+  Mouse: ['drag', 'the view'], Space: ['leap', 'the arrow'], Shift: ['boot', 'the boot'], E: ['hand', 'the blue button'],
+  LMB: ['blade', 'the sword'], RMB: ['shield', 'the shield'], X: ['aim', 'the crosshair'], H: ['potion', 'the red flask'],
+  T: ['ask', 'the speech bubble'], Q: ['assist', 'my star'], R: ['think', '\u201cThink\u201d'], F: ['echo', 'the ghost'], V: ['twin', 'the two rings'],
+  Tab: ['hex', 'the hexagon'], M: ['chart', 'the map'], Esc: ['pause', 'the pause button'],
+};
+let glass = false;
+/** Is the game being played with fingers? */
+export const touched = () => glass;
+/** Sentences that speak of keys in passing, for people who have none. */
+const SAID = [
+  [/Left mouse to strike, right to guard,.*Tab for the System\./, 'Left thumb to walk, right thumb to look around. The sword strikes, the shield guards, the boot dodges and sprints, the arrow jumps. Boxes 1 to 4 are your spells, my star is me, \u201cThink\u201d slows time, the ghost is for Echoes and the red flask is for you.'],
+  [/Right mouse button to guard\. Press it/, 'The shield is your guard. Tap it'],
+  [/Shift to dodge\. Keep holding it and you sprint\./, 'The boot dodges. Keep your thumb on it and you sprint, or push the stick past its ring.'],
+  [/^One to four\. They go/, 'The four boxes around the sword. They go'],
+  [/^X, or the middle mouse button\. Do it again/, 'The crosshair. Tap it again'],
+  [/^H\. It takes/, 'The red flask. It takes'],
+  [/^Left mouse button, up to four/, 'The sword, up to four'],
+  [/Click for a combo, hold for a heavy blow\. RMB guards, Shift dodges\./, 'Tap the sword for a combo, hold it for a heavy blow. The shield guards, the boot dodges.'],
+  [/That's under Esc, Settings: mouse speed,/, "That's under Pause, Settings: how fast the view turns,"],
+  [/\bEsc stops all of it/, 'the pause button stops all of it'],
+  [/Start there: Tab, then/, 'Start there: the hexagon, then'],
+  [/^H drinks a draught, and you have/, 'The red flask is a draught, and you have'],
+  [/\bIn a fight, Q: if/, 'In a fight, tap my star: if'],
+  [/ with (X|Tab|1)(?=[.,]|$)/g, (_, k) => ({ X: '', Tab: ' with the hexagon', 1: ' with box 1' })[k]],
+  [/\bpress 1\b/, 'tap box 1'],
+  [/\bWhat does F do\b/, 'What does the ghost do'],
+  [/\bF again calls\b/, 'The same ghost calls'],
+  [/(^|[.!?] )F (is for Echoes|calls)/g, '$1The ghost $2'],
+  [/\bF calls\b/g, 'the ghost calls'],
+  [/\bstand by what's left and press it\b/, "stand by what's left and tap it"],
+  [/\bH drinks one\b/, 'The red flask is one'],
+  [/\bthat's H\b/, "that's the flask"],
+  [/\band R makes those longer\b/, 'and thinking makes those longer'],
+  [/\bV, whenever you like/, 'The two rings, whenever you like'],
+  [/\bone for each of the keys from 1 to 4\b/, 'one for each of the four boxes around the sword'],
+  [/\bThe other one can have a key of its own\b/, 'The other one can have a box of its own'],
+  [/\b(all four) keys\b/, '$1 boxes'],
+  [/\bon one key, and something that drains on another\b/, 'in one box, and something that drains in another'],
+  [/\bon a key forever\b/, 'in a box forever'],
+  [/\bone key away\b/, 'one tap away'],
+  [/\bthe one with the keyboard\b/, 'the one on the other side of the glass'],
+  [/\bnext to the Echo key\b/, 'next to the ghost'],
+  [/\bon key ([1-4])\b/g, 'in box $1'],
+  [/\b([Kk])ey ([1-4])\b/g, (_, k, n) => `${k === 'K' ? 'Box' : 'box'} ${n}`],
+];
+const glassy = (t) => SAID.reduce((s, [a, b]) => s.replace(a, b), t);
+/** Keys are pressed, glass is tapped. */
+const tap = (verb) => ({ Press: 'Tap', press: 'tap', Pressing: 'Tapping', pressing: 'tapping' })[verb] ?? verb;
+
 // ------------------------------------------------------------ How they are drawn
 
 const BODY = 'M10 1.500c4.800 0 8 3 8 7.700v7.600c0 4.700-3.200 7.700-8 7.700s-8-3-8-7.700V9.200c0-4.700 3.200-7.700 8-7.700Z';
@@ -139,6 +202,7 @@ const MOUSE = (part) => {
 };
 /** What a key of the texts is called right now. */
 export function keyName(k) {
+  if (glass) return GLASS[k]?.[1] ?? k;
   if (on) {
     if (/^[1-4]$/.test(k)) return `${names.LB} ${names['ABXY'[k - 1]]}`;
     return names[TWIN[k]] ?? TWIN[k] ?? names[k] ?? k;
@@ -146,8 +210,9 @@ export function keyName(k) {
   const a = byLabel[k];
   return a ? nameOf(bound[a.id][0]) || '\u2013' : k;
 }
-/** The face of a key cap: letters, or a small mouse. */
+/** The face of a key cap: letters, a small mouse, or the picture on the glass. */
 const face = (k, p) => {
+  if (glass) return GLASS[k] ? icon(GLASS[k][0]) : esc(k);
   if (on) return esc(p ? names[p] : keyName(k));
   if (k === 'Mouse') return MOUSE('move');
   const code = byLabel[k] && bound[byLabel[k].id][0];
@@ -166,6 +231,8 @@ const VERB = /\b([Pp]ress(?:ing)?|[Hh]old) (Tab|Space|Shift|Esc|[EFHMQRTVXZ])\b/
 export const keyed = (t) =>
   !t
     ? t
+    : glass
+    ? glassy(t).replace(VERB, (_, verb, k) => `${tap(verb)} ${keyName(k)}`)
     : t
         .replace(VERB, (_, verb, k) => `${verb} ${(on && CROSS[k]) || keyName(k)}`)
         .replace(/\bRMB\b|\b[Rr]ight mouse(?: button)?/g, (x) => (on ? names.LT : x === 'RMB' ? 'Right mouse' : byLabel.RMB && bound.guard[0] === 'Mouse2' ? x : keyName('RMB')))
@@ -173,7 +240,7 @@ export const keyed = (t) =>
         .replace(/\bShift dodges\b/g, () => `${keyName('Shift')} dodges`)
         .replace(/\bF again\b/g, () => (on ? 'The same button' : `${keyName('F')} again`));
 /** The same as a piece of the page, with the keys drawn. */
-export const rich = (t) => esc(t ?? '').replace(VERB, (_, verb, k) => `${verb} ${kbd(k)}`);
+export const rich = (t) => esc(glass ? glassy(t ?? '') : (t ?? '')).replace(VERB, (_, verb, k) => `${glass ? tap(verb) : verb} ${kbd(k)}`);
 
 export function relabel() {
   for (const el of document.querySelectorAll('kbd[data-k]')) {
@@ -188,12 +255,16 @@ const listeners = [];
 /** Told whenever keys have other names. */
 export const onNames = (f) => listeners.push(f);
 
-/** A gamepad was used, or something else was. Returns whether that is news. */
-export function device(pad) {
-  if (on === !!pad) return false;
+/** What was used last: a gamepad, a finger ('touch'), or mouse and keys (nothing). Returns whether that is news. */
+export function device(by) {
+  const finger = by === 'touch';
+  const pad = finger ? null : by;
+  if (glass === finger && on === !!pad) return false;
+  glass = finger;
   on = !!pad;
   if (pad) names = /054c|dualsense|dualshock|playstation/i.test(pad.id ?? '') ? SONY : XBOX;
   document.body.classList.toggle('pad', on);
+  document.documentElement.classList.toggle('touch', glass);
   relabel();
   return true;
 }

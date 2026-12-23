@@ -2,6 +2,7 @@
 // graphics card compiles its programs side by side, and this thread mostly
 // waits, so that the page never freezes.
 import init, * as core from './otherwake.js';
+import { handheld } from './keys.js';
 
 /** Lets the page paint and stay responsive between two long steps. */
 const breath = () =>
@@ -43,9 +44,13 @@ function hurry() {
   return jobs;
 }
 
+/** On a small screen nobody can tell bigger triangles from small ones, and there are far fewer of them to make, keep and draw. */
+const rough = handheld ? 1.35 : 1;
+
 /** Bakes all the pieces in workers and puts them into `made`. Whoever fails leaves the piece to the others. */
 function bakery(module, made, step) {
-  const crew = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 4) - 1));
+  // Every worker needs memory of its own, and phones close pages that take too much.
+  const crew = Math.max(1, Math.min(handheld ? 3 : 6, (navigator.hardwareConcurrency || 4) - 1));
   const todo = [...made.keys()];
   const team = new Map();
   let left = made.length;
@@ -53,7 +58,7 @@ function bakery(module, made, step) {
     const feed = (w) => {
       const i = todo.shift();
       team.set(w, i);
-      if (i !== undefined) w.postMessage({ i });
+      if (i !== undefined) w.postMessage({ i, rough });
     };
     const lose = (w, why) => {
       if (!team.has(w)) return;
@@ -97,10 +102,11 @@ let module = null;
 /**
  * @param {HTMLCanvasElement} canvas
  * @param {number} quality 0 to 3
+ * @param {number} scale How much of the canvas's resolution to begin with.
  * @param {(fraction: number) => void} progress
  * @param {core.Game} [game] One that is running already and only gets a new picture.
  */
-export async function boot(canvas, quality, progress, game) {
+export async function boot(canvas, quality, scale, progress, game) {
   if (!navigator.gpu) throw new NoWebGPU('This browser has no WebGPU.');
   const t0 = performance.now();
   const log = [];
@@ -121,7 +127,7 @@ export async function boot(canvas, quality, progress, game) {
     for (let i = 0; i < total; i++) {
       if (made[i]) continue;
       await breath();
-      made[i] = core.bake(i);
+      made[i] = core.bake(i, rough);
       progress(0.08 + (0.6 * (i + 1)) / total);
     }
   });
@@ -129,7 +135,7 @@ export async function boot(canvas, quality, progress, game) {
   let loader;
   game?.rest();
   try {
-    loader = await core.Loader.start(canvas, canvas.width, canvas.height, quality);
+    loader = await core.Loader.start(canvas, canvas.width, canvas.height, quality, scale);
   } catch (e) {
     throw new NoWebGPU(String(e));
   }
