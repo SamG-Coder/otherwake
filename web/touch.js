@@ -42,6 +42,8 @@ export function glass(app, act) {
   const down = new Map();
   /** The finger on the stick, and the middle it is measured from. */
   let thumb = null;
+  /** A thumb that has stayed on the stick while a window was open. It goes on as soon as the window has gone. */
+  let asleep = null;
   const base = { x: 0, y: 0 };
   let ring = 60;
   const me = {
@@ -119,7 +121,9 @@ export function glass(app, act) {
 
   me.down = (e) => {
     ring = stick.offsetWidth / 2.4 || 60;
-    const f = { x: e.clientX, y: e.clientY, at: [e.clientX, e.clientY], looks: false };
+    // The first finger on the glass: whoever is still known from before has left without a word.
+    if (e.isPrimary && [...down.values()].some((o) => o.kind === e.pointerType)) me.drop(true);
+    const f = { x: e.clientX, y: e.clientY, at: [e.clientX, e.clientY], looks: false, kind: e.pointerType };
     const b = near(f.x, f.y);
     if (b) {
       const id = b.dataset.do;
@@ -145,11 +149,13 @@ export function glass(app, act) {
     const dx = e.clientX - f.x;
     const dy = e.clientY - f.y;
     // Two fingers that both look around: closer, or further away.
-    const other = f !== thumb && !f.el && [...down.values()].find((o) => o !== f && o !== thumb && !o.el);
+    const other = f !== thumb && !f.el && [...down.values()].find((o) => o !== f && o !== thumb && o !== asleep && !o.el);
     const was = other && Math.hypot(f.x - other.x, f.y - other.y);
     f.x = e.clientX;
     f.y = e.clientY;
     if (f === thumb) return steer(f);
+    // In a cut-in there is nothing to turn, but its finger is still there afterwards.
+    if (f === asleep || !me.on) return;
     if (other) {
       const now = Math.hypot(f.x - other.x, f.y - other.y);
       if (was > 20 && now > 20) act.zoom((was / now - 1) * 10);
@@ -164,17 +170,25 @@ export function glass(app, act) {
     if (!f) return;
     down.delete(e.pointerId);
     if (f === thumb) return rest();
+    if (f === asleep) asleep = null;
     if (!f.el) return;
     // The same button may be under a second finger.
     if ([...down.values()].some((o) => o.id === f.id)) return;
     f.el.classList.remove('tap');
     act.end(f.id);
   };
-  /** Lets go of everything, say because a window has opened. */
-  me.drop = () => {
-    for (const f of down.values()) f.el?.classList.remove('tap');
-    down.clear();
+  /** Lets go of everything, say because a window has opened. `gone`: and no finger is there any more. */
+  me.drop = (gone) => {
+    asleep = gone ? null : (thumb ?? asleep);
+    // First the stick: a dodge that is let go while walking may mean a sprint, see main.js.
     rest();
+    for (const [key, f] of down) {
+      if (f === asleep) continue;
+      down.delete(key);
+      if (!f.el) continue;
+      f.el.classList.remove('tap');
+      act.end(f.id);
+    }
   };
 
   // ------------------------------------------------------------ Every frame
@@ -186,15 +200,26 @@ export function glass(app, act) {
   const hide = (b, off) => {
     if (b.hidden !== !!off) b.hidden = !!off;
   };
-  /** `on`: is there anything to touch right now? */
+  /**
+   * `on`: is there anything to touch right now? In a cut-in or a talk there is not, but the fingers stay
+   * known: like keys, they go on afterwards if they are still down, and let go if they are not.
+   */
   me.draw = (h, on, dt) => {
     on &&= touched();
     if (on !== me.on) {
       me.on = on;
       el.classList.toggle('off', !on);
-      if (!on) me.drop();
     }
     if (!on) return;
+    if (asleep) {
+      if (!thumb) {
+        thumb = asleep;
+        stick.classList.add('on');
+        place();
+        steer(thumb);
+      }
+      asleep = null;
+    }
     // Whoever has no sword yet has nothing to strike with, and nobody to aim at.
     const bare = h.b === 'wake' || h.b === 'sword';
     for (const id of ['attack', 'guard']) hide(by[id], bare);

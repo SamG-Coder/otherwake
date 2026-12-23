@@ -217,9 +217,9 @@ function loose() {
   if (grip.run) button('dodge', false);
   grip.guard = grip.run = false;
 }
-function release() {
+function release(gone) {
   down.clear();
-  touch.drop();
+  touch.drop(gone);
   grip.guard = grip.run = false;
   app.game?.release();
   if (slow) button('walk', true);
@@ -420,7 +420,7 @@ addEventListener(
   },
   { passive: true }
 );
-addEventListener('blur', release);
+addEventListener('blur', () => release(true));
 document.addEventListener('visibilitychange', () => {
   sound.sleep(document.hidden);
   if (handheld && !document.hidden && app.playing) stay(true);
