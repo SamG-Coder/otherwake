@@ -9,7 +9,7 @@ use super::{Btn, Game, Note};
 use crate::anim::Move;
 use crate::cast::Who;
 use crate::doll::Mood;
-use crate::fx::{Elem, CORAL, SYSTEM};
+use crate::fx::{Elem, EMBER, SYSTEM};
 use crate::math::*;
 use crate::rig::bone;
 use crate::world::{crypt, in_crypt, CRYPT, HALL_Y};
@@ -56,10 +56,10 @@ pub const BEATS: [(Beat, &str, &str, &str, u32); 28] = [
     (B::Wake, "wake", "Cold Start", "Wake up", 0),
     (B::Sword, "sword", "Cold Start", "Take the sword from the hill", 10),
     (B::Stone, "stone", "Cold Start", "Touch the glowing stone", 10),
-    (B::Craft, "craft", "Cold Start", "Tell Claude what kind of magic you want", 25),
+    (B::Craft, "craft", "Cold Start", "Tell Aldovic what kind of magic you want", 25),
     (B::Cast, "cast", "Cold Start", "Cast your spell", 25),
     (B::Slimes, "slimes", "Slime Review", "Defeat slimes in the meadow", 40),
-    (B::Moss, "moss", "Slime Review", "Use Extended Thinking on the Moss Slime", 60),
+    (B::Moss, "moss", "Slime Review", "Use Long Thought on the Moss Slime", 60),
     (B::Points, "points", "Slime Review", "Spend your points in the System", 20),
     (B::Gate, "gate", "Lanternrest", "Follow the road to the village", 30),
     (B::Guild, "guild", "Lanternrest", "Register with Maren at the guild hall", 40),
@@ -220,7 +220,7 @@ pub struct Story {
     pub count: u32,
     /// Seconds into this beat.
     pub t: f32,
-    /// Claude has introduced itself.
+    /// Aldovic has introduced itself.
     pub met: bool,
     pub sword: bool,
     pub binding: bool,
@@ -333,7 +333,7 @@ impl Game {
         self.hero = super::hero::Hero::new(&self.stage, &self.sheet, s.pos, s.yaw);
         self.hero.go(Act::Lie, 0.0);
         self.cam.jump(s.pos, s.yaw);
-        self.claude = super::claude::Claude::new(s.pos + Vec3::Y * 2.2);
+        self.aldovic = super::aldovic::Aldovic::new(s.pos + Vec3::Y * 2.2);
     }
 
     /// Clears the board: creatures, spells, scenes. Places fill up again by themselves.
@@ -447,7 +447,7 @@ impl Game {
         match s.beat {
             B::Sword => at = Some(self.sword_spot()),
             B::Stone => at = Some(self.world.waystones[0].1.pos),
-            B::Craft => text = "Press T and tell Claude what kind of magic you want".into(),
+            B::Craft => text = "Press T and tell Aldovic what kind of magic you want".into(),
             B::Cast => text = "Cast your spell with 1".into(),
             B::Slimes => {
                 text = format!("{task} ({}/{SLIMES})", s.count);
@@ -1054,7 +1054,7 @@ impl Game {
         self.shots.clear();
         self.falls.clear();
         self.waves.clear();
-        self.claude.hush();
+        self.aldovic.hush();
         self.story.cine = Some(c);
     }
 
@@ -1125,10 +1125,10 @@ impl Game {
         f.set(State::Chase);
         self.fx.dust(p, Vec3::new(0.3, 0.4, 0.2), 14, 0.5, 2.0);
         self.fx.sound("splat", p, 1.0);
-        self.claude.hush();
+        self.aldovic.hush();
         self.say("Oh. That one's been eating the others. Press R and let me think. I'll show you where it's open.");
         self.emit(|j| {
-            j.str("e", "learn").str("k", "R").str("t", "Extended Thinking").str("x", "Time slows. Strike from inside the coral cone for heavy damage.");
+            j.str("e", "learn").str("k", "R").str("t", "Long Thought").str("x", "Time slows. Strike from inside the golden cone for heavy damage.");
         });
     }
 
@@ -1428,7 +1428,7 @@ impl Game {
         self.story.fall -= dt;
         if self.story.fall <= 0.0 && matches!(f.state, State::Circle | State::Chase) {
             self.story.fall = 34.0;
-            // Claude can always answer this one.
+            // Aldovic can always answer this one.
             self.hero.assist = 0.0;
             self.force(i, 8);
         }
@@ -1518,8 +1518,8 @@ impl Game {
         self.enter(Beat::Strike);
         self.fx.ui("dawn");
         let h = self.hero.pos;
-        self.fx.pillar(h, CORAL, 1.4, 14.0, 2.4);
-        self.fx.runes(h, CORAL, 40, 2.6);
+        self.fx.pillar(h, EMBER, 1.4, 14.0, 2.4);
+        self.fx.runes(h, EMBER, 40, 2.6);
         self.fires = 5.0;
         if let Some(f) = self.foes.iter_mut().find(|f| f.breed == Breed::King) {
             f.set(State::Stagger);
@@ -1596,13 +1596,13 @@ impl Game {
                             h.cross(0.05);
                         }
                         let (w, c) = (f.pos, f.center());
-                        g.fx.strike(c + Vec3::Z * 0.3, Vec3::NEG_Z, CORAL * 2.0, 1.1);
+                        g.fx.strike(c + Vec3::Z * 0.3, Vec3::NEG_Z, EMBER * 2.0, 1.1);
                         // The light stands behind them, not between them and us.
-                        g.fx.pillar(w - Vec3::X * 3.6 - Vec3::Z * 0.4, CORAL * 0.8, 1.5, 18.0, 2.2);
-                        g.fx.flakes(c, Vec3::NEG_Z, CORAL, 60, 7.0, 0.08);
+                        g.fx.pillar(w - Vec3::X * 3.6 - Vec3::Z * 0.4, EMBER * 0.8, 1.5, 18.0, 2.2);
+                        g.fx.flakes(c, Vec3::NEG_Z, EMBER, 60, 7.0, 0.08);
                         g.fx.jolt(0.8);
                         g.fx.ui("boss_down");
-                        g.freeze(c, CORAL, 0.26);
+                        g.freeze(c, EMBER, 0.26);
                         g.slow(0.10, 1.45);
                     }),
                     cue(3.25, |g| {
@@ -1638,7 +1638,7 @@ impl Game {
                             let at = crypt(0.0, HALL_Y, -127.0);
                             g.hero.place(at + Vec3::Z * 2.5, 0.0);
                             g.cam.jump(at + Vec3::Z * 2.5, 0.0);
-                            g.claude.jump(at + Vec3::new(-1.2, 2.0, 2.0));
+                            g.aldovic.jump(at + Vec3::new(-1.2, 2.0, 2.0));
                             if let Some(f) = g.foes.iter_mut().find(|f| f.breed == Breed::King) {
                                 f.pos = at;
                                 f.yaw = PI;
@@ -1837,7 +1837,7 @@ impl Game {
         self.hero.safe = 2.0;
         self.hero.body.settle(&self.stage);
         self.cam.jump(pos, yaw);
-        self.claude.jump(pos + Vec3::Y * 1.8);
+        self.aldovic.jump(pos + Vec3::Y * 1.8);
         // Guards already relieved stay relieved.
         let line = *self.rng.pick(&[
             "Nope. Not today.",

@@ -293,6 +293,29 @@ fn bank(uv: vec2f, seed: f32) -> vec4f {
       if (fract(seed * 13.7) < 0.2) { a *= 1.0 - 0.85 * cut(0.38 - q, ux + uy); }
       cover = disc;
     }
+    case 16: { // Aldovic: a flame of gold with a heart of teal, and a spark that got away
+      let now = frame.cam.w;
+      let y = v.uv.y + 0.34;
+      let lick = sq(sat(y / 1.3));
+      let x = v.uv.x - (sin(y * 3.0 - now * 5.0) * 0.16 + sin(y * 6.0 - now * 8.0) * 0.05) * lick;
+      // Round below, drawn out to a tip above, and a second, shorter tip on the left.
+      let tall = 1.22 + 0.06 * sin(now * 6.3);
+      let up = sat(y / tall);
+      let body = select((1.0 - up) * (1.0 + 0.9 * up * (1.0 - up)), sqrt(sat(1.0 - sq(y / 0.58))), y < 0.0) * 0.64 - 0.06;
+      let x2 = x + 0.30 + 0.30 * y;
+      let up2 = sat(y / (0.66 + 0.05 * sin(now * 7.9 + 1.0)));
+      let q = max(body - abs(x - 0.05 * up), (1.0 - up2) * 0.32 - 0.06 - step(y, 0.0) - abs(x2));
+      let e = ux + uy;
+      let far = 0.10 - length(v.uv - vec2f(0.60, 0.50 + 0.07 * sin(now * 2.3)));
+      a = cut(max(q, far) + 0.055, e);
+      let s = on_screen();
+      col = mix(vec3f(0.10, 0.025, 0.004), vec3f(1.55, 0.80, 0.09), cut(max(q, far), e)) * s;
+      let h = y + 0.10;
+      let k = sat(h / 0.60);
+      let heart = select((1.0 - k) * (1.0 + 0.6 * k * (1.0 - k)), sqrt(sat(1.0 - sq(h / 0.30))), h < 0.0) * 0.30 - abs(x);
+      col = mix(col, vec3f(0.01, 0.62, 0.52) * s, cut(heart, e));
+      cover = 1.0;
+    }
     default: { // tongue of flame
       let y = v.uv.y * 0.5 + 0.5;
       let sway = sin(y * 3.0 + seed * 40.0 - frame.cam.w * 9.0) * 0.20 * y;
@@ -306,7 +329,7 @@ fn bank(uv: vec2f, seed: f32) -> vec4f {
   // Clouds are as thick as they look. Nothing is ever a wall in front of the lens.
   if (kind == 9) { soft = sat((zd - zs + 0.12 * v.size) / (0.55 * v.size)); }
   if (kind == 10) { soft = cut(zd - zs + (bulge * 0.8 + 0.2) * v.size, 0.05); }
-  if (kind == 8) { soft = 1.0; }
+  if (kind == 8 || kind == 16) { soft = 1.0; }
   if (kind == 14) { soft = cut(zd - zs, 0.05); }
   var near = smoothstep(0.35, 1.3, zs);
   // A cloud that would fill the picture thins out, so that one still sees the fight behind it.
@@ -601,7 +624,7 @@ fn crack(r: f32, ang: f32, dir: f32, r0: f32, len: f32, width: f32, id: f32) -> 
       col = mix(col, t.mid * 1.2, cut(max(0.045, px * 1.6) - q, px));
       col = mix(col, t.core, cut(max(0.016, px * 0.8) - q, px));
     }
-    default: { // Claude's path: a row of darts on the ground
+    default: { // Aldovic's path: a row of darts on the ground
       let f = vec2f(abs(p.x), p.y);
       let head = 0.62 - f.y - f.x * 0.95;
       let tail = f.y + 0.30 - f.x * 0.95;

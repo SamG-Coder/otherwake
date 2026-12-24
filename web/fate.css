@@ -132,7 +132,7 @@
 #card.person p { color: #d5e6fa; }
 #close.person { --a: #fff; --b: #fff; }
 #close.person h2 span { background: #040308; color: #fff; padding: 0 0.25em; }
-/* While Claude is in somebody else's pocket. */
+/* While Aldovic is in somebody else's pocket. */
 #hud.lost :is(#s-assist, #s-focus, #s-reso) { filter: grayscale(1) brightness(0.55); }
 #hud.lost #say .spark { filter: grayscale(1) brightness(0.8); opacity: 0.4; }
 #hud.lost #say .spark svg * { animation: none; }

@@ -1,7 +1,7 @@
-//! Resonance: the hero and Claude in step.
+//! Resonance: the hero and Aldovic in step.
 //!
 //! A gauge fills with everything done well. Once it is full, V makes the two of them one for a
-//! while: Claude takes the left eye, every cut is followed by a second one from the other side,
+//! while: Aldovic takes the left eye, every cut is followed by a second one from the other side,
 //! all Echoes come for nothing, and V once more ends it with a blow that stops everything.
 //! Afterimages, the answer to a perfect dodge and the look into someone's eyes live here as well.
 
@@ -11,7 +11,7 @@ use super::story::Beat;
 use super::{Btn, By, Game, Hit};
 use crate::anim::Move;
 use crate::doll::{Human, Look, TWIN};
-use crate::fx::{CORAL, SYSTEM};
+use crate::fx::{EMBER, SYSTEM};
 use crate::math::*;
 use crate::rig::bone;
 use crate::scene::{mark, shape, DrawList, Light, Shape, ShapeMesh};
@@ -39,7 +39,7 @@ struct Ghost {
     key: u32,
 }
 
-/// Claude's cut: a moment after the hero's, and from the other side.
+/// Aldovic's cut: a moment after the hero's, and from the other side.
 struct Follow {
     wait: f32,
     t: f32,
@@ -146,7 +146,7 @@ impl Game {
         let p = self.hero.chest();
         self.fx.ui("in_tune");
         self.fx.ring(p, SYSTEM * 0.5, 0.2, 1.3, 0.5);
-        self.fx.ring(p, CORAL * 0.5, 0.1, 1.0, 0.6);
+        self.fx.ring(p, EMBER * 0.5, 0.1, 1.0, 0.6);
         if self.story.has("resonance") {
             self.say_once("in tune", 45.0, "We're in step. V, whenever you like.");
             return;
@@ -154,7 +154,7 @@ impl Game {
         self.story.set("resonance");
         self.say("Hold on. We're breathing at the same time. Press V before one of us notices.");
         self.emit(|j| {
-            j.str("e", "learn").str("k", "V").str("t", "Resonance").str("x", "For a while you and Claude are one. Every cut lands twice and your Echoes come for free. Press V again to end it with a single blow.");
+            j.str("e", "learn").str("k", "V").str("t", "Resonance").str("x", "For a while you and Aldovic are one. Every cut lands twice and your Echoes come for free. Press V again to end it with a single blow.");
         });
     }
 
@@ -198,7 +198,7 @@ impl Game {
         h.go(Act::Free, 0.02);
         self.look_at(None, LOOK, Game::unleash);
         self.fx.ui("resonate");
-        self.claude.hush();
+        self.aldovic.hush();
         let l = *self.rng.pick(&["I'll take the left eye.", "On three. Or now. Now is fine.", "Two heads, one sword."]);
         self.say(l);
     }
@@ -222,14 +222,14 @@ impl Game {
         self.hero.safe = 0.8;
         let r = yaw_dir(self.hero.yaw - PI * 0.5);
         self.fx.tongues(p + r * 0.45, SYSTEM, 11, 1.15);
-        self.fx.tongues(p - r * 0.45, CORAL, 11, 1.15);
+        self.fx.tongues(p - r * 0.45, EMBER, 11, 1.15);
         self.fx.light(p + r + Vec3::Y, 9.0, SYSTEM * 1.3, 0.6);
-        self.fx.light(p - r + Vec3::Y, 9.0, CORAL * 1.3, 0.6);
+        self.fx.light(p - r + Vec3::Y, 9.0, EMBER * 1.3, 0.6);
         self.fx.mark(mark::WAVE, p, 6.0, SYSTEM * 0.8, 0.5, true);
-        self.fx.mark(mark::WAVE, p, 4.4, CORAL * 0.8, 0.6, true);
+        self.fx.mark(mark::WAVE, p, 4.4, EMBER * 0.8, 0.6, true);
         self.fx.dust_ring(p, Vec3::new(0.50, 0.47, 0.42), 18, 1.6, 6.0);
         self.fx.flakes(p + Vec3::Y, Vec3::Y, SYSTEM * 0.7, 26, 6.0, 0.06);
-        self.fx.flakes(p + Vec3::Y, Vec3::Y, CORAL * 0.7, 26, 6.0, 0.06);
+        self.fx.flakes(p + Vec3::Y, Vec3::Y, EMBER * 0.7, 26, 6.0, 0.06);
         self.fx.jolt(0.5);
         self.fx.ui("unleash");
         self.push_back(p, 4.2, 8.0);
@@ -248,7 +248,7 @@ impl Game {
         self.fx.ui("apart");
         let p = self.hero.chest();
         self.fx.motes(p, SYSTEM * 0.7, 16, 0.6, 1.2);
-        self.fx.motes(p, CORAL * 0.7, 16, 0.6, 1.2);
+        self.fx.motes(p, EMBER * 0.7, 16, 0.6, 1.2);
         if std::mem::take(&mut self.reso.called) {
             self.dismiss();
         }
@@ -372,7 +372,7 @@ impl Game {
 
     // ------------------------------------------------------------ Two cuts for one
 
-    /// The hero hit them; now Claude does.
+    /// The hero hit them; now Aldovic does.
     pub fn follow_up(&mut self, ids: Vec<u32>, dmg: f32) {
         self.reso.n += 1;
         let n = self.reso.n;
@@ -401,7 +401,7 @@ impl Game {
                 if t <= 1.0 {
                     let a = lerp(-2.0, 2.0, smoothstep(0.0, 1.0, t)) * f.side;
                     let d = turn * Vec3::new(a.sin(), 0.0, -a.cos());
-                    self.fx.black_trail(f.key, f.at + d * 0.60, f.at + d * 1.75, CORAL * 0.9, self.fx.time - dt * (1.0 - k as f32 / 6.0));
+                    self.fx.black_trail(f.key, f.at + d * 0.60, f.at + d * 1.75, EMBER * 0.9, self.fx.time - dt * (1.0 - k as f32 / 6.0));
                 }
             }
             if !f.done && f.t > SWEEP * 0.5 {
@@ -409,7 +409,7 @@ impl Game {
                 for id in &f.ids {
                     if let Some(i) = self.foes.iter().position(|q| q.id == *id && q.alive()) {
                         let at = self.foes[i].center();
-                        self.hurt_foe(i, Hit { dmg: f.dmg, poise: 8.0, from: f.at, at, push: 0.6, elem: None, weight: 0.5, by: By::Claude, magic: true });
+                        self.hurt_foe(i, Hit { dmg: f.dmg, poise: 8.0, from: f.at, at, push: 0.6, elem: None, weight: 0.5, by: By::Aldovic, magic: true });
                     }
                 }
             }
@@ -493,7 +493,7 @@ impl Game {
         for (k, s) in [(0.30, 1.0), (0.55, -1.0), (0.78, 1.0)] {
             let m = a.lerp(b, k) + up;
             let d = (f * 0.5 + r * s + Vec3::Y * 0.45 * s).normalize() * 2.6;
-            self.fx.slit(m - d, m + d, CORAL, 0.12, 0.48);
+            self.fx.slit(m - d, m + d, EMBER, 0.12, 0.48);
         }
         let mid = a.lerp(b, 0.5) + up;
         self.reso.lane = Some(Lane { a, b, power: saturate(self.reso.left / LAST) });
@@ -519,15 +519,15 @@ impl Game {
             let Some(i) = self.foes.iter().position(|f| f.id == id) else { continue };
             let (at, r) = (self.foes[i].center(), self.foes[i].radius());
             let d = self.rng.unit3() * (r + 1.4);
-            self.fx.slit(at - d, at + d, CORAL, 0.10, 0.35);
+            self.fx.slit(at - d, at + d, EMBER, 0.10, 0.35);
             self.fx.flakes(at, Vec3::Y * 0.5, SYSTEM * 0.7, 22, 7.0, 0.07);
             self.hurt_foe(i, Hit { dmg, poise: 60.0, from: l.a, at, push: 3.0, elem: None, weight: 1.3, by: By::Hero, magic: true });
         }
         let m = l.a.lerp(l.b, 0.5);
         self.fx.mark(mark::CRACKS, m, 3.6, SYSTEM * 0.7, 3.0, true);
-        self.fx.mark(mark::WAVE, m, 6.0, CORAL * 0.8, 0.6, true);
+        self.fx.mark(mark::WAVE, m, 6.0, EMBER * 0.8, 0.6, true);
         self.fx.dust_ring(m, Vec3::new(0.50, 0.47, 0.42), 20, 2.6, 7.0);
-        self.fx.light(m + Vec3::Y, 14.0, CORAL * 1.2, 0.4);
+        self.fx.light(m + Vec3::Y, 14.0, EMBER * 1.2, 0.4);
         self.fx.jolt(0.75);
         self.fx.ui("sever_hit");
         self.shout("Full stop.");

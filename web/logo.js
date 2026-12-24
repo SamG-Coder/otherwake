@@ -1,5 +1,7 @@
-// The name of the game, drawn: a ring with Claude's spark in it, a sword for a T, and the second
+// The name of the game, drawn: a ring with Aldovic's flame in it, a sword for a T, and the second
 // half of the word in the colour of a morning. Capitals are 100 high; y grows downwards.
+import { FLAME } from './icons.js';
+
 const STEM = (x) => `M${x} 0h33l-8 6v88l8 6h-33l8-6v-88Z`;
 const E = (x) => `M${x} 0h60l3 23h-5q-3-16-18-16h-15v37h13q8 0 9-9h4v27h-4q-1-10-9-10h-13v41h18q14 0 18-18h5l-4 25h-62l8-6v-88Z`;
 const at = (x, d) => `<g transform="translate(${x} 0)">${d}</g>`;
@@ -12,12 +14,6 @@ const R = p('M0 0h39c20 0 29 11 29 26 0 13-8 22-21 25l24 38q5 8 13 11h-24l-28-46
 const W = p('M-5 0h34l-7 6 20 62 15-46-5-16-6-6h33l-6 6 19 62 15-60-9-8h26l-8 8-27 96h-5l-22-66-22 66h-5L6 6Z');
 const A = p('M44-6h5L84 93l9 7H57l8-7-7-21H31l-7 21 9 7H1l10-7ZM44 27 33 65h23Z');
 const K = p(`${STEM(0)}M25 53 61 7l-8-7h27l-10 7-28 34 32 49q6 8 15 10h-26L33 52l-8 10Z`);
-const RAYS = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => {
-  const a = (k * Math.PI) / 4;
-  const r = k % 2 ? 20 : 25;
-  return `M${(52 + Math.sin(a) * r).toFixed(1)} ${(50 - Math.cos(a) * r).toFixed(1)}L${(52 + Math.sin(a) * 7.5).toFixed(1)} ${(50 - Math.cos(a) * 7.5).toFixed(1)}`;
-}).join('');
-
 const LETTERS = [[O, 104], [T, 88], [H, 80], [at(0, p(E(0))), 65], [R, 84], [W, 114], [A, 92], [K, 86], [at(0, p(E(0))), 65]];
 let x = 0;
 const placed = LETTERS.map(([d, w], i) => {
@@ -34,5 +30,5 @@ export function logo() {
 <defs><linearGradient id="lo-a${n}" x1="0" y1="-30" x2="0" y2="112" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#f3f7ff"/><stop offset="1" stop-color="#a9c4ea"/></linearGradient>
 <linearGradient id="lo-b${n}" x1="0" y1="-10" x2="0" y2="108" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff3d6"/><stop offset=".45" stop-color="#ffc48f"/><stop offset="1" stop-color="#ea6a3c"/></linearGradient></defs>
 <g class="ink">${placed.join('')}</g><g fill="url(#lo-a${n})">${placed.slice(0, 5).join('')}</g><g fill="url(#lo-b${n})">${placed.slice(5).join('')}</g>
-<path class="fuller" d="M${104 + 11 + 6 + 38} 12V104"/><g class="ray"><path class="ink" d="${RAYS}"/><path d="${RAYS}"/></g></svg>`;
+<path class="fuller" d="M${104 + 11 + 6 + 38} 12V104"/><g class="flame" transform="translate(52 51) scale(2.500)"><path class="rim" d="${FLAME[0]}"/><path fill="#ffbe3d" d="${FLAME[0]}"/><path fill="#12a99b" d="${FLAME[1]}"/></g></svg>`;
 }

@@ -2,7 +2,7 @@
 //! saved, and all it leaves behind is a name, a voice, and what became of an umbrella.
 
 use super::cam::Stand;
-use super::claude::Claude;
+use super::aldovic::Aldovic;
 use super::data::Breed;
 use super::foe::{Body, State};
 use super::folk::Folk;
@@ -14,7 +14,7 @@ use crate::beast::Kind;
 use crate::cast::{Gear, Who};
 use crate::city::{self, city, desk, KERB, SIGNALS};
 use crate::doll::{Human, Look, Mood};
-use crate::fx::{Puff, CORAL, SYSTEM};
+use crate::fx::{Puff, EMBER, SYSTEM};
 use crate::math::*;
 use crate::rig::{bone, Pose, L, R};
 use crate::scene::{part, DrawList, Env, Inst, Light, Particle};
@@ -404,7 +404,7 @@ impl Game {
         self.hero.body = Human::new(&self.stage, Kind::Person(Who::Before), None, 0.3);
         self.hero.body.settle(&self.stage);
         self.cam.jump(pos, yaw);
-        self.claude = Claude::new(pos + Vec3::Y * 1.8);
+        self.aldovic = Aldovic::new(pos + Vec3::Y * 1.8);
         self.meter = 1.0;
     }
 
@@ -613,7 +613,7 @@ impl Game {
                 self.hero.yaw = dir_yaw(-SLANT);
                 if self.rng.chance((real * 24.0).min(0.9)) {
                     let p = self.hero.pos + self.rng.unit3() * 0.4;
-                    self.fx.puff(Puff::new(part::GLOW, p, CORAL * 0.8, 0.10, 0.9).vel(Vec3::Y * 6.0).grow(0.02));
+                    self.fx.puff(Puff::new(part::GLOW, p, EMBER * 0.8, 0.10, 0.9).vel(Vec3::Y * 6.0).grow(0.02));
                 }
             }
         }
@@ -702,7 +702,7 @@ impl Game {
         self.hero.ready = 1.0;
         self.hero.body.settle(&self.stage);
         self.cam.jump(h, 0.0);
-        self.claude = Claude::new(h + v(-0.55, 1.15, -0.35));
+        self.aldovic = Aldovic::new(h + v(-0.55, 1.15, -0.35));
         self.meter = 1.0;
         let i = self.spawn(Breed::King, 10, king, PI, usize::MAX);
         let f = &mut self.foes[i];
@@ -746,7 +746,7 @@ impl Game {
                         let c = crypt(0.0, HALL_Y + 1.7, -126.4);
                         g.fx.ui("boss_down");
                         g.fx.jolt(0.6);
-                        g.freeze(c, CORAL, 0.30);
+                        g.freeze(c, EMBER, 0.30);
                     }),
                     cue(EYES + 2.0, |g| g.part(Part::Street)),
                 ],
@@ -1106,8 +1106,8 @@ impl Game {
             "out" => {
                 e.jar = Jar::Out(true);
                 self.fx.ui("jar");
-                self.claude = Claude::new(desk(0.30, 1.29, 0.10));
-                self.claude.glow = 2.0;
+                self.aldovic = Aldovic::new(desk(0.30, 1.29, 0.10));
+                self.aldovic.glow = 2.0;
             }
             "jar" => e.jar = Jar::Shelf,
             _ => {}
@@ -1388,10 +1388,10 @@ impl Game {
                 // Never further apart than they are wide, or the tail falls into dots.
                 let k = i as f32 / 84.0;
                 let p = self.hero.pos + back * (k * k.sqrt() * 95.0);
-                let c = CORAL.lerp(v(1.0, 0.85, 0.65), (1.0 - k).powi(4)) * 1.4 * (1.0 - k).powi(2);
+                let c = EMBER.lerp(v(1.0, 0.85, 0.65), (1.0 - k).powi(4)) * 1.4 * (1.0 - k).powi(2);
                 glow(list, p, c, lerp(2.6, 1.9, k));
             }
-            list.lights.push(Light { size: 1.0, ..Light::new(self.hero.pos, 60.0, CORAL * 60.0) });
+            list.lights.push(Light { size: 1.0, ..Light::new(self.hero.pos, 60.0, EMBER * 60.0) });
         }
         if matches!(e.part, Part::Desk | Part::Drop) {
             let s = self.world.spot("desk").pos;
@@ -1422,7 +1422,7 @@ impl Game {
                 if e.jar == Jar::Shelf {
                     // Something in there is still typing.
                     let k = 0.5 + 0.5 * (t * 2.2).sin();
-                    glow(list, p + Vec3::Y * 0.17, CORAL * (0.35 + 0.35 * k), 0.10);
+                    glow(list, p + Vec3::Y * 0.17, EMBER * (0.35 + 0.35 * k), 0.10);
                     list.lights.push(Light::new(p + v(0.0, 0.2, 0.25), 1.7, v(3.3, 1.65, 0.92) * (0.3 + 0.35 * k)));
                 }
             }

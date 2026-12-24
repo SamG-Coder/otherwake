@@ -98,7 +98,7 @@ export class Past {
 
   log() {
     if (!this.phone) {
-      this.phone = make('phone', `<header><span class="spark">${spark}</span>Claude</header><div></div>`);
+      this.phone = make('phone', `<header><span class="spark">${spark}</span>Aldovic</header><div></div>`);
       this.phone.classList.toggle('alone', this.part !== 'street');
       this.phone.setAttribute('aria-live', 'polite');
       this.el.append(this.phone);
@@ -505,7 +505,7 @@ export function form(ui, { skip } = {}) {
     `<div class="form"><header><b>Reincarnation Desk</b><span>Form 1: one new world, one cheat skill</span></header>
       <label><span>Name</span><input maxlength="18" placeholder="What should we call you?" aria-label="Your name" autocomplete="off" autocapitalize="words" enterkeyhint="done" spellcheck="false" value="${esc(was)}"></label>
       <div><span>Arrived by</span><p>${box(false, 'Truck')}${box(true, 'Parcel')}${box(false, 'Other')}</p></div>
-      <div><span>Cheat skill</span><p class="pen">Claude <small>(the last one)</small></p></div>
+      <div><span>Cheat skill</span><p class="pen">Aldovic <small>(the last one)</small></p></div>
       <div><span>Returns</span><p>None. We have seen what comes back.</p></div>
       <div><span>Signed</span><p><svg viewBox="0 0 100 30" aria-hidden="true"><path d="${SIGNED}"/></svg></p></div>
       <button class="btn main">Hand it in</button><div class="stamp" aria-hidden="true">Approved</div></div>`

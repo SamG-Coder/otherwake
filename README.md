@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://samg-coder.github.io/otherwake/"><img src="docs/banner.jpg" width="100%" alt="Otherwake. The hero and the spark called Claude stand above a green valley with a village, a lake and snowy mountains."></a>
+  <a href="https://samg-coder.github.io/otherwake/"><img src="docs/banner.jpg" width="100%" alt="Otherwake. The hero and the small flame called Aldovic stand above a green valley with a village, a lake and snowy mountains."></a>
 </p>
 
 <p align="center">
@@ -14,24 +14,24 @@
 
 <p align="center">
   <a href="https://github.com/SamG-Coder/otherwake/actions/workflows/ci.yml"><img src="https://github.com/SamG-Coder/otherwake/actions/workflows/ci.yml/badge.svg" alt="Build, test, deploy"></a>
-  <a href="https://samg-coder.github.io/otherwake/"><img src="https://img.shields.io/badge/play-in%20the%20browser-d97757" alt="Play in the browser"></a>
+  <a href="https://samg-coder.github.io/otherwake/"><img src="https://img.shields.io/badge/play-in%20the%20browser-0c746d" alt="Play in the browser"></a>
   <img src="https://img.shields.io/badge/Rust-WebAssembly-3b4a6b" alt="Rust and WebAssembly">
   <img src="https://img.shields.io/badge/graphics-WebGPU-3b4a6b" alt="WebGPU">
   <img src="https://img.shields.io/badge/loaded%20assets-none-3b4a6b" alt="No loaded assets">
 </p>
 
 A rainy night, a phone, a truck. The truck stops in time. The parcel on it is addressed to you. At the
-Reincarnation Desk you may pick one cheat skill, but the good ones are sold out. What is left is a small warm
-light called Claude. Then you wake up on a hill in another world, and it looks like an anime.
+Reincarnation Desk you may pick one cheat skill, but the good ones are sold out. What is left is a small
+flame called Aldovic. Then you wake up on a hill in another world, and it looks like an anime.
 
 **Otherwake** is a third-person action RPG that runs in a browser tab. It is written in Rust, compiled to
 WebAssembly and drawn with WebGPU. No picture, model, sound or font is ever loaded: the landscape, the
 people, the monsters and the orchestra are all worked out by code when the page opens.
 
 <p align="center">
-  <a href="https://samg-coder.github.io/otherwake/trailer.html"><img src="docs/preview.webp" width="100%" alt="Scenes from the trailer: a stone giant, a sword fight, three lances of ice, a close-up of two eyes, a sleeping king who stands up"></a>
+  <a href="https://samg-coder.github.io/otherwake/trailer.html"><img src="docs/preview.webp" width="100%" alt="Scenes from the game: a truck in the rain, a manga page, a run through poppies, a stone giant, sword fights, a small flame that is not for sale, a close-up of two eyes"></a>
   <br>
-  <sub>Click the picture for the whole trailer, with sound.</sub>
+  <sub>Click the picture for the trailer, with sound. It was made before Aldovic had this name and this flame.</sub>
 </p>
 
 ## What is in it
@@ -42,7 +42,7 @@ people, the monsters and the orchestra are all worked out by code when the page 
     <td width="50%"><img src="docs/parcel.jpg" alt="A violet gate with wolves around it stands in a meadow. The delivery slip next to it reads Torn Gate, somebody else's bad dream, folded up very small"></td>
   </tr>
   <tr>
-    <td valign="top"><b>It begins with the last walk home.</b> Neon in the rain, a cat in a box, and a chat with Claude about superpowers. Then a manga page turns, and there is a queue.</td>
+    <td valign="top"><b>It begins with the last walk home.</b> Neon in the rain, a cat in a box, and a chat with Aldovic about superpowers. Then a manga page turns, and there is a queue.</td>
     <td valign="top"><b>Parcels from the Reincarnation Desk.</b> Returned cheat skills come down on small umbrellas. Shake one, listen, and decide whether to open it. There are 28 curses, gifts and events, and every curse has a bright side and a way out.</td>
   </tr>
   <tr>
@@ -51,11 +51,11 @@ people, the monsters and the orchestra are all worked out by code when the page 
   </tr>
   <tr>
     <td valign="top"><b>You are not the only one.</b> Others were sent here too, and they did get the good skills: infinite mana without any aim, a holy sword that does not let go, a day that starts over. They wander through the valley and could use some help, and two of them will come along.</td>
-    <td valign="top"><b>And one who got nothing.</b> The Collector borrows what others were given, very politely, and always returns it. One night he asks for Claude, and without Claude the colours are gone.</td>
+    <td valign="top"><b>And one who got nothing.</b> The Collector borrows what others were given, very politely, and always returns it. One night he asks for Aldovic, and without Aldovic the colours are gone.</td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/fight.jpg" alt="A sword fight with goblins at night, with the path of the blade drawn as a bright crescent"></td>
-    <td width="50%"><img src="docs/claude.jpg" alt="The window in which Claude turns a typed sentence into a spell"></td>
+    <td width="50%"><img src="docs/aldovic.jpg" alt="The window in which Aldovic turns a typed sentence into a spell"></td>
   </tr>
   <tr>
     <td valign="top"><b>Sword fights with timing.</b> Chains of blows, heavy strikes, parries, and dodges at the last moment that are answered with a counter. Blows land like drawn key frames.</td>
@@ -66,7 +66,7 @@ people, the monsters and the orchestra are all worked out by code when the page 
     <td><img src="docs/king.jpg" alt="The Unwaking King stands before his throne, with his name in large letters"></td>
   </tr>
   <tr>
-    <td valign="top"><b>Resonance.</b> Every clean blow, parry and late dodge brings you and Claude more into step. When the rings meet, you fight as one for twelve seconds.</td>
+    <td valign="top"><b>Resonance.</b> Every clean blow, parry and late dodge brings you and Aldovic more into step. When the rings meet, you fight as one for twelve seconds.</td>
     <td valign="top"><b>A story in eight chapters.</b> Slimes, wolves, a stone warden, and a castle under the mountain with a king who has slept for four hundred years.</td>
   </tr>
   <tr>
@@ -83,9 +83,9 @@ The story should take about an hour. Around it there are levels and stats, title
 fallen bosses that rise again as Echoes and fight for you. When it is over, rifts open in the valley. The game
 saves by itself, in your browser. Everything that was ever in a parcel is listed in the System.
 
-## The Claude in this game is pretend
+## Aldovic is a character, not a service
 
-Claude is a character here, not a service. Everything it says and does is written into the game: there is
+Aldovic is part of the story, and no AI service is behind the small flame. Everything it says and does is written into the game: there is
 no network traffic, no account and no key, and it works offline. It still reads the situation, answers
 typed questions, warns you of attacks and turns descriptions into spells.
 
@@ -121,11 +121,11 @@ on a computer with a reasonably modern graphics card, or on a recent phone or ta
 | Space | Jump |
 | X or middle mouse | Lock on to an enemy |
 | E | Talk, take, open, touch |
-| **T or Enter** | **Talk to Claude in your own words** |
-| Q | Claude helps at once: heals, shields or shoots |
-| R | Extended Thinking: time slows and weak points show |
+| **T or Enter** | **Talk to Aldovic in your own words** |
+| Q | Aldovic helps at once: heals, shields or shoots |
+| R | Long Thought: time slows and weak points show |
 | F | Bind what is left of a strong enemy, call it, send it back |
-| **V** | **Resonance, once you and Claude are in step; V again ends it with one blow** |
+| **V** | **Resonance, once you and Aldovic are in step; V again ends it with one blow** |
 | 1 2 3 4 | Cast a spell |
 | H, Tab, M, Esc | Red Draught, the System, the map, pause |
 
@@ -145,8 +145,8 @@ All of these can be changed under Esc, Controls.
 | Crosshair | Lock on to an enemy |
 | The four squares | Cast a spell |
 | Blue button | Talk, take, open, touch; it appears when there is something to do |
-| Speech bubble, hexagon, map, bars | Talk to Claude in your own words, the System, the map, pause |
-| The row at the bottom | Red Draught, Claude helps, Extended Thinking, Echo, Resonance |
+| Speech bubble, hexagon, map, bars | Talk to Aldovic in your own words, the System, the map, pause |
+| The row at the bottom | Red Draught, Aldovic helps, Long Thought, Echo, Resonance |
 
 Under Settings, Controls there are the size of the buttons, the speed of the view, and the stick for the
 right thumb. From the home screen the game opens without the bars of the browser.
@@ -163,9 +163,9 @@ So far that has only been tried with a simulated gamepad, not with a real one.
 | --- | --- |
 | Sticks | Walk, look around; left stick pressed: Resonance, right stick pressed: lock on |
 | A, B, X, Y | Jump, dodge (hold to sprint), use, Red Draught |
-| RT, LT, RB | Strike, guard, Claude helps |
+| RT, LT, RB | Strike, guard, Aldovic helps |
 | LB with A, B, X, Y | The four spells |
-| D-pad | Up: Claude, with things to ask. Down: Echoes. Left: the System. Right: Extended Thinking |
+| D-pad | Up: Aldovic, with things to ask. Down: Echoes. Left: the System. Right: Long Thought |
 | View, Menu | The map, pause |
 
 </details>
@@ -175,7 +175,7 @@ So far that has only been tried with a simulated gamepad, not with a real one.
 ```mermaid
 flowchart LR
   subgraph wasm["Rust, compiled to WebAssembly"]
-    core["<b>core</b><br>world, bodies, animation,<br>fights, story, Claude"]
+    core["<b>core</b><br>world, bodies, animation,<br>fights, story, Aldovic"]
     render["<b>render</b><br>wgpu and WGSL"]
     bridge["<b>web</b><br>the thin layer between"]
     core --> bridge
@@ -193,7 +193,7 @@ flowchart LR
 
 | Part | What it holds |
 | --- | --- |
-| `crates/core` | The game itself, without any graphics API: terrain, meshes, bodies, animation, fights, story, Claude |
+| `crates/core` | The game itself, without any graphics API: terrain, meshes, bodies, animation, fights, story, Aldovic |
 | `crates/render` | The renderer (wgpu): shadows, sky and clouds, ambient light, water, grass, fog, exposure |
 | `crates/web` | The thin layer between the two and the page |
 | `web` | The page: windows, HUD, touch controls, gamepad, sound and music, all of it plain JavaScript |
@@ -205,8 +205,8 @@ flowchart LR
 figures), `face.wgsl` (eyes, brows and mouths, drawn anew for every pixel), `scene.wgsl` (ink lines and
 auras), `fx.wgsl` (blasts, bolts and magic circles) and `lighting.wgsl` (the painted world).
 
-**Claude** lives in `crates/core/src/game/claude`: `words.rs` reads what was typed, `mind.rs` and `extra.rs`
-decide what it means and answer, `lore.rs` holds what Claude knows, and `../spell.rs` turns words into
+**Aldovic** lives in `crates/core/src/game/aldovic`: `words.rs` reads what was typed, `mind.rs` and `extra.rs`
+decide what it means and answer, `lore.rs` holds what Aldovic knows, and `../spell.rs` turns words into
 magic.
 
 **The opening** is in `crates/core/src/city.rs` (the street, the truck, the desk), `game/past.rs` (what happens
@@ -247,7 +247,7 @@ cargo test -p otherwake-core -p otherwake-render -p otherwake-serve
 ```
 
 Among them are a test player who finishes the whole story, opens every parcel and wins every duel, hundreds of
-questions for Claude, and a check of every shader. [GitHub Actions](.github/workflows/ci.yml) runs them for every change, together with Clippy
+questions for Aldovic, and a check of every shader. [GitHub Actions](.github/workflows/ci.yml) runs them for every change, together with Clippy
 and the browser build. When all of it passes on `main`, the game goes online on GitHub Pages by itself.
 
 ## If something is wrong
@@ -263,5 +263,4 @@ and the browser build. When all of it passes on `main`, the game goes online on 
 
 ## About
 
-A fan project, not an official product of Anthropic and not affiliated with it. The game is a bow to the
-isekai genre and its long titles. Its people, monsters, places and pictures are its own.
+A fan project: the game is a bow to the isekai genre and its long titles. Its people, monsters, places and pictures are its own.

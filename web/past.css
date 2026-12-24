@@ -85,7 +85,7 @@ body:has(.manga) #skip { background: rgb(12 11 16 / 0.88); padding: 0.45rem 0.9r
 .form .pen { font-size: 1.4rem; font-style: italic; color: #26447a; }
 .form .pen small { font-size: 0.78em; color: #6d5a49; }
 .form input { width: 100%; padding: 0.3rem 0.5rem; margin: 0.35rem 0; font: italic 1.7rem/1.25 var(--f-book); color: #26447a; background: rgb(38 68 122 / 0.07); border: 0; border-bottom: 0.14rem solid #26447a; user-select: text; -webkit-user-select: text; }
-.form input:focus { background: rgb(217 119 87 / 0.16); border-color: rgb(196 92 60); }
+.form input:focus { background: rgb(222 150 34 / 0.16); border-color: rgb(168 104 14); }
 .form input::placeholder { color: #8a8578; font-size: 0.82em; }
 .form .tick { display: inline-grid; place-items: center; width: 1.05em; height: 1.05em; margin-right: 0.4em; vertical-align: -0.16em; border: 0.1em solid #31261d; }
 .form .tick.on { color: #b3402a; }
@@ -94,7 +94,7 @@ body:has(.manga) #skip { background: rgb(12 11 16 / 0.88); padding: 0.45rem 0.9r
 .form svg[viewBox="0 0 100 30"] { display: block; height: 2.5rem; overflow: visible; }
 .form svg[viewBox="0 0 100 30"] path { fill: none; stroke: #26447a; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .form .btn { display: block; margin: 1.2rem 0 0 auto; padding: 0.5rem 2.2rem; background: #31261d; border-color: #31261d; color: #fff8ec; font-size: 1.15rem; }
-.form .btn:focus { background: rgb(190 84 52); border-color: rgb(190 84 52); color: #fff; box-shadow: 0 0 0 0.18rem rgb(var(--coral) / 0.4); }
+.form .btn:focus { background: rgb(168 104 14); border-color: rgb(168 104 14); color: #fff; box-shadow: 0 0 0 0.18rem rgb(var(--coral) / 0.4); }
 .form .stamp { position: absolute; left: 50%; bottom: 1rem; padding: 0.15rem 1.3rem 0.1rem; rotate: -9deg; translate: -72% 0; border: 0.26rem solid #b3322a; border-radius: 0.4rem; color: #b3322a; font: 700 2.6rem/1.2 var(--f-sys); letter-spacing: 0.12em; text-transform: uppercase; opacity: 0; pointer-events: none; }
 .done .form .stamp { animation: stamped 0.2s cubic-bezier(0.6, 0, 0.9, 0.4) forwards; }
 @keyframes handed { from { transform: translateY(60vh) rotate(7deg); } }

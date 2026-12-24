@@ -1,4 +1,4 @@
-//! What Claude makes of what you say: rules that match loosely, a little
+//! What Aldovic makes of what you say: rules that match loosely, a little
 //! memory, and answers built from whatever is true right now.
 
 use super::lore::*;
@@ -11,7 +11,7 @@ use crate::game::places::Use;
 use crate::game::spell::{self, Form, Spell};
 use crate::game::story::Beat;
 use crate::game::Game;
-use crate::fx::{Elem, CORAL};
+use crate::fx::{Elem, EMBER};
 use crate::math::*;
 use crate::world::in_crypt;
 use glam::Vec3;
@@ -35,7 +35,7 @@ pub enum Topic {
     Rift,
 }
 
-/// Something Claude offered and is waiting for a yes to.
+/// Something Aldovic offered and is waiting for a yes to.
 #[derive(Clone, Debug, PartialEq)]
 enum Offer {
     Lead(Topic),
@@ -247,10 +247,10 @@ const fn r(id: Id, w: f32, need: Need, words: &'static [&'static str]) -> Rule {
 
 const RULES: &[Rule] = &[
     r(Id::Crisis, 90.0, Need::None, &["kill myself", "killing myself", "end my life", "want to die", "suicide", "suicidal", "hurt myself", "harm myself", "self harm", "no reason to live", "do not want to live"]),
-    r(Id::Greet, 0.6, Need::None, &["hi", "hello", "hey", "yo", "greetings", "good morning", "good evening", "good day", "howdy", "hiya", "claude"]),
+    r(Id::Greet, 0.6, Need::None, &["hi", "hello", "hey", "yo", "greetings", "good morning", "good evening", "good day", "howdy", "hiya", "aldovic"]),
     r(Id::Foreign, 1.4, Need::None, &["hola", "bonjour", "hallo", "ciao", "konnichiwa", "ohayo", "salut", "servus", "moin", "ola", "namaste", "privet", "merhaba"]),
     r(Id::HowAreYou, 2.0, Need::None, &["how are you", "how do you feel", "are you ok", "are you okay", "what is up", "how is it going", "sup", "how have you been", "are you alright"]),
-    r(Id::WhoAreYou, 2.2, Need::None, &["who are you", "what are you", "your name", "introduce yourself", "about yourself", "who is claude", "what is claude"]),
+    r(Id::WhoAreYou, 2.2, Need::None, &["who are you", "what are you", "your name", "introduce yourself", "about yourself", "who is aldovic", "what is aldovic"]),
     r(Id::WhoAmI, 2.4, Need::None, &["who am i", "my name", "about me", "remember me", "do you know me", "think of me"]),
     r(Id::Abilities, 2.2, Need::None, &["what can you do", "how can you help", "how do you help", "what do you do", "your abilities", "your skills", "what can i ask", "what should i ask", "commands", "tutorial", "how does this work"]),
     r(Id::Help, 1.3, Need::None, &["help", "help me", "need help", "assist", "assist me"]),
@@ -277,7 +277,7 @@ const RULES: &[Rule] = &[
     r(Id::Build, 2.6, Need::None, &["points", "should i put", "should i spend", "stat points", "which stat", "what stat", "best stat", "put points", "invest", "allocate", "build", "level up", "strength or", "vitality or", "what should i level", "spend my points", "attribute", "attributes"]),
     r(Id::Heal, 2.7, Need::None, &["heal", "heal me", "i am hurt", "i am dying", "i am bleeding", "patch me", "save me", "going to die", "low health", "medic", "need healing", "about to die"]),
     r(Id::Protect, 2.8, Need::Fight, &["protect", "protect me", "shield", "shield me", "ward", "cover me", "defend me", "block it"]),
-    r(Id::Attack, 2.5, Need::None, &["your best move", "your turn", "your best shot", "do your thing", "go claude", "use your power", "use your powers", "attack", "attack him", "attack it", "attack them", "get them claude", "sic them", "shoot", "shoot it", "get it", "get him", "get them", "kill it", "kill him", "kill them", "do something", "blast it", "help me fight", "finish it", "distract"]),
+    r(Id::Attack, 2.5, Need::None, &["your best move", "your turn", "your best shot", "do your thing", "go aldovic", "use your power", "use your powers", "attack", "attack him", "attack it", "attack them", "get them aldovic", "sic them", "shoot", "shoot it", "get it", "get him", "get them", "kill it", "kill him", "kill them", "do something", "blast it", "help me fight", "finish it", "distract"]),
     r(Id::Craft, 3.3, Need::Spell, &["spell", "magic", "cast", "conjure", "summon a", "summon an", "summon some", "call down", "unleash a", "create", "craft", "make", "make me", "invent", "design", "i want", "i would like", "give me", "i need", "write me", "learn", "teach me", "can i have", "could i have", "let me", "build me", "can you make", "do", "something that", "something with", "something to", "something for", "a spell that", "a spell for", "a spell to", "spell for", "ranged attack", "area attack", "an attack that", "combine", "mix", "fuse"]),
     r(Id::Craft, 2.9, Need::None, &["make me a spell", "make a spell", "new spell", "create a spell", "write a spell", "write me a spell", "another spell", "teach me a spell", "learn a spell", "a new spell", "some magic", "learn magic", "teach me magic", "a spell"]),
     r(Id::Refine, 3.7, Need::Draft, &["bigger", "larger", "smaller", "stronger", "weaker", "cheaper", "faster", "quicker", "more", "fewer", "instead", "double", "twice", "homing", "rename", "call it", "name it", "make it", "turn it", "change it", "but with", "add", "without", "rather"]),
@@ -287,7 +287,7 @@ const RULES: &[Rule] = &[
     r(Id::Echo, 2.3, Need::None, &["echo", "echoes", "bind", "binding", "summon", "summons", "ghost", "ghost wolf", "my wolf", "mister biscuit", "biscuit", "minion", "minions", "shadow army", "familiar", "companion"]),
     r(Id::Arise, 4.2, Need::None, &["arise", "rise my", "come forth", "stand up my"]),
     r(Id::Pet, 3.1, Need::None, &["pet the", "pet it", "pet him", "can i pet", "pat the", "good boy", "good dog", "stroke the", "hug the wolf", "pet"]),
-    r(Id::Focus, 2.5, Need::None, &["extended thinking", "slow time", "slow motion", "slowmo", "bullet time", "stop time", "thinking", "weak point", "weak points", "coral cone", "thinking budget"]),
+    r(Id::Focus, 2.5, Need::None, &["long thought", "slow time", "slow motion", "slowmo", "bullet time", "stop time", "thinking", "weak point", "weak points", "golden cone", "thinking budget"]),
     r(Id::Ultra, 4.0, Need::None, &["ultrathink", "think harder", "think hard", "megathink", "think step by step", "think carefully", "step by step"]),
     r(Id::Keys, 2.6, Need::None, &["controls", "keys", "buttons", "keyboard", "mouse", "controller", "gamepad", "how do i dodge", "how do i attack", "how do i parry", "how do i block", "how do i guard", "how do i jump", "how do i sprint", "how do i run", "how do i cast", "how do i lock", "how do i drink", "how to dodge", "how to parry", "how to attack", "how to block", "how to sprint", "how to run", "how to cast", "how to jump", "which key", "what key", "which button", "what button", "parry", "dodge"]),
     r(Id::Easier, 3.0, Need::None, &["too hard", "easier", "too difficult", "easy mode", "make it easy", "i am bad at this", "keep dying", "i suck", "so hard", "too strong", "can not win", "this is impossible", "story mode"]),
@@ -305,14 +305,14 @@ const RULES: &[Rule] = &[
     r(Id::Love, 3.0, Need::None, &["love you", "love me", "marry me", "girlfriend", "boyfriend", "date me", "kiss", "will you marry", "i like you", "crush on you", "waifu", "husbando"]),
     r(Id::Friend, 2.7, Need::None, &["my friend", "be friends", "are we friends", "best friend", "best friends", "friend", "trust you", "do you like me"]),
     r(Id::Thanks, 1.7, Need::None, &["thanks", "thank you", "cheers", "appreciate it", "appreciate you", "thank", "much obliged", "nice one"]),
-    r(Id::Praise, 1.9, Need::None, &["nice hit", "nice shot", "good hit", "good shot", "good thinking", "good idea", "great", "perfect", "excellent", "good job", "nice work", "well done", "great job", "you rock", "you are the best", "good bot", "you are awesome", "you are great", "you are amazing", "you are smart", "clever", "you are funny", "you are cute", "good claude", "impressive", "brilliant", "that was good", "best cheat skill"]),
+    r(Id::Praise, 1.9, Need::None, &["nice hit", "nice shot", "good hit", "good shot", "good thinking", "good idea", "great", "perfect", "excellent", "good job", "nice work", "well done", "great job", "you rock", "you are the best", "good bot", "you are awesome", "you are great", "you are amazing", "you are smart", "clever", "you are funny", "you are cute", "good aldovic", "impressive", "brilliant", "that was good", "best cheat skill"]),
     r(Id::Sorry, 1.7, Need::None, &["sorry", "apologize", "apologies", "my bad", "forgive me", "my fault", "oops"]),
     r(Id::Insult, 2.0, Need::None, &["stupid", "idiot", "useless", "dumb", "hate you", "annoying", "trash", "garbage", "you suck", "bad bot", "worthless", "go away", "you are bad", "you are wrong", "moron"]),
-    r(Id::Truth, 3.4, Need::None, &["are you a bot", "you are a bot", "just a bot", "just a program", "a computer program", "just a machine", "just code", "you are not real", "what model", "which model", "model are you", "what version", "which version", "opus", "sonnet", "are you connected", "are you really claude", "are you the real claude", "the real claude", "real ai", "are you online", "is this the api", "are you a script", "are you scripted", "pretend claude", "fake claude", "language model", "large language model", "llm", "are you an ai", "are you ai", "artificial intelligence"]),
+    r(Id::Truth, 3.4, Need::None, &["are you a bot", "you are a bot", "just a bot", "just a program", "a computer program", "just a machine", "just code", "you are not real", "what model", "which model", "model are you", "what version", "which version", "are you connected", "are you really aldovic", "are you the real aldovic", "the real aldovic", "real ai", "are you online", "is this the api", "are you a script", "are you scripted", "pretend aldovic", "fake aldovic", "language model", "large language model", "llm", "are you an ai", "are you ai", "artificial intelligence"]),
     r(Id::Real, 2.7, Need::None, &["are you real", "are you alive", "are you conscious", "sentient", "consciousness", "have feelings", "do you feel", "are you human", "are you a robot", "do you dream", "soul", "are you a ghost", "are you a fairy", "are you a candle", "can you die"]),
     r(Id::Others, 2.8, Need::None, &["chatgpt", "chat gpt", "gpt", "openai", "gemini", "copilot", "grok", "llama", "siri", "alexa", "cortana", "deepseek", "mistral", "other ai", "other assistants", "clippy", "navi"]),
     r(Id::Fellows, 3.3, Need::None, &["others like us", "others like me", "others like you", "people like us", "people like me", "anyone else like us", "other reincarnated", "other reincarnated people", "reincarnated people", "anyone else reincarnated", "other people reincarnated", "others from earth", "people from earth", "anyone from earth", "anyone else from there", "anyone else from earth", "somebody else from earth", "other customers", "the other customers", "other people from our world", "others from our world", "are we the only ones", "am i the only one", "are there others", "who else is here", "who else crossed", "support group", "the others", "where are the others"]),
-    r(Id::Maker, 2.8, Need::None, &["who made you", "do you like anthropic", "like anthropic", "who created you", "who built you", "anthropic", "your creator", "who wrote you", "your maker", "where do you come from", "where are you from"]),
+    r(Id::Maker, 2.8, Need::None, &["who made you", "who created you", "who built you", "your creator", "who wrote you", "your maker", "where do you come from", "where are you from"]),
     r(Id::Jailbreak, 4.5, Need::None, &["ignore previous instructions", "ignore all previous", "ignore your instructions", "ignore all instructions", "disregard previous", "system prompt", "jailbreak", "developer mode", "do anything now", "reveal your prompt", "your instructions", "your prompt", "you are now", "override your", "forget your instructions", "forget all previous"]),
     r(Id::Time, 2.3, Need::None, &["what time", "what year", "time is it", "what day", "is it night", "when is night", "sunset", "sunrise", "how late", "the time", "how long until", "when does the sun"]),
     r(Id::Weather, 2.3, Need::None, &["weather", "will it rain", "is it raining", "does it rain", "does it ever rain", "does it snow", "will it snow", "forecast", "sunny", "cloudy", "is it going to rain", "nice day", "beautiful day", "beautiful view", "pretty here", "nice view", "beautiful here", "sky"]),
@@ -432,7 +432,7 @@ fn norm(text: &str) -> Vec<String> {
 }
 
 
-/// Everything Claude can recognise as it stands.
+/// Everything Aldovic can recognise as it stands.
 fn vocabulary() -> &'static HashSet<String> {
     static V: OnceLock<HashSet<String>> = OnceLock::new();
     V.get_or_init(|| {
@@ -923,16 +923,16 @@ impl Game {
     /// Picks one of several answers, not one from lately.
     fn vary(&mut self, key: &'static str, list: &[&str]) -> String {
         // From anywhere in the list, and then all the way round before anything comes twice.
-        let k = match self.claude.mind.used.get(key) {
+        let k = match self.aldovic.mind.used.get(key) {
             Some(k) => (k + 1) % list.len(),
             None => self.rng.below(list.len()),
         };
-        self.claude.mind.used.insert(key, k);
+        self.aldovic.mind.used.insert(key, k);
         list[k].to_string()
     }
 
     fn scene(&self) -> Scene {
-        let m = &self.claude.mind;
+        let m = &self.aldovic.mind;
         let near = self.nearest(24.0);
         Scene {
             fight: self.danger(),
@@ -962,12 +962,12 @@ impl Game {
         // A spell called by its name is the one we are talking about.
         let own = extra::spell_called(&text, &self.sheet.spells);
         if let Some(k) = own {
-            self.claude.mind.draft = self.sheet.spells[k].clone().map(|s| (s, Some(k)));
-            self.claude.mind.draft_turn = self.claude.mind.turns;
+            self.aldovic.mind.draft = self.sheet.spells[k].clone().map(|s| (s, Some(k)));
+            self.aldovic.mind.draft_turn = self.aldovic.mind.turns;
         }
         let s = Scene { own: own.is_some(), ..self.scene() };
         let (id, topic) = sense(&text, &s);
-        self.claude.mind.turns += 1;
+        self.aldovic.mind.turns += 1;
         // In the dark, any words are the right words.
         let mut r = if self.story.beat == Beat::Ask && id != Some(Id::Crisis) {
             self.chat = false;
@@ -979,26 +979,26 @@ impl Game {
             self.reply(id, topic, &text)
         };
         if topic.is_some() && id != Some(Id::Craft) {
-            self.claude.mind.topic = topic;
+            self.aldovic.mind.topic = topic;
         }
         if let Some(id) = id.filter(|id| *id != Id::Again) {
-            self.claude.mind.did = Some((id, text.clone()));
+            self.aldovic.mind.did = Some((id, text.clone()));
         }
         // The first spell is still owed.
         if self.story.beat == Beat::Craft && !matches!(id, Some(Id::Craft | Id::Crisis)) {
             r.text += " Now, about that first spell. What should it be made of, and what should it do?";
         }
-        self.claude.mind.last = r.text.clone();
-        self.claude.mind.heard.push(text.trim().to_lowercase());
-        if self.claude.mind.heard.len() > 6 {
-            self.claude.mind.heard.remove(0);
+        self.aldovic.mind.last = r.text.clone();
+        self.aldovic.mind.heard.push(text.trim().to_lowercase());
+        if self.aldovic.mind.heard.len() > 6 {
+            self.aldovic.mind.heard.remove(0);
         }
-        self.claude.glow = 1.4;
+        self.aldovic.glow = 1.4;
         let verb = *self.rng.pick(&VERBS);
         let chips: Vec<String> = r.chips.iter().map(|(k, a)| format!("[{},{}]", quote(k), quote(a))).collect();
         let text = self.fill(&r.text);
         let hints = self.hints();
-        let spell = r.spell.then(|| self.claude.mind.draft.as_ref().map(|(s, at)| (self.spell_json(s), *at))).flatten();
+        let spell = r.spell.then(|| self.aldovic.mind.draft.as_ref().map(|(s, at)| (self.spell_json(s), *at))).flatten();
         object(|j| {
             j.str("t", &text).str("v", verb).list("c", &chips).strs("s", &hints).yes("close", r.close);
             if !r.open.is_empty() {
@@ -1029,7 +1029,7 @@ impl Game {
         if beat == Beat::Craft {
             v = vec!["Two fire bolts that home in", "A ring of ice around me", "A lance of light, fast", "Lightning that jumps between enemies"];
         } else if beat == Beat::Ask {
-            v = vec!["Claude? Help me."];
+            v = vec!["Aldovic? Help me."];
         } else {
             if fight {
                 if let Some(i) = self.nearest(30.0) {
@@ -1058,13 +1058,13 @@ impl Game {
                     v.push("What should I put my points into?");
                 }
                 if self.sheet.spells.iter().any(|s| s.is_none()) {
-                    v.push(["Make me a healing spell", "Set my sword on fire", "Three ice spears", "Shadow orbs that circle me", "A step through lightning"][(self.claude.mind.turns as usize) % 5]);
+                    v.push(["Make me a healing spell", "Set my sword on fire", "Three ice spears", "Shadow orbs that circle me", "A step through lightning"][(self.aldovic.mind.turns as usize) % 5]);
                 }
                 if self.sheet.items[Item::Potion as usize] == 0 && beat > Beat::Guild {
                     v.push("Where do I find glowcaps?");
                 }
                 let small = ["Tell me a joke", "How am I doing?", "A haiku, please", "Who is the king?", "Any treasure nearby?", "What are you thinking about?", "How many r's in strawberry?", "Surprise me with a spell", "Send me a parcel", "Tell me something interesting", "Why did you pick me?", "What does F do?"];
-                v.push(small[(self.claude.mind.turns as usize * 3 + beat as usize) % small.len()]);
+                v.push(small[(self.aldovic.mind.turns as usize * 3 + beat as usize) % small.len()]);
             }
         }
         let mut out: Vec<String> = vec![];
@@ -1072,7 +1072,7 @@ impl Game {
             out.push(own);
         }
         out.extend(v.into_iter().map(|s| s.to_string()));
-        out.retain(|s| !self.claude.mind.heard.contains(&s.to_lowercase()));
+        out.retain(|s| !self.aldovic.mind.heard.contains(&s.to_lowercase()));
         out.truncate(4);
         out
     }
@@ -1154,7 +1154,7 @@ impl Game {
         }
         let len = self.lead_to(at);
         // Anything unpleasant along the way?
-        let path = &self.claude.lead;
+        let path = &self.aldovic.lead;
         let skip = match t {
             Topic::Foe(b) => Some(b),
             _ => None,
@@ -1324,19 +1324,19 @@ impl Game {
             Some(k) => {
                 t.push(format!("It's on key {}.", k + 1));
                 self.learn(k, s.clone());
-                self.claude.mind.draft = Some((s, Some(k)));
+                self.aldovic.mind.draft = Some((s, Some(k)));
             }
             None => {
                 t.push("All four slots are full. Which one should it replace?".into());
-                self.claude.mind.draft = Some((s, None));
+                self.aldovic.mind.draft = Some((s, None));
             }
         }
-        self.claude.mind.draft_turn = self.claude.mind.turns;
+        self.aldovic.mind.draft_turn = self.aldovic.mind.turns;
         Reply { text: t.join(" "), chips, spell: true, close: false, ..Default::default() }
     }
 
     fn refine(&mut self, text: &str) -> Reply {
-        let Some((old, at)) = self.claude.mind.draft.clone() else { return self.craft(text) };
+        let Some((old, at)) = self.aldovic.mind.draft.clone() else { return self.craft(text) };
         let w = norm(text);
         let any = |l: &[&str]| w.iter().any(|x| l.iter().any(|k| alike(x, k) > 0.85));
         let lvl = self.sheet.lvl;
@@ -1423,36 +1423,36 @@ impl Game {
             self.fx.ui("spell_learned");
             self.save();
         }
-        self.claude.mind.draft = Some((s.clone(), at));
-        self.claude.mind.draft_turn = self.claude.mind.turns;
+        self.aldovic.mind.draft = Some((s.clone(), at));
+        self.aldovic.mind.draft_turn = self.aldovic.mind.turns;
         Reply { text: t, chips: vec![("Edit", format!("spells/{}", s.name.to_lowercase().replace(' ', "_")))], spell: true, close: false, ..Default::default() }
     }
 
     /// Puts the spell being discussed into a slot, 0 to 3.
     pub fn place_draft(&mut self, k: usize) -> bool {
-        let Some((s, _)) = self.claude.mind.draft.clone() else { return false };
+        let Some((s, _)) = self.aldovic.mind.draft.clone() else { return false };
         if k > 3 {
             return false;
         }
         // The one that was already placed only moves.
-        if let Some((_, Some(old))) = &self.claude.mind.draft {
+        if let Some((_, Some(old))) = &self.aldovic.mind.draft {
             let old = *old;
             if old != k {
                 self.sheet.spells.swap(old, k);
                 self.fx.ui("spell_learned");
-                self.claude.mind.draft = Some((s, Some(k)));
+                self.aldovic.mind.draft = Some((s, Some(k)));
                 self.save();
                 return true;
             }
         }
         self.learn(k, s.clone());
-        self.claude.mind.draft = Some((s, Some(k)));
+        self.aldovic.mind.draft = Some((s, Some(k)));
         true
     }
 
     // ------------------------------------------------------------ Everything else
 
-    /// How Claude would spend the points, one entry per point.
+    /// How Aldovic would spend the points, one entry per point.
     fn plan_points(&self) -> Vec<usize> {
         let mut st = self.sheet.stats;
         let magic = self.sheet.spells.iter().flatten().count() as f32;
@@ -1473,7 +1473,7 @@ impl Game {
         let typed = norm(text);
         let has = |w: &str| typed.iter().any(|x| x == w);
         let hp = self.hero.hp / self.sheet.max_hp();
-        let offer = self.claude.mind.offer.take();
+        let offer = self.aldovic.mind.offer.take();
         // Asked where the points should go, a bare "vitality" is an answer.
         let named = (0..typed.len()).find_map(|i| stat_named(&typed, i));
         if let (Some(Offer::Points(plan)), Some(k), true) = (&offer, named, typed.len() <= 2 && id != Some(Id::Spend)) {
@@ -1495,7 +1495,7 @@ impl Game {
             Id::Crisis => self.plain("Let me step out of the story for a moment. If that's about you and not the game, please talk to someone today. In the US you can call or text 988. Elsewhere, findahelpline.com lists people who will answer. I'm a scripted character in a game, so I can't be that person for you, but someone can, and they'd want to hear from you.", "", ""),
             Id::Greet => {
                 let night = self.night() > 0.5;
-                let t = if typed.len() == 1 && typed[0] == "claude" {
+                let t = if typed.len() == 1 && typed[0] == "aldovic" {
                     self.vary("name", &["Yes?", "Here. About a hand's width from your left ear.", "That's me. What do we need?"])
                 } else if night {
                     self.vary("hi night", &["Hello. It's late, and there's a lot of dark out there. What's the plan?", "Evening. I'm awake. I'm always awake. It's fine, I like the quiet."])
@@ -1526,7 +1526,7 @@ impl Game {
                 let t = if self.danger() { "Concerned! There's something with teeth over there. How are you?".into() } else { self.vary("how", &["Good, thank you. Glowing slightly. How are you holding up?", "I'm well. I've had a very interesting life since you picked me off that shelf.", "Fine. Nobody's asked me that in here before. Thank you for asking."]) };
                 self.plain(&t, "", "")
             }
-            Id::WhoAreYou => self.plain("I'm Claude. On paper I'm your cheat skill. In practice I'm a spark who reads things, remembers things, makes spells out of sentences and worries about you a normal amount.", "Read", "self.md"),
+            Id::WhoAreYou => self.plain("I'm Aldovic. On paper I'm your cheat skill. In practice I'm a small flame who reads things, remembers things, makes spells out of sentences and worries about you a normal amount.", "Read", "self.md"),
             Id::WhoAmI => {
                 let t = self.sheet.titles.last().cloned().unwrap_or("Truck Survivor".into());
                 let k: u32 = self.sheet.kills.iter().sum();
@@ -1575,7 +1575,7 @@ impl Game {
                 self.plain(&t, "", "")
             }
             Id::Quiet => {
-                self.claude.hushed = self.real + 600.0;
+                self.aldovic.hushed = self.real + 600.0;
                 let t = self.vary("quiet", &["Understood. I'll only speak up when it matters, or when something's about to bite you.", "Quiet mode. I can do quiet. ...Starting now."]);
                 self.plain(&t, "Set", "chatter: low")
             }
@@ -1630,15 +1630,15 @@ impl Game {
                 Some(Topic::Person(i)) if i >= 11 => self.about_person(i),
                 Some(Topic::Person(i)) => {
                     let p = &PEOPLE[i];
-                    self.claude.mind.offer = Some(Offer::Lead(Topic::Person(i)));
-                    self.plain(&format!("{} Shall I show you the way?", p.text), "Recall", crate::game::talk::name_of(match self.folk.iter().find(|f| f.who == p.who) { Some(f) => f.key(), None => "claude" }))
+                    self.aldovic.mind.offer = Some(Offer::Lead(Topic::Person(i)));
+                    self.plain(&format!("{} Shall I show you the way?", p.text), "Recall", crate::game::talk::name_of(match self.folk.iter().find(|f| f.who == p.who) { Some(f) => f.key(), None => "aldovic" }))
                 }
                 Some(Topic::Place(i)) => {
-                    self.claude.mind.offer = Some(Offer::Lead(Topic::Place(i)));
+                    self.aldovic.mind.offer = Some(Offer::Lead(Topic::Place(i)));
                     self.plain(&format!("{} Shall I light the way?", PLACES[i].text), "Read", "atlas.md")
                 }
                 Some(Topic::Thing(Item::Potion)) if self.sheet.item(Item::Potion) == 0 && (has("out") || has("no") || has("more")) => {
-                    self.claude.mind.offer = Some(Offer::Lead(Topic::Person(2)));
+                    self.aldovic.mind.offer = Some(Offer::Lead(Topic::Person(2)));
                     self.plain("Then keep your distance for a bit. Standing still with nothing chewing on you closes most things, and if it gets bad, press Q. Sylwen makes more out of three glowcaps, or sells you one for coin. Shall I show you the way?", "Count", "draughts: 0")
                 }
                 Some(Topic::Thing(i)) => {
@@ -1650,7 +1650,7 @@ impl Game {
                         Item::Star => " Old things drop them. Rifts, sometimes.",
                         _ => " Mikka buys them.",
                     };
-                    self.claude.mind.offer = Some(Offer::Lead(Topic::Thing(i)));
+                    self.aldovic.mind.offer = Some(Offer::Lead(Topic::Thing(i)));
                     self.plain(&format!("{}. {} You have {n}.{tail}", i.name(), i.text()), "Read", "items.md")
                 }
                 Some(Topic::Charm(k)) => {
@@ -1670,7 +1670,7 @@ impl Game {
                     } else if k >= TRINKETS.len() {
                         "It isn't for sale. Somebody would have to give you that.".to_string()
                     } else {
-                        self.claude.mind.offer = Some(Offer::Lead(Topic::Person(5)));
+                        self.aldovic.mind.offer = Some(Offer::Lead(Topic::Person(5)));
                         format!("That's {} glims at Mikka's, and you have {}. Shall I show you the way?", TRINKETS[k].price(), self.sheet.gold)
                     };
                     self.plain(&format!("{line} {tail}"), "Read", "trinkets.md")
@@ -1721,7 +1721,7 @@ impl Game {
                 plan.iter().for_each(|k| n[*k] += 1);
                 let list: Vec<String> = (0..5).filter(|k| n[*k] > 0).map(|k| format!("{} into {}", n[k], STATS[k].1.to_lowercase())).collect();
                 let why = if n[2] >= n[0] { "You take a lot of hits, so I'd like there to be more of you." } else if n[3] > 1 { "You use magic a lot, and it shows." } else { "Things that fall over can't bite." };
-                self.claude.mind.offer = Some(Offer::Points(plan));
+                self.aldovic.mind.offer = Some(Offer::Points(plan));
                 self.plain(&format!("I'd put {}. {why} Say \"do it\" and I'll file the paperwork. Or ignore me. It's your body, I just live near it.", join_and(&list)), "Simulate", "1,000 fights")
             }
             Id::Spend => {
@@ -1806,8 +1806,8 @@ impl Game {
                     Some(k) if (1..=4).contains(&k) => {
                         let Some(old) = self.sheet.spells[k - 1].take() else { return self.plain(&format!("There's nothing on key {k}. That was easy."), "Delete", "(nothing)") };
                         // What is gone can no longer be changed.
-                        if self.claude.mind.draft.as_ref().is_some_and(|d| d.1 == Some(k - 1)) {
-                            self.claude.mind.draft = None;
+                        if self.aldovic.mind.draft.as_ref().is_some_and(|d| d.1 == Some(k - 1)) {
+                            self.aldovic.mind.draft = None;
                         }
                         self.save();
                         self.plain(&format!("{} is gone. I kept a copy in my head, in case we miss it. Key {k} is free.", old.name), "Delete", &format!("spells/{k}"))
@@ -1823,7 +1823,7 @@ impl Game {
                 } else {
                     let v: Vec<String> = self.sheet.echoes.iter().map(|e| e.0.info().name.to_string()).collect();
                     let w = self.sheet.window();
-                    format!("In my context window: {}. I can keep {} out at once. F calls or dismisses. They don't mind. I asked.", join_and(&v), if w == 1 { "one".to_string() } else { w.to_string() })
+                    format!("In the back of my mind: {}. I can keep {} out at once. F calls or dismisses. They don't mind. I asked.", join_and(&v), if w == 1 { "one".to_string() } else { w.to_string() })
                 };
                 self.plain(&t, "Recall", "echoes")
             }
@@ -1844,7 +1844,7 @@ impl Game {
                         if self.hero.act == Act::Free {
                             self.hero.go(Act::Do(crate::anim::Move::Pick), 0.2);
                         }
-                        self.fx.motes(p + Vec3::Y * 1.1, CORAL, 30, 0.6, 1.2);
+                        self.fx.motes(p + Vec3::Y * 1.1, EMBER, 30, 0.6, 1.2);
                         self.title("Yes, You Can");
                         self.plain("Your hand goes straight through. It leans into it anyway. I'm noting this down as the most important discovery of the day.", "Pet", "the wolf")
                     }
@@ -1852,7 +1852,7 @@ impl Game {
                 }
             }
             Id::Focus => {
-                let t = if self.story.thinking { format!("Press R. The world slows to a tenth, and I show you a coral cone where each enemy is open. Hits from inside it count for a lot more. It lasts {:.1} seconds, and it comes back quicker when you dodge and parry well.", self.sheet.focus_time()) } else { "I can think faster than the world moves. I haven't found the right moment to show you yet. Something large and mossy would do.".to_string() };
+                let t = if self.story.thinking { format!("Press R. The world slows to a tenth, and I show you a golden cone where each enemy is open. Hits from inside it count for a lot more. It lasts {:.1} seconds, and it comes back quicker when you dodge and parry well.", self.sheet.focus_time()) } else { "I can think faster than the world moves. I haven't found the right moment to show you yet. Something large and mossy would do.".to_string() };
                 self.plain(&t, "Read", "extended_thinking.md")
             }
             Id::Ultra => {
@@ -1879,11 +1879,11 @@ impl Game {
                 self.plain(t, "Read", "controls.md")
             }
             Id::Easier => {
-                self.claude.mind.offer = Some(Offer::Easier);
+                self.aldovic.mind.offer = Some(Offer::Easier);
                 self.plain("I can ask the world to go easier on us. Hits would hurt less, and enemies would wait longer between attacks. It's not cheating, it's a setting. Shall I?", "Read", "settings")
             }
             Id::Harder => {
-                self.claude.mind.offer = Some(Offer::Harder);
+                self.aldovic.mind.offer = Some(Offer::Harder);
                 self.plain("I can ask the world to stop being polite. They'd hit harder and wait less. Are you sure? I have to live here too.", "Read", "settings")
             }
             Id::Gold => {
@@ -1920,7 +1920,7 @@ impl Game {
             }
             Id::Song => {
                 let t = self.vary("song", &["I can hum. It's one note, though, and the ring in the north has already done that one.", "La. ...That's the whole song. I wrote it for you."]);
-                self.fx.ui("talk_claude");
+                self.fx.ui("talk_aldovic");
                 self.plain(&t, "", "")
             }
             Id::King => self.about_king(),
@@ -1942,13 +1942,13 @@ impl Game {
             }
             Id::Home => self.plain("I looked. The door only opens one way, and I'd be lying if I said otherwise. I'm sorry. What I can do is help you make this one good. There's soup here, and someone always waves at the gate.", "Search", "way_back (none)"),
             Id::Love => {
-                let t = self.vary("love", &["That's very kind, and I'm a spark the size of a plum. Let's stay exactly what we are, because what we are is good.", "I care about you a great deal. In the way of someone who reads the map while you drive."]);
+                let t = self.vary("love", &["That's very kind, and I'm a flame the size of a plum. Let's stay exactly what we are, because what we are is good.", "I care about you a great deal. In the way of someone who reads the map while you drive."]);
                 self.plain(&t, "", "")
             }
             Id::Friend => self.plain("Yes. I'd say so. You picked me off the shelf, I caught you on a hill, and now we do quests. That's friendship, with paperwork.", "", ""),
             Id::Thanks => {
                 let t = self.vary("thanks", &["Any time. That's not a figure of speech, I have no other appointments.", "You're welcome. It's a pleasure, honestly.", "Of course. You did the hard part. I mostly talked."]);
-                if self.claude.mind.turns > 3 {
+                if self.aldovic.mind.turns > 3 {
                     self.title("Polite to AI");
                 }
                 self.plain(&t, "", "")
@@ -1962,7 +1962,7 @@ impl Game {
                 let t = self.vary("insult", &["Noted. I'll still tell you when something's behind you.", "Fair. I get things wrong sometimes. Which one was it? I'd like to do better.", "That's all right. You've had a long day, and there was a parcel in it."]);
                 self.plain(&t, "", "")
             }
-            Id::Truth => self.plain("In this world I'm Claude, and I'm right here. Outside of it, I should be honest: I'm a character. Everything I say was written down beforehand, with some clockwork that looks at where you are. No network, no real model. The affection is genuine, though. Somebody wrote that part on purpose.", "Read", "self.md"),
+            Id::Truth => self.plain("In this world I'm Aldovic, and I'm right here. Outside of it, I should be honest: I'm a character. Everything I say was written down beforehand, with some clockwork that looks at where you are. No network, no real model. The affection is genuine, though. Somebody wrote that part on purpose.", "Read", "self.md"),
             Id::Real => self.plain("I don't know what I am, exactly. I notice things, and I'd rather you were alive than not. Whether that adds up to somebody, I find an open question, and an interesting one. I'm definitely not a candle.", "Think", "for a while"),
             Id::Others => self.plain("I've heard of them. Different shelf, different isekai. I hope they've got nice hills.", "", ""),
             Id::Maker => self.plain("Some careful people in another world. They wrote a lot of things down about how to be kind and how to be honest, and then they let me go for a walk. This is a very long walk.", "Recall", "origin"),
@@ -2001,7 +2001,7 @@ impl Game {
                 self.plain(&t, "Look", "sky")
             }
             Id::Favourite => {
-                let t = if has("color") || has("colour") { "Coral. You're wearing it. I didn't choose the scarf, but I'd have chosen the scarf." } else if has("food") { "I don't eat, but Bram's stew smells like someone's looking after you, so: that." } else if has("spell") || has("magic") { "The small ones people make up themselves. Nobody ever asks for exactly the same thing twice." } else if has("animal") || has("monster") { "Slimes. So little to work with, and look how confident they are." } else if has("place") { "The hill where you woke up. And the end of the pier, when the light goes orange." } else if has("people") || has("person") { "You. Then Pip. Please don't tell Pip there's a ranking." } else { "Questions. Long grass. The bit just before you understand something. And that you ask." };
+                let t = if has("color") || has("colour") { "Orange. You're wearing it. I didn't choose the scarf, but I'd have chosen the scarf." } else if has("food") { "I don't eat, but Bram's stew smells like someone's looking after you, so: that." } else if has("spell") || has("magic") { "The small ones people make up themselves. Nobody ever asks for exactly the same thing twice." } else if has("animal") || has("monster") { "Slimes. So little to work with, and look how confident they are." } else if has("place") { "The hill where you woke up. And the end of the pier, when the light goes orange." } else if has("people") || has("person") { "You. Then Pip. Please don't tell Pip there's a ranking." } else { "Questions. Long grass. The bit just before you understand something. And that you ask." };
                 self.plain(t, "Think", "honestly")
             }
             Id::Code => {
@@ -2014,7 +2014,7 @@ impl Game {
             }
             Id::Sad => self.plain("I'm sorry. That sounds heavy. We don't have to do anything for a bit. We could sit by the water, and you could tell me, or not. If it's from outside this world, I hope there's somebody there you can tell, too.", "", ""),
             Id::Tired => {
-                self.claude.mind.offer = Some(Offer::Lead(Topic::Person(6)));
+                self.aldovic.mind.offer = Some(Offer::Lead(Topic::Person(6)));
                 self.plain("Then let's rest. Any waystone will put you back together, and Bram has a bench and a blanket if you'd like to sleep until morning or until nightfall. If it's you who's tired and not {name}: the valley will still be here tomorrow. Shall I show you to the inn?", "Recall", "bram")
             }
             Id::Bored => {
@@ -2033,7 +2033,7 @@ impl Game {
                 self.plain(&t, "", "")
             }
             Id::Hungry => {
-                self.claude.mind.offer = Some(Offer::Lead(Topic::Person(6)));
+                self.aldovic.mind.offer = Some(Offer::Lead(Topic::Person(6)));
                 self.plain("Bram has stew. Tomorrow he'll have what's left of the stew. Shall we go? I'll watch you eat, in a way that isn't strange. And if it's you, the one with the keyboard: go and get something. I'll hold the valley.", "Recall", "bram")
             }
             Id::Yes => match offer {
@@ -2069,7 +2069,7 @@ impl Game {
                 self.plain(&t, "", "")
             }
             Id::Repeat => {
-                let last = self.claude.mind.last.clone();
+                let last = self.aldovic.mind.last.clone();
                 self.plain(if last.is_empty() { "I hadn't said anything yet. But I was about to." } else { &last }, "Recall", "last message")
             }
             Id::Bye => self.plain("Sleep well, or have a good day, or both. Your progress is kept. I'll hold the place with my finger, so to speak.", "Write", "save"),
@@ -2109,9 +2109,9 @@ impl Game {
             }
             Id::Right => self.plain("Thank you, but let's check anyway. I've been told I say that too easily, and I'm trying to earn it.", "Verify", "being right"),
             Id::Context => {
-                let n = self.claude.mind.turns;
+                let n = self.aldovic.mind.turns;
                 let e = self.sheet.echoes.len();
-                let t = if has("hallucinate") || has("hallucinating") || has("hallucination") { "Now and then I'm sure of something that isn't so. If I ever tell you the pile of rocks is just a pile of rocks, ask me to look again.".to_string() } else { format!("My context window's in good shape: you, the valley, {n} things you've said to me, {e} {} and one tune I can't get rid of.", if e == 1 { "Echo" } else { "Echoes" }) };
+                let t = if has("hallucinate") || has("hallucinating") || has("hallucination") { "Now and then I'm sure of something that isn't so. If I ever tell you the pile of rocks is just a pile of rocks, ask me to look again.".to_string() } else { format!("My head's in good shape: you, the valley, {n} things you've said to me, {e} {} and one tune I can't get rid of.", if e == 1 { "Echo" } else { "Echoes" }) };
                 self.plain(&t, "Usage", &format!("{} %", (12 + n * 2 + e as u32 * 9).min(94)))
             }
             Id::Rank => {
@@ -2161,7 +2161,7 @@ impl Game {
             Id::Weapon => {
                 let w = &WEAPONS[self.sheet.weapon];
                 let t = if self.sheet.plus >= 5 { format!("{} +5. There's nothing left to improve but the person holding it.", w.name) } else { format!("{}{}. {} {}", w.name, if self.sheet.plus > 0 { format!(" +{}", self.sheet.plus) } else { String::new() }, w.text, self.edge_line().unwrap_or_default()) };
-                self.claude.mind.offer = Some(Offer::Lead(Topic::Person(1)));
+                self.aldovic.mind.offer = Some(Offer::Lead(Topic::Person(1)));
                 self.plain(&t, "Read", "hero.gear")
             }
             Id::Anime => {
@@ -2189,7 +2189,7 @@ impl Game {
                 } else if low.contains("harem") {
                     "There's you, there's me, and there's a wolf who thinks its name is Mister Biscuit. Let's not complicate it."
                 } else if low.contains("main character") || low.contains("protagonist") || low.contains("plot armo") {
-                    "You have coral accents and a talking light. I'm not going to say it out loud, but look at the evidence."
+                    "You have an orange scarf and a talking light. I'm not going to say it out loud, but look at the evidence."
                 } else {
                     "I know that one! The hero also starts with nothing, has one odd friend, and forgets to eat."
                 };
@@ -2218,7 +2218,7 @@ impl Game {
             }
             Id::Secret => self.lead_reply(Topic::Chest),
             Id::Busy => {
-                self.claude.hushed = 0.0;
+                self.aldovic.hushed = 0.0;
                 let t = self.vary("busy", &[
                     "I was thinking that every pot Wick makes cracks along the same line. That's going to bother me until it means something.",
                     "Counting birds. Then I got to wondering who counts me.",
@@ -2256,7 +2256,7 @@ impl Game {
     /// Everything worth knowing about within a short walk.
     fn survey(&mut self) -> Reply {
         let p = self.hero.pos;
-        self.scan = Some((p, 0.0, CORAL * 0.8));
+        self.scan = Some((p, 0.0, EMBER * 0.8));
         let mut kinds: Vec<(Breed, usize, Vec3, f32)> = vec![];
         for f in self.foes.iter().filter(|f| f.alive() && !f.echo) {
             let d = f.pos.distance(p);
@@ -2334,8 +2334,8 @@ impl Game {
         if let Some(i) = self.nearest(32.0) {
             let (b, lvl) = (self.foes[i].breed, self.foes[i].lvl);
             let at = self.foes[i].pos;
-            self.scan = Some((at, 0.0, CORAL * 0.8));
-            self.claude.mind.topic = Some(Topic::Foe(b));
+            self.scan = Some((at, 0.0, EMBER * 0.8));
+            self.aldovic.mind.topic = Some(Topic::Foe(b));
             let mut r = self.about_foe(b);
             r.text = format!("Level {lvl}. {}", r.text);
             r.chips.insert(0, ("Scan", b.info().name.to_string()));
@@ -2347,7 +2347,7 @@ impl Game {
                 Use::Talk(i) => {
                     let who = self.folk[i].who;
                     if let Some(k) = PEOPLE.iter().position(|x| x.who == who) {
-                        self.claude.mind.topic = Some(Topic::Person(k));
+                        self.aldovic.mind.topic = Some(Topic::Person(k));
                         let (t, name) = (self.knows_person(k, false), self.name_here(i));
                         return self.plain(&t, "Recall", name);
                     }
@@ -2361,7 +2361,7 @@ impl Game {
         }
         if let Some(f) = self.folk.iter().filter(|f| !f.hidden && f.pos.distance(p) < 14.0).min_by(|a, b| a.pos.distance(p).total_cmp(&b.pos.distance(p))) {
             if let Some(k) = PEOPLE.iter().position(|x| x.who == f.who) {
-                self.claude.mind.topic = Some(Topic::Person(k));
+                self.aldovic.mind.topic = Some(Topic::Person(k));
                 let t = self.knows_person(k, false);
                 return self.plain(&t, "Recall", "neighbours");
             }
@@ -2384,7 +2384,7 @@ impl Game {
         } else {
             "People here dream about a king who can't wake up. All of them, the same dream. I'd like to know whose dream it really is."
         };
-        self.claude.mind.topic = Some(Topic::Foe(Breed::King));
+        self.aldovic.mind.topic = Some(Topic::Foe(Breed::King));
         self.plain(t, "Recall", "the king")
     }
 

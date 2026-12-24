@@ -1,6 +1,6 @@
 //! What the page draws over the picture: one small JSON object per frame.
 
-use super::claude::lore::REGIONS;
+use super::aldovic::lore::REGIONS;
 use super::data::*;
 use super::foe::State;
 use super::hero::Act;
@@ -195,6 +195,7 @@ impl Game {
                         let a = seen(self.folk_head(i) + Vec3::Y * 0.36)?;
                         Some(format!("[{:.1},{:.1},{:.2},{}]", a.0, a.1, smoothstep(11.0, 7.0, f.pos.distance(hero.pos)), quote(self.name_here(i))))
                     })
+                    .chain(self.guest_names().filter_map(|(p, k, name)| seen(p).map(|a| format!("[{:.1},{:.1},{k:.2},{}]", a.0, a.1, quote(name)))))
                     .collect();
                 if !tags.is_empty() {
                     j.list("tags", &tags);
@@ -242,9 +243,9 @@ impl Game {
                 j.list("pops", &pops);
             }
             // Voices.
-            if let (Some(l), true) = (&self.claude.line, self.talk.is_none()) {
+            if let (Some(l), true) = (&self.aldovic.line, self.talk.is_none()) {
                 j.obj("say", |j| {
-                    j.int("n", self.claude.n).str("t", &l.text).yes("c", l.call);
+                    j.int("n", self.aldovic.n).str("t", &l.text).yes("c", l.call);
                 });
             }
             if let Some(t) = &self.talk {
@@ -353,7 +354,7 @@ impl Game {
                 j.str("e", "region").str("k", k).str("t", name).str("x", sub).yes("new", new);
             });
         }
-        if new && !self.danger() && self.real >= self.claude.hushed {
+        if new && !self.danger() && self.real >= self.aldovic.hushed {
             self.say(words);
         }
     }

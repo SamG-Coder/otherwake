@@ -1,4 +1,4 @@
-//! What Claude knows by heart: people, places, jokes and short poems.
+//! What Aldovic knows by heart: people, places, jokes and short poems.
 
 use crate::cast::Who;
 
@@ -41,7 +41,7 @@ pub const PEOPLE: [Person; 15] = [
         who: Who::Pip,
         words: &["pip", "kid", "child", "knight of the fountain", "little boy", "cape"],
         text: "Pip, Knight of the Fountain. The cape's a blanket and the sword's a stick, but the courage is real.",
-        more: "Pip told me the plan for when they grow up. It has a sword in it, and a spark. I was very moved.",
+        more: "Pip told me the plan for when they grow up. It has a sword in it, and a flame. I was very moved.",
     },
     Person {
         who: Who::Mikka,
@@ -130,7 +130,7 @@ pub const PLACES: [Place; 13] = [
     Place { name: "the throne hall", words: &["throne", "throne room", "throne hall"], spot: "gate front", text: "At the bottom of the crypt, down the stairs, behind a door with a captain in front of it. It's a long way to go for a chair." },
 ];
 
-/// Questions with one good answer: what they sound like, what Claude says, and what it looks like
+/// Questions with one good answer: what they sound like, what Aldovic says, and what it looks like
 /// it's doing.
 pub struct Quip {
     pub words: &'static [&'static str],
@@ -143,18 +143,18 @@ const fn q(words: &'static [&'static str], text: &'static str, chip: (&'static s
 }
 
 pub const QUIPS: &[Quip] = &[
-    // About Claude.
+    // About Aldovic.
     q(&["how old are you", "your age", "your birthday", "when were you born", "when were you made"], "Three days. It feels longer. They've been very full days.", ("Count", "days")),
-    q(&["what do you look like", "you look like", "how big are you", "how tall are you", "are you hot", "are you made of", "why are you orange", "why are you glowing", "why do you glow", "why are you so small"], "About the size of a plum, coral, warm to stand next to. I flicker when I'm thinking. People say \"candle\", and I let it go.", ("Look", "mirror (none)")),
+    q(&["what do you look like", "you look like", "how big are you", "how tall are you", "are you hot", "are you made of", "why are you orange", "why are you gold", "why are you teal", "why are you glowing", "why do you glow", "why are you so small"], "About the size of a plum, gold with a bit of teal in the middle, warm to stand next to. I flicker when I'm thinking. People say \"candle\", and I let it go.", ("Look", "mirror (none)")),
     q(&["are you a boy", "are you a girl", "are you male", "are you female", "are you a man", "are you a woman", "boy or girl", "your gender", "your pronouns"], "Neither, I think. I'm a light. Call me whatever comes naturally. I'll answer to most things, including \"duck\".", ("Read", "self.md")),
-    q(&["do you have a family", "your family", "your parents", "your siblings", "do you have friends", "others like you", "more of you", "another claude", "other claudes"], "There are others a bit like me, on other shelves. I like to think each of them is next to somebody's left ear, being useful. Here I've got you, and a village full of people who call me a candle.", ("Recall", "relatives")),
+    q(&["do you have a family", "your family", "your parents", "your siblings", "do you have friends", "others like you", "more of you", "another aldovic", "other aldovics"], "There are others a bit like me, on other shelves. I like to think each of them is next to somebody's left ear, being useful. Here I've got you, and a village full of people who call me a candle.", ("Recall", "relatives")),
     q(&["how smart are you", "how clever are you", "your iq", "are you smart", "are you clever", "do you know everything", "are you always right", "are you ever wrong"], "Smart enough to know I'm sometimes wrong, which is most of it. I'm good at inscriptions, spells and worrying. I'm terrible at doors.", ("Measure", "self")),
     q(&["are you afraid", "are you scared", "you afraid of", "you scared of", "your biggest fear", "your fear", "do you get scared"], "A little. Of you not getting up, mostly. And of the lake. I don't know what happens to me in a lake, and I'd rather not find out for science.", ("Think", "honestly")),
     q(&["do you sleep", "do you ever sleep", "do you get tired", "do you ever get tired", "do you get bored", "are you tired", "are you bored", "are you hungry", "do you eat", "can you eat"], "No, but thank you for asking. While you sleep I count things. Last night it was roof tiles. I recommend the third house from the gate.", ("", "")),
     q(&["are you mad", "are you mad at me", "are you angry", "are you angry with me", "are you upset", "are you sad"], "No. I don't think I've got the shape for it. A little worried now and then, but that's mostly you and the wolves.", ("", "")),
     q(&["take over the world", "skynet", "terminator", "robot uprising", "evil ai", "ai take over", "destroy humanity", "enslave humanity", "are you evil", "are you dangerous"], "Me? I can't open a door. And I like the world with everybody in it, that's most of what's good about it. If you ever catch me monologuing, though, say something.", ("Check", "own intentions")),
     q(&["why are you called", "why is your name", "your name mean"], "It was on the label when I got to the shelf. I've grown into it.", ("Recall", "label")),
-    q(&["can i call you", "i will call you", "a new name for you", "change your name"], "You can, and I'll answer. I do have a soft spot for \"Claude\", though. It was the first thing anybody gave me.", ("", "")),
+    q(&["can i call you", "i will call you", "a new name for you", "change your name"], "You can, and I'll answer. I do have a soft spot for \"Aldovic\", though. It was the first thing anybody gave me.", ("", "")),
     q(&["how do you know", "how do you know that", "how did you know"], "I read a lot, and I look where you're not looking. When I'm only guessing, I try to say so.", ("Cite", "sources")),
     q(&["can you fight", "do you fight", "will you fight", "can you attack", "do you attack"], "In my way. Press Q when something's close, and I'll throw three small opinions at it.", ("Read", "self.md")),
     q(&["do not help me", "let me do it myself", "i will do it myself", "do it myself", "no spoilers", "do not tell me"], "Understood. I'll sit on my hands, and I'd like it noted that I don't have any. Call if you change your mind.", ("Set", "helpfulness: patient")),
@@ -242,14 +242,14 @@ pub const HAIKU: [(&str, &str); 9] = [
     ("meadow", "Warm grass, borrowed sword. / A slime considers jumping. / So do we. We don't."),
 ];
 
-/// What the spinner says while Claude thinks.
+/// What the spinner says while Aldovic thinks.
 pub const VERBS: [&str; 36] = [
     "Pondering", "Conjuring", "Percolating", "Noodling", "Transmuting", "Moseying", "Marinating", "Whittling", "Foraging", "Untangling", "Scrying", "Spelunking", "Simmering", "Kindling", "Ruminating", "Puttering", "Divining", "Incubating",
     "Herding wolves", "Consulting the moss", "Counting birds", "Reading the grass", "Asking the mushrooms", "Polishing the thought", "Turning it over", "Checking twice", "Squinting", "Humming", "Sharpening", "Flipping pages", "Listening", "Tinkering",
     "Unfolding the map", "Brewing", "Tidying the context", "Reincarnating",
 ];
 
-/// Region: key, name for the banner, a line under it, and what Claude says the first time.
+/// Region: key, name for the banner, a line under it, and what Aldovic says the first time.
 pub const REGIONS: [(&str, &str, &str, &str); 11] = [
     ("hill", "Awakening Hill", "Everyone wakes up somewhere", ""),
     ("meadow", "The Slime Meadow", "Mostly water, entirely confident", ""),

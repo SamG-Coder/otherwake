@@ -50,11 +50,11 @@ const POPS = {
   shout: [2.35, '#fff6ea', 800, `italic ${SYS}`, 'rgb(172 38 24 / .96)'],
 };
 
-/** Where Claude's line reaches while it is not in anybody's way. */
+/** Where Aldovic's line reaches while it is not in anybody's way. */
 const NONE = { right: 0, bottom: 0 };
 
 export class Hud {
-  /** `heard` is told whatever Claude says. */
+  /** `heard` is told whatever Aldovic says. */
   constructor(sound, settings, heard) {
     Object.assign(this, { sound, settings, heard });
     this.over = $('over');
@@ -92,7 +92,7 @@ export class Hud {
     this.over.height = Math.round(this.h * r);
     this.g.setTransform(r, 0, 0, r, 0, 0);
     this.u = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    // Where the skills and Claude's words don't fit next to each other, one goes above the other.
+    // Where the skills and Aldovic's words don't fit next to each other, one goes above the other.
     const tight = this.w / this.u < 88;
     const { classList } = document.body;
     classList.toggle('tight', tight);
@@ -291,7 +291,7 @@ export class Hud {
     text($('s-potion').lastElementChild, `\u00d7${h.potions}`);
     mark($('s-potion'), 'poor', !h.potions);
     dial('s-assist', h.assist, 'assist');
-    text($('s-assist').lastElementChild, h.assist > 0 ? `${Math.ceil(h.assist)} s` : 'Claude');
+    text($('s-assist').lastElementChild, h.assist > 0 ? `${Math.ceil(h.assist)} s` : 'Aldo');
     show($('s-focus'), h.focus !== undefined);
     if (h.focus !== undefined) {
       vary($('s-focus').querySelector('em'), '--cd', 1 - h.focus);
@@ -330,7 +330,7 @@ export class Hud {
       el.who = h.cn;
       el.className = ['', 'foe', 'person'][h.cf];
       const [small, name] = el.lastElementChild.children;
-      small.textContent = h.cf ? (h.cf === 1 && h.boss ? `Rank ${h.boss.r}` : '') : 'You and Claude';
+      small.textContent = h.cf ? (h.cf === 1 && h.boss ? `Rank ${h.boss.r}` : '') : 'You and Aldovic';
       name.textContent = h.cn;
     }
     vary(el, '--o', ease(0, 0.1, k) * (1 - ease(0.94, 1, k)));
@@ -431,7 +431,7 @@ export class Hud {
       case 'region':
         return this.later(e.new ? 5.2 : 3, () => this.banner(e.t, e.x, !e.new));
       case 'tool':
-        if (e.k !== 'path') this.toast('assist', { ward: 'Claude used Ward', heal: 'Claude used Mend', bolt: 'Claude used Spark', scan: 'Claude used Scan' }[e.k] ?? 'Claude helped', '', 'warm');
+        if (e.k !== 'path') this.toast('assist', { ward: 'Aldovic used Ward', heal: 'Aldovic used Mend', bolt: 'Aldovic used Spark', scan: 'Aldovic used Scan' }[e.k] ?? 'Aldovic helped', '', 'warm');
     }
   }
 
@@ -867,7 +867,7 @@ export class Hud {
     const size = u * (sharp ? 1.08 : 1.22) * k;
     g.font = `${sharp ? 'italic 700' : '600'} ${size.toFixed(1)}px ${SYS}`;
     const lines = [''];
-    // A slip is in the way at the left, or on a phone at the top, where Claude's line hangs as well.
+    // A slip is in the way at the left, or on a phone at the top, where Aldovic's line hangs as well.
     const slip = this.fates.edge;
     const [lid, edge] = phone ? [Math.max(this.lid.bottom, slip?.bottom ?? 0), Math.max(this.lid.right, slip?.right ?? 0)] : [0, 0];
     const long = g.measureText(t).width;

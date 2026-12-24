@@ -186,7 +186,7 @@ const app = {
     else lock(false);
   },
 };
-const hud = new Hud(sound, settings, (t) => ui.talk.note('claude', 'Claude', t));
+const hud = new Hud(sound, settings, (t) => ui.talk.note('aldovic', 'Aldovic', t));
 const ui = new Ui(app);
 app.hints = new Hints(app);
 const past = new Past(app);

@@ -1,7 +1,7 @@
-//! Spells are sentences: an element, a form and some adjectives. Claude turns
+//! Spells are sentences: an element, a form and some adjectives. Aldovic turns
 //! what the player types into one of these; the game knows how to cast them.
 
-use super::claude::words::{alike, alike_in, everyday, number, split};
+use super::aldovic::words::{alike, alike_in, everyday, number, split};
 use crate::fx::Elem;
 use crate::math::*;
 
@@ -75,7 +75,7 @@ pub struct Spell {
     pub name: String,
 }
 
-/// What went into a spell, for Claude to talk about.
+/// What went into a spell, for Aldovic to talk about.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Notes {
     /// The player named no element and got a guess.
@@ -442,7 +442,7 @@ mod tests {
     fn more_costs_more() {
         assert!(r("three fire bolts").cost() > r("a fire bolt").cost());
         assert!(r("huge fire bolt").cost() > r("small fire bolt").cost());
-        // Early on there is a limit, and Claude knows it was reached.
+        // Early on there is a limit, and Aldovic knows it was reached.
         let (s, n) = read("a hundred giant fireballs", 1).unwrap();
         assert!(n.clipped && s.count == 2);
     }

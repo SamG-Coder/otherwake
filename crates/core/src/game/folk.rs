@@ -99,7 +99,7 @@ impl Folk {
             Who::Noriko => "noriko",
             Who::Idris => "idris",
             Who::Collector => "collector",
-            _ => "claude",
+            _ => "aldovic",
         }
     }
     /// Height compared to a grown person.
@@ -164,7 +164,7 @@ impl Game {
         let eye = self.cam.view.pos;
         let wind = self.wind();
         // When the spark speaks, everyone looks at it for a while.
-        let spark = self.talk.as_ref().is_some_and(|t| t.who == "claude" && !t.done());
+        let spark = self.talk.as_ref().is_some_and(|t| t.who == "aldovic" && !t.done());
         let stall = self.stall.as_ref().filter(|s| s.said < 3.2).map(|s| (s.with, s.mood));
         let mut all = std::mem::take(&mut self.folk);
         for (i, f) in all.iter_mut().enumerate() {
@@ -353,7 +353,7 @@ impl Game {
                 f.body.mood = calm.put(m);
             }
             f.body.look = if talking && spark {
-                Some(self.claude.pos)
+                Some(self.aldovic.pos)
             } else if let (Some(t), false) = (f.heed, talking) {
                 Some(t + Vec3::Y * 1.4)
             } else if talking || close {

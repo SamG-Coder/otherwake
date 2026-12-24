@@ -15,7 +15,7 @@ const ROUND = [
   ['jump', 'leap', 'Jump', 1.15, 2.6, 0.96],
   ['lock', 'aim', 'Lock on', 0.45, 3.3, 0.84],
 ];
-const TOP = [['console', 'ask', 'Talk to Claude'], ['system', 'hex', 'The System'], ['map', 'chart', 'Map'], ['pause', 'pause', 'Pause']];
+const TOP = [['console', 'ask', 'Talk to Aldovic'], ['system', 'hex', 'The System'], ['map', 'chart', 'Map'], ['pause', 'pause', 'Pause']];
 /** Windows open at once and are not held. */
 const PAGES = ['console', 'system', 'parcels', 'map', 'pause'];
 
@@ -284,11 +284,11 @@ export const lesson = () =>
     ['leap', 'Jump', 'Also over things that glow on the ground.'],
     ['aim', 'Lock on', 'Appears when somebody is after you. Tap it again to let go.'],
     ['hand', 'Talk, take, open', 'The blue button appears when something is close enough, and says what it is.'],
-    ['ask', 'Talk to Claude', 'Pick something to ask, or type it in your own words.'],
-    ['assist', 'Claude helps at once', 'Heals, shields or shoots, whatever is needed most.'],
-    ['think', 'Extended Thinking', 'Time slows down, and weak points show.'],
+    ['ask', 'Talk to Aldovic', 'Pick something to ask, or type it in your own words.'],
+    ['assist', 'Aldovic helps at once', 'Heals, shields or shoots, whatever is needed most.'],
+    ['think', 'Long Thought', 'Time slows down, and weak points show.'],
     ['echo', 'Echoes', 'Binds what is left of a strong enemy, calls it, sends it back.'],
-    ['twin', 'Resonance', 'Once you and Claude are in step. A second tap ends it with one blow.'],
+    ['twin', 'Resonance', 'Once you and Aldovic are in step. A second tap ends it with one blow.'],
     ['potion', 'Drink a Red Draught', 'Heals almost half of you, and takes a moment.'],
   ]
     .map(([pic, name, text]) => `<div class="tip"><span class="keys"><kbd class="g">${icon(pic)}</kbd></span><div><h3>${name}</h3><p>${text}</p></div></div>`)

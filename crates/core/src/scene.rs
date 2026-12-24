@@ -127,7 +127,7 @@ pub struct Env {
     pub rain: f32,
     /// The world as a page out of a manga, ink and screentone, 0..1.
     pub ink: f32,
-    /// Extended Thinking: 0..1.
+    /// Long Thought: 0..1.
     pub focus: f32,
     pub hurt: f32,
     pub low_health: f32,
@@ -294,6 +294,8 @@ pub mod part {
     pub const AURA: f32 = 14.0;
     /// A little square of light, as if the thing it came off had been made of them.
     pub const CHIP: f32 = 15.0;
+    /// Aldovic: a small flame with a heart of another colour.
+    pub const WISP: f32 = 16.0;
 }
 
 #[repr(C)]

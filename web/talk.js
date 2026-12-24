@@ -54,7 +54,7 @@ export class Talk {
       return;
     }
     if (!this.now || this.now.n !== t.n || this.now.t !== t.t) {
-      this.el.className = { king: 'king', claude: 'claude', hero: 'hero' }[t.k] ?? '';
+      this.el.className = { king: 'king', aldovic: 'aldovic', hero: 'hero' }[t.k] ?? '';
       this.name.textContent = t.w;
       this.ol.replaceChildren();
       this.picks = '';

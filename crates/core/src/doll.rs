@@ -99,7 +99,7 @@ impl Stage {
     }
 }
 
-/// The two colours of a Resonance: Claude's on his left, the System's on his right.
+/// The two colours of a Resonance: Aldovic's on his left, the System's on his right.
 pub const TWIN: [Vec3; 2] = [Vec3::new(0.92, 0.17, 0.050), Vec3::new(0.035, 0.27, 1.0)];
 
 /// How a body is lit and coloured this frame.

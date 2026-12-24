@@ -1,4 +1,4 @@
-// Claude's console: something is typed, or picked from what is offered, and Claude goes to work.
+// Aldovic's console: something is typed, or picked from what is offered, and Aldovic goes to work.
 // All of it is played by the game itself; nothing is sent anywhere.
 import { icon, spark, esc } from './icons.js';
 import { keyed, touched } from './keys.js';
@@ -14,7 +14,7 @@ export function chat(ui) {
   const open = ui.ask('chat 1');
   if (!open) return null;
   const el = make('console');
-  el.innerHTML = `<div class="sheet"><div class="top"><div class="spark">${spark}</div>Claude<span></span>${shut}</div><div class="log" aria-live="polite"></div><div class="chips"></div><label class="line"><input autofocus maxlength="220" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" spellcheck="false" aria-label="Say something to Claude"><button class="send" aria-label="Send">${icon('send')}</button></label><footer></footer></div>`;
+  el.innerHTML = `<div class="sheet"><div class="top"><div class="spark">${spark}</div>Aldovic<span></span>${shut}</div><div class="log" aria-live="polite"></div><div class="chips"></div><label class="line"><input autofocus maxlength="220" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" spellcheck="false" aria-label="Say something to Aldovic"><button class="send" aria-label="Send">${icon('send')}</button></label><footer></footer></div>`;
   const [log, chips, input] = [el.querySelector('.log'), el.querySelector('.chips'), el.querySelector('input')];
   el.querySelector('.top span').textContent = open.fight ? 'The world waits. Mostly.' : '';
   el.querySelector('footer').innerHTML = feet(['Enter', 'A', 'Send'], ['Tab', '', 'Take the first suggestion'], ['Esc', 'B', 'Close']);
@@ -44,7 +44,7 @@ export function chat(ui) {
     const r = ui.ask(`ask ${t}`);
     r.t = keyed(r.t);
     ui.talk.note('hero', app.h.name ?? 'You', t);
-    ui.talk.note('claude', 'Claude', r.t);
+    ui.talk.note('aldovic', 'Aldovic', r.t);
     const wait = make('wait', `<b>\u00b7</b>${esc(r.v)}\u2026`);
     if (r.t) box.append(wait);
     down();
@@ -87,7 +87,7 @@ export function chat(ui) {
         j.re = make('re');
         if (j.r.t) {
           j.box.append(j.re);
-          app.sound.play('talk_claude');
+          app.sound.play('talk_aldovic');
         }
       }
     } else if (j.step === 2) {

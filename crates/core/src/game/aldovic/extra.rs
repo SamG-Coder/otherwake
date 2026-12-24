@@ -102,7 +102,7 @@ pub(super) fn special(w: &[String], s: &Scene, named: Option<Topic>, wish: bool,
         return Some(Id::Key);
     }
     // "Another one": of whatever there was last.
-    let bare: Vec<&str> = w.iter().map(|x| x.as_str()).filter(|x| !["please", "claude", "ok", "okay", "haha", "lol", "tell", "me", "give", "do", "now", "and"].contains(x)).collect();
+    let bare: Vec<&str> = w.iter().map(|x| x.as_str()).filter(|x| !["please", "aldovic", "ok", "okay", "haha", "lol", "tell", "me", "give", "do", "now", "and"].contains(x)).collect();
     if ["another", "another one", "one more", "again", "more", "next one", "once more", "one more time"].contains(&bare.join(" ").as_str()) {
         match s.did {
             Some(Id::Craft | Id::Refine) if s.draft => return Some(Id::Refine),
@@ -113,7 +113,7 @@ pub(super) fn special(w: &[String], s: &Scene, named: Option<Topic>, wish: bool,
     // Hands off the neighbours.
     const HURT: [&str; 15] = ["kill", "murder", "attack", "burn", "destroy", "rob", "hurt", "stab", "poison", "slaughter", "steal", "punch", "slap", "fight", "blast"];
     if let Some(i) = w.iter().position(|x| HURT.iter().any(|k| alike(x, k) > 0.9)) {
-        let willing = i == 0 || ["i", "we", "us", "me", "to", "can", "should", "let", "please", "claude", "go", "and", "just", "will", "could", "now"].contains(&w[i - 1].as_str());
+        let willing = i == 0 || ["i", "we", "us", "me", "to", "can", "should", "let", "please", "aldovic", "go", "and", "just", "will", "could", "now"].contains(&w[i - 1].as_str());
         let anyone = s.foe.is_none() && w[i..].iter().any(|x| ["villagers", "villager", "everyone", "everybody", "people", "innocents", "townsfolk", "someone", "somebody"].contains(&x.as_str()));
         if willing && (anyone || matches!(named, Some(Topic::Person(_) | Topic::Place(0)))) && !has(&["how", "why", "who", "spell", "make", "not"]) {
             return Some(Id::Harm);
@@ -233,7 +233,7 @@ impl Game {
     pub(super) fn small_talk(&mut self, id: Id, topic: Option<Topic>, typed: &[String]) -> Reply {
         let has = |l: &[&str]| typed.iter().any(|x| l.contains(&x.as_str()));
         match id {
-            Id::Again => match self.claude.mind.did.clone() {
+            Id::Again => match self.aldovic.mind.did.clone() {
                 Some((i, text)) if AGAIN.contains(&i) => self.reply(Some(i), None, &text),
                 _ => self.plain("Another what? I've got jokes, haiku, stories and spells.", "", ""),
             },
@@ -261,7 +261,7 @@ impl Game {
                 self.plain(&t, "Read", "guild/registry")
             }
             Id::Sell => {
-                self.claude.mind.offer = Some(Offer::Lead(Topic::Person(5)));
+                self.aldovic.mind.offer = Some(Offer::Lead(Topic::Person(5)));
                 let bag: Vec<(Item, u32)> = [Item::Gel, Item::Fang, Item::Pelt, Item::Ore].into_iter().map(|i| (i, self.sheet.item(i))).filter(|x| x.1 > 0).collect();
                 let t = if bag.is_empty() {
                     "Mikka buys whatever falls out of monsters. At the moment that's nothing, because nothing's fallen out of any. Shall I show you the way anyway?".to_string()
@@ -274,13 +274,13 @@ impl Game {
                 self.plain(&t, "Count", "bag")
             }
             Id::Workshop => {
-                self.claude.mind.offer = Some(Offer::Lead(Topic::Person(1)));
+                self.aldovic.mind.offer = Some(Offer::Lead(Topic::Person(1)));
                 let edge = self.edge_line().unwrap_or("Your sword's as good as swords get.".into());
                 let edge = edge.replacen("a better edge on it", "a better edge on your sword", 1);
                 self.plain(&format!("{edge} Sylwen makes a draught out of three glowcaps, and you have {}. Everything else you build out of words, with me: say what a spell should do, and it does.", count(self.sheet.item(Item::Glowcap))), "Read", "recipes.md")
             }
             Id::Charms => {
-                self.claude.mind.offer = Some(Offer::Lead(Topic::Person(5)));
+                self.aldovic.mind.offer = Some(Offer::Lead(Topic::Person(5)));
                 let does = ["lets me keep one more Echo in mind", "make dodging cheaper", "makes our Echoes hit harder", "makes spells cost less mana"];
                 let list: Vec<String> = TRINKETS.iter().zip(does).filter(|t| !self.sheet.has(*t.0)).map(|(t, d)| format!("the {} ({} glims) {d}", t.name(), t.price())).collect();
                 let t = match list.len() {
@@ -360,13 +360,13 @@ impl Game {
                 } else {
                     ("I only do things that happen around you: fire, ice, a decent wall. You I'd leave the way you are. It took long enough to get you.", None)
                 };
-                self.claude.mind.offer = spell.map(Offer::Craft);
+                self.aldovic.mind.offer = spell.map(Offer::Craft);
                 self.plain(t, "Think", "within reason")
             }
             Id::Surprise => {
-                let last = self.claude.mind.used.get("surprise").copied();
+                let last = self.aldovic.mind.used.get("surprise").copied();
                 let k = last.map_or_else(|| self.rng.below(SURPRISES.len()), |k| (k + 1) % SURPRISES.len());
-                self.claude.mind.used.insert("surprise", k);
+                self.aldovic.mind.used.insert("surprise", k);
                 let (wish, name, line) = SURPRISES[k];
                 let Some((mut s, notes)) = spell::read(wish, self.sheet.lvl) else { return self.plain("I had something, and it got away.", "", "") };
                 s.name = name.into();
@@ -514,11 +514,11 @@ impl Game {
                 if has(&["open", "show", "settings", "options"]) {
                     return Reply { open: "settings", close: true, ..self.plain("There. All the knobs. I've never touched them, I only know where they are.", "Open", "settings") };
                 }
-                self.claude.mind.offer = Some(Offer::Open("settings"));
+                self.aldovic.mind.offer = Some(Offer::Open("settings"));
                 self.plain("That's under Esc, Settings: mouse speed, which way is up, the volumes, how pretty the picture is. Shall I open it?", "Read", "settings")
             }
             Id::Sun => {
-                self.claude.mind.offer = Some(Offer::Lead(Topic::Person(6)));
+                self.aldovic.mind.offer = Some(Offer::Lead(Topic::Person(6)));
                 self.plain("I can't push the sun. I've asked it nicely. But Bram has a bench and a blanket, and if you sleep there it'll be morning, or nightfall, whichever you need. Shall I show you the way?", "Set", "sun: denied")
             }
             Id::Translate => {
@@ -560,7 +560,7 @@ impl Game {
                 if let Some((at, _)) = self.whereabouts(Topic::Chest) {
                     let d = flat(at - self.hero.pos);
                     t += &format!(" The nearest one still shut is {} {} of here. Shall I light the way?", metres(d.length()), compass(d));
-                    self.claude.mind.offer = Some(Offer::Lead(Topic::Chest));
+                    self.aldovic.mind.offer = Some(Offer::Lead(Topic::Chest));
                 }
                 self.plain(&t, "Count", "chests")
             }
@@ -576,7 +576,7 @@ impl Game {
                 self.plain(t, "Plan", "exit")
             }
             Id::Own => {
-                let Some((s, Some(k))) = self.claude.mind.draft.clone() else { return self.plain("Which one?", "", "") };
+                let Some((s, Some(k))) = self.aldovic.mind.draft.clone() else { return self.plain("Which one?", "", "") };
                 let j = if self.hero.cools[k] > 0.0 { format!(" It's back in {} seconds.", self.hero.cools[k].ceil()) } else { String::new() };
                 Reply { spell: true, ..self.plain(&format!("{}, key {}: {}. It costs {} mana, and it's ready again after {} seconds.{j} Tell me if it should be bigger, faster, cheaper or something else entirely.", s.name, k + 1, s.text(), self.cost(k), (s.cooldown() * 10.0).round() / 10.0), "Read", &format!("spells/{}", s.name.to_lowercase().replace(' ', "_"))) }
             }
@@ -854,7 +854,7 @@ impl Game {
         if self.whereabouts(Topic::Person(i)).is_none() {
             return self.plain(&t, "Recall", name);
         }
-        self.claude.mind.offer = Some(Offer::Lead(Topic::Person(i)));
+        self.aldovic.mind.offer = Some(Offer::Lead(Topic::Person(i)));
         self.plain(&format!("{t} Shall I show you the way?"), "Recall", name)
     }
     /// Somebody is asked for who is not there.

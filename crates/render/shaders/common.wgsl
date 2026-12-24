@@ -25,7 +25,7 @@ struct Frame {
   fog_col: vec4f,            // interior fog colour, w = exposure compensation
   wind: vec4f,               // direction xz, strength, wetness
   mood: vec4f,               // focus, hurt, low health, saturation
-  scan: vec4f,               // origin of Claude's scan pulse, w = radius
+  scan: vec4f,               // origin of Aldovic's scan pulse, w = radius
   scan_col: vec4f,           // colour, w = strength
   shadow_mat: array<mat4x4f, 4>,
   shadow_far: vec4f,

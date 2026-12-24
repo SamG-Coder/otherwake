@@ -43,7 +43,7 @@ impl Elem {
     }
 }
 
-pub const CORAL: Vec3 = Vec3::new(3.6, 1.05, 0.52);
+pub const EMBER: Vec3 = Vec3::new(3.4, 1.72, 0.34);
 pub const SYSTEM: Vec3 = Vec3::new(0.35, 1.5, 3.4);
 
 /// One particle on its way.

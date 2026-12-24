@@ -6,7 +6,7 @@ use super::data::*;
 use super::json::{object, quote};
 use super::{Act, Game};
 use crate::doll::Mood;
-use crate::fx::{CORAL, SYSTEM};
+use crate::fx::{EMBER, SYSTEM};
 use crate::gesture::{Gesture, Say};
 use crate::math::*;
 use crate::rig::bone;
@@ -379,7 +379,7 @@ impl Game {
         self.sheet.spells[slot] = Some(s);
         self.hero.cools[slot] = 0.0;
         let p = self.hero.pos;
-        self.fx.runes(p + Vec3::Y * 0.5, CORAL, 16, 1.0);
+        self.fx.runes(p + Vec3::Y * 0.5, EMBER, 16, 1.0);
         self.fx.ui("spell_learned");
         if first {
             self.title("Speaks in Fireballs");

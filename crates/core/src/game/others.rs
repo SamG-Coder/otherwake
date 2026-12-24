@@ -14,7 +14,7 @@ use super::{By, Game, Hit, Note};
 use crate::anim::Move;
 use crate::cast::{Gear, Who};
 use crate::doll::{Look, Mood};
-use crate::fx::{Elem, CORAL, SYSTEM};
+use crate::fx::{Elem, EMBER, SYSTEM};
 use crate::math::*;
 use crate::scene::{mark, DrawList, Inst, Light};
 use crate::terrain::place;
@@ -98,7 +98,7 @@ struct Walker {
     /// How long he has been standing there with them, and how long they have had enough of that.
     stood: f32,
     off: f32,
-    /// Has said hello, and been pointed out by Claude.
+    /// Has said hello, and been pointed out by Aldovic.
     called: bool,
     shown: bool,
     /// Seconds until the next thing goes wrong.
@@ -135,7 +135,7 @@ pub struct Others {
     /// Lost to somebody who did not want to hurt him.
     lost: bool,
     lasted: f32,
-    /// Claude is in somebody else's pocket, and how grey the world has become over it.
+    /// Aldovic is in somebody else's pocket, and how grey the world has become over it.
     pub taken: bool,
     grey: f32,
     /// How often he has died, how many days that took, and on which of them the watch last helped.
@@ -911,7 +911,7 @@ impl Game {
         true
     }
 
-    /// Claude points them out, and they call to him.
+    /// Aldovic points them out, and they call to him.
     fn greet(&mut self, o: One, i: usize, d: f32, _dt: f32) {
         let known = self.story.has(o.flag());
         let w = self.others.walk[o as usize];
@@ -1270,7 +1270,7 @@ impl Game {
         self.arena = None;
         self.falls.retain(|f| !f.foe);
         self.waves.clear();
-        self.shots.retain(|s| s.claude || !s.foe);
+        self.shots.retain(|s| s.aldovic || !s.foe);
         let Some(k) = self.foes.iter().position(|f| f.id == id) else { return };
         let (p, yaw) = (self.foes[k].pos, dir_yaw(flat(self.hero.pos - self.foes[k].pos)));
         self.foes.remove(k);
@@ -1579,9 +1579,9 @@ impl Game {
             *had = share;
             says = Some("Skill: other. One. Received.");
             *chat = 5.0;
-            self.take_claude(*id);
+            self.take_aldovic(*id);
         } else if self.others.taken && (down || share < *had - 0.17) {
-            self.free_claude(head);
+            self.free_aldovic(head);
             says = Some("...Returned.");
             *chat = 6.0;
         } else if stage == 2 && !self.others.taken && share <= YIELDS + 0.004 {
@@ -1602,7 +1602,7 @@ impl Game {
     }
 
     /// The last thing on the shelf changes hands.
-    fn take_claude(&mut self, id: u32) {
+    fn take_aldovic(&mut self, id: u32) {
         self.shout("Hey! Hey, that's not a handle, that's my -");
         self.stop_thinking();
         self.end_resonance();
@@ -1610,33 +1610,33 @@ impl Game {
         self.others.taken = true;
         self.hero.focus = 0.0;
         self.hero.net = false;
-        let p = self.claude.pos;
-        self.fx.ring(p, CORAL, 0.2, 2.4, 0.5);
-        self.fx.motes(p, CORAL, 34, 0.5, 1.5);
+        let p = self.aldovic.pos;
+        self.fx.ring(p, EMBER, 0.2, 2.4, 0.5);
+        self.fx.motes(p, EMBER, 34, 0.5, 1.5);
         self.fx.ui("taken");
         self.slow(0.15, 1.2);
         self.push_back(self.hero.pos, 0.1, 0.0);
-        self.look_at(Some(id), 1.5, |g| g.claude.hush());
+        self.look_at(Some(id), 1.5, |g| g.aldovic.hush());
         self.emit(|j| {
             j.str("e", "taken").yes("on", true);
         });
     }
     /// And back.
-    fn free_claude(&mut self, from: Vec3) {
+    fn free_aldovic(&mut self, from: Vec3) {
         self.others.taken = false;
         self.hero.net = true;
         self.hero.focus = 1.0;
         self.hero.assist = 0.0;
         let me = self.hero.pos;
-        self.fx.pillar(me, CORAL, 0.9, 8.0, 1.2);
+        self.fx.pillar(me, EMBER, 0.9, 8.0, 1.2);
         self.fx.blast(Elem::Light, from, 2.2);
-        self.fx.ring(me + Vec3::Y, CORAL, 0.4, 5.0, 0.7);
+        self.fx.ring(me + Vec3::Y, EMBER, 0.4, 5.0, 0.7);
         self.fx.ui("freed");
         self.slow(0.2, 0.9);
-        self.impact(from, CORAL);
+        self.impact(from, EMBER);
         self.attune(1.0);
-        self.claude.hush();
-        self.claude.glow = 2.0;
+        self.aldovic.hush();
+        self.aldovic.glow = 2.0;
         self.say("I'm back! I'm back. Don't ever let anybody put a price tag on me again. Press V, {name}. Together, now!");
         self.emit(|j| {
             j.str("e", "taken").yes("on", false);
@@ -1814,7 +1814,7 @@ impl Game {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::super::bout::{equip, real_world, Bot};
     use super::*;
     use crate::game::data::Breed;
@@ -1823,7 +1823,7 @@ mod tests {
     const DT: f32 = 1.0 / 60.0;
 
     /// Somebody of this level on the road over the meadow, at ten in the morning, after the story.
-    fn ready(lvl: u32) -> Game {
+    pub fn ready(lvl: u32) -> Game {
         let mut g = real_world();
         g.new_story("Test");
         g.settle_world();
@@ -2173,7 +2173,7 @@ mod tests {
                     g.hero.hp = g.sheet.max_hp();
                 }
                 assert!(g.others.taken);
-                // Without Claude there is nobody to ask, and nothing falls over because of it.
+                // Without Aldovic there is nobody to ask, and nothing falls over because of it.
                 g.ask("hello?");
                 until(&mut g, 1.0, |_| false);
                 assert!(g.hud(1280.0, 720.0).contains("\"lost\":true"), "the page does not know");
@@ -2201,7 +2201,7 @@ mod tests {
                 assert!(g.hour < 1.0);
                 assert_eq!(g.others.day, 2);
             }
-            // Without the net that Claude holds.
+            // Without the net that Aldovic holds.
             g.hero.net = false;
             g.hero.safe = 0.0;
             g.hero.hp = g.hero.hp.min(5.0);

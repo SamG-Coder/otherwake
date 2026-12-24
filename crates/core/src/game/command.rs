@@ -1,6 +1,6 @@
 //! What the page can ask for: one line of text each, answered in JSON.
 
-use super::claude::{lore::REGIONS, Claude};
+use super::aldovic::{lore::REGIONS, Aldovic};
 use super::data::*;
 use super::hero::{Act, Hero, Sheet};
 use super::hud::LOOKOUT;
@@ -25,7 +25,7 @@ impl Game {
         let arg = arg.trim();
         let n = arg.parse::<usize>().unwrap_or(usize::MAX);
         match k {
-            // Talking to Claude.
+            // Talking to Aldovic.
             "chat" => self.open_chat(arg == "1"),
             "ask" => self.ask(arg),
             "place" => yes(self.place_draft(n)),
@@ -80,6 +80,9 @@ impl Game {
                 }
                 yes(ok)
             }
+            // Other players: what they may know of him, and what is known of them.
+            "who" => self.who(),
+            "guest" => yes(self.guest(arg)),
             "sheet" => self.sheet_json(),
             "map" => self.map_json(),
             "travel" => yes(self.travel(n)),
@@ -171,7 +174,7 @@ impl Game {
         self.chat = true;
         self.stop_thinking();
         self.input.clear();
-        self.claude.glow = 1.3;
+        self.aldovic.glow = 1.3;
         let hints = self.hints();
         let (craft, ask, fight) = (self.story.beat == Beat::Craft, self.story.beat == Beat::Ask, self.danger());
         object(|j| {
@@ -198,7 +201,7 @@ impl Game {
             self.hero = Hero::new(&self.stage, &self.sheet, p, yaw);
             self.hero.body.settle(&self.stage);
             self.cam.jump(p, yaw);
-            self.claude = Claude::new(p + Vec3::Y * 1.76 - to.cross(Vec3::Y) * 0.62);
+            self.aldovic = Aldovic::new(p + Vec3::Y * 1.76 - to.cross(Vec3::Y) * 0.62);
         }
     }
 
@@ -249,7 +252,7 @@ impl Game {
             .filter(|b| s.known[**b as usize] > 0.0 || s.kills[**b as usize] > 0)
             .map(|b| {
                 let (i, k) = (b.info(), s.known[*b as usize]);
-                // As much as Claude has worked out.
+                // As much as Aldovic has worked out.
                 let lore = 1 + (k >= 0.3) as usize + (k >= 0.6) as usize;
                 object(|j| {
                     j.str("k", b.key()).str("t", i.name).str("rank", i.rank).num("known", k).int("kills", s.kills[*b as usize]).strs("x", &i.lore[..lore]);
@@ -345,7 +348,7 @@ impl Game {
         ] {
             add("name", Vec3::new(at.x, 0.0, at.y), name, 0, q.has(&format!("been {key}")));
         }
-        let trail: Vec<String> = if inside { vec![] } else { self.claude.lead.iter().map(|p| format!("[{:.0},{:.0}]", p.x, p.z)).collect() };
+        let trail: Vec<String> = if inside { vec![] } else { self.aldovic.lead.iter().map(|p| format!("[{:.0},{:.0}]", p.x, p.z)).collect() };
         let (quest, task, _) = self.objective();
         let (region, sub) = REGIONS.iter().find(|r| r.0 == self.region).map_or(("The valley", ""), |r| (r.1, r.2));
         object(|j| {

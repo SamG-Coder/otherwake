@@ -31,7 +31,7 @@ export const OPTIONS = {
     pick('ease', 'Difficulty', ['Story', 'Normal', 'Hard'], ['Enemies hit half as hard and give you more time.', 'The way it is meant to be played.', 'Enemies hit harder and wait for nobody.']),
     pick('hints', 'Hints', ['Off', 'On'], 'Shows how something is done at the moment you first need it. All of them are listed under Hints.'),
     pick('eyes', 'Look at bosses', ['Off', 'On'], 'Locks on by itself when a boss appears.'),
-    pick('patience', 'Time for Claude\u2019s lines', ['\u00d71', '\u00d71.5', '\u00d72'], 'How long a speech bubble stays before it goes.'),
+    pick('patience', 'Time for Aldovic\u2019s lines', ['\u00d71', '\u00d71.5', '\u00d72'], 'How long a speech bubble stays before it goes.'),
   ],
   Graphics: [
     pick('quality', 'Graphics quality', ['Low', 'Medium', 'High', 'Ultra'], 'Changing this takes a few seconds.'),

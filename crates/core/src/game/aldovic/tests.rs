@@ -1,4 +1,4 @@
-//! Does Claude understand people? A long list of things they might type.
+//! Does Aldovic understand people? A long list of things they might type.
 
 use super::mind::{deal, sense, spending, Id, Scene, Topic};
 use crate::game::bout::real_world;
@@ -26,8 +26,8 @@ fn understands_plain_questions() {
     use Id::*;
     let list = [
         ("hello", Greet),
-        ("hey claude", Greet),
-        ("Claude?", Greet),
+        ("hey aldovic", Greet),
+        ("Aldovic?", Greet),
         ("bonjour", Foreign),
         ("how are you doing today", HowAreYou),
         ("what's up", HowAreYou),
@@ -97,7 +97,7 @@ fn understands_plain_questions() {
         ("ARISE", Arise),
         ("can i pet the wolf", Pet),
         ("good boy", Pet),
-        ("what is extended thinking", Focus),
+        ("what is long thought", Focus),
         ("how do i slow time", Focus),
         ("ultrathink", Ultra),
         ("think step by step", Ultra),
@@ -136,7 +136,7 @@ fn understands_plain_questions() {
         ("will you marry me", Love),
         ("are we friends?", Friend),
         ("thanks!", Thanks),
-        ("thank you claude", Thanks),
+        ("thank you aldovic", Thanks),
         ("good job", Praise),
         ("you're amazing", Praise),
         ("sorry about that", Sorry),
@@ -167,7 +167,7 @@ fn understands_plain_questions() {
         ("who is the sleepless king", About),
         ("forget that", No),
         ("story mode", Easier),
-        ("are you really claude", Truth),
+        ("are you really aldovic", Truth),
         ("are you an ai", Truth),
         ("are you conscious", Real),
         ("are you real?", Real),
@@ -265,7 +265,7 @@ fn understands_plain_questions() {
         ("will it rain", Weather),
         ("do you love me", Love),
         ("what model are you", Truth),
-        ("do you like anthropic", Maker),
+        ("who created you", Maker),
         ("why did you choose me", Shelf),
         ("what other skills were there", Shelf),
         ("who is the villain", Villain),
@@ -667,7 +667,7 @@ fn does_as_told() {
     }
 }
 
-/// Prints what Claude says, for reading: `cargo test chatter -- --nocapture`.
+/// Prints what Aldovic says, for reading: `cargo test chatter -- --nocapture`.
 /// With `CHATTER=file`, asks every line of that file; a line `@key` jumps to that part of the
 /// story, and `@fight key` puts such a creature in front of us.
 #[test]

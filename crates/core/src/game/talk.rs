@@ -101,7 +101,7 @@ pub fn script() -> &'static Script {
 /// What to call a speaker.
 pub fn name_of(who: &str) -> &'static str {
     match who {
-        "claude" => "Claude",
+        "aldovic" => "Aldovic",
         "maren" => "Maren Holt",
         "dagna" => "Dagna",
         "sylwen" => "Sylwen",
@@ -138,7 +138,7 @@ pub enum Shot {
     /// The hero, who has been asked something.
     Hero,
     /// The hero with the spark at his ear.
-    Claude,
+    Aldovic,
     /// The same from the other side and closer.
     Whisper,
     /// A face and the spark before it.
@@ -256,7 +256,7 @@ impl Game {
         self.hero.vel = Vec3::ZERO;
         self.hero.armed = 0.0;
         self.stop_thinking();
-        self.claude.hush();
+        self.aldovic.hush();
         if let Some(i) = with {
             let f = &mut self.folk[i];
             f.turn_to = Some(self.hero.pos);
@@ -330,14 +330,14 @@ impl Game {
                     t.picks = picks;
                     t.t = 0.0;
                     t.n += 1;
-                    if *who == "claude" {
-                        self.claude.glow = 1.0;
+                    if *who == "aldovic" {
+                        self.aldovic.glow = 1.0;
                     }
                     self.turn_to_speaker();
                     self.film_line();
                     self.act_line(*face);
                     self.fx.ui(match *who {
-                        "claude" => "talk_claude",
+                        "aldovic" => "talk_aldovic",
                         "king" => "talk_king",
                         "pip" | "mikka" | "sylwen" | "weaver" | "souta" => "talk_high",
                         "maren" | "elder" | "dagna" | "temp" | "noriko" => "talk_mid",
@@ -466,8 +466,8 @@ impl Game {
         if t.who == "hero" && t.t > t.text.chars().count() as f32 / SPEED + 0.60 {
             return self.talk_on();
         }
-        if speaking && t.who == "claude" {
-            self.claude.glow = 1.0;
+        if speaking && t.who == "aldovic" {
+            self.aldovic.glow = 1.0;
         }
         for f in self.folk.iter_mut().filter(|f| f.turn_to.is_some() || f.body.speak > 0.0) {
             let mine = speaking && t.who == f.key();
@@ -511,7 +511,7 @@ impl Game {
 
     /// The king has called the spark to him, and it has come: where it is.
     pub fn called(&self) -> Option<Vec3> {
-        let t = self.talk.as_ref().filter(|t| t.block == "king_bye" && (t.who == "claude" || t.text.starts_with("Little light")))?;
+        let t = self.talk.as_ref().filter(|t| t.block == "king_bye" && (t.who == "aldovic" || t.text.starts_with("Little light")))?;
         let (_, eyes, _) = self.opposite(t.with)?;
         let d = flat(self.hero.pos - eyes).normalize_or(Vec3::Z);
         let r = Vec3::new(d.z, 0.0, -d.x) * t.side;
@@ -522,8 +522,8 @@ impl Game {
     pub fn partner(&self) -> Option<Vec3> {
         let t = self.talk.as_ref()?;
         let other = self.opposite(t.with).map(|o| o.1);
-        if t.who == "claude" && (t.t < 1.4 || other.is_none()) {
-            return Some(self.claude.pos);
+        if t.who == "aldovic" && (t.t < 1.4 || other.is_none()) {
+            return Some(self.aldovic.pos);
         }
         other
     }
@@ -549,7 +549,7 @@ impl Game {
             return;
         }
         let room = |side: f32| {
-            [(Shot::Two, 1.0), (Shot::Over, 1.5), (Shot::Single, 1.5), (Shot::Hero, 1.0), (Shot::Claude, 1.0)].iter().map(|(s, w)| self.room(t, *s, side) * w).sum::<f32>()
+            [(Shot::Two, 1.0), (Shot::Over, 1.5), (Shot::Single, 1.5), (Shot::Hero, 1.0), (Shot::Aldovic, 1.0)].iter().map(|(s, w)| self.room(t, *s, side) * w).sum::<f32>()
         };
         let side = if room(-1.0) > room(1.0) + 0.05 { -1.0 } else { 1.0 };
         self.talk.as_mut().unwrap().side = side;
@@ -559,7 +559,7 @@ impl Game {
     fn turn_to_speaker(&mut self) {
         let Some(t) = &self.talk else { return };
         let who = if t.who == "sword" { "noriko" } else { t.who };
-        let Some(now) = t.with.filter(|_| !matches!(who, "claude" | "hero" | "")) else { return };
+        let Some(now) = t.with.filter(|_| !matches!(who, "aldovic" | "hero" | "")) else { return };
         let hero = self.hero.pos;
         if self.folk[now].key() == who {
             return;
@@ -624,8 +624,8 @@ impl Game {
         } else if t.cuts == 0 && t.with.is_some_and(|i| self.folk[i].habit == super::folk::Habit::Kneel) {
             // Whoever is on the ground is what everybody is looking at.
             Shot::Intro
-        } else if t.who == "claude" || alone {
-            if t.shot == Shot::Claude { Shot::Whisper } else { Shot::Claude }
+        } else if t.who == "aldovic" || alone {
+            if t.shot == Shot::Aldovic { Shot::Whisper } else { Shot::Aldovic }
         } else if t.cuts == 0 && t.with.is_some() {
             Shot::Two
         } else if strong && t.last != Shot::Close {
@@ -650,7 +650,7 @@ impl Game {
         t.shot = shot;
         t.since = 0.0;
         t.cuts += 1;
-        if !matches!(shot, Shot::Hero | Shot::Claude | Shot::Whisper) {
+        if !matches!(shot, Shot::Hero | Shot::Aldovic | Shot::Whisper) {
             t.last = shot;
         }
         self.meet_eyes(1.0);
@@ -660,7 +660,7 @@ impl Game {
     fn film(&mut self, real: f32) {
         let Some(t) = &mut self.talk else { return };
         t.since += real;
-        let opposite = !matches!(t.who, "claude" | "hero" | "");
+        let opposite = !matches!(t.who, "aldovic" | "hero" | "");
         if t.wait > 0.0 {
             // Something is being done: from further away.
             if !matches!(t.shot, Shot::Two | Shot::Intro) && t.with.is_some() && self.story.assay <= 0.0 {
@@ -714,7 +714,7 @@ impl Game {
             }
             Shot::Close => (o, stand(o - d * 1.42 * k + r * 0.58 * k - up * 0.02, o - up * 0.055 * k + r * 0.02, 0.43 * (1.0 - 0.08 * smoothstep(0.0, 2.8, t.since)))),
             Shot::Hero => (h, stand(h + d * 1.36 + r * 0.66 - up * 0.02, h - up * 0.13, 0.58 - 0.02 * slow)),
-            Shot::Claude => {
+            Shot::Aldovic => {
                 // Past whoever is listening, unless that is a king.
                 let near = (gap.length() + 0.10).min(1.95);
                 (h, stand(h + d * near + r * 0.80 + up * 0.05, h - up * 0.10 + r * 0.03, 0.47 - 0.015 * slow))
@@ -777,7 +777,7 @@ impl Game {
             Shot::Single => (t.eyes[1], 0.0060),
             Shot::Close => (t.eyes[1], 0.0085),
             Shot::Hero => (t.eyes[0], 0.0060),
-            Shot::Claude => (t.eyes[0], 0.0050),
+            Shot::Aldovic => (t.eyes[0], 0.0050),
             Shot::Whisper => (t.eyes[0], 0.0070),
             Shot::Near => (t.eyes[1], 0.0040),
             Shot::Blade => (t.eyes[1], 0.0016),
@@ -818,7 +818,7 @@ impl Game {
         let over = self.talk.as_ref().is_some_and(|t| t.shot == Shot::Over);
         let mut own = if who == "hero" {
             if asks { Gesture::Open } else { what }
-        } else if who == "claude" {
+        } else if who == "aldovic" {
             [Gesture::Tilt, Gesture::Nod][n as usize % 2]
         } else {
             match face {

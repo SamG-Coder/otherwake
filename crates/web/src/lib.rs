@@ -267,7 +267,7 @@ impl Game {
         let foes: Vec<_> = g.foes.iter().map(|f| format!("{} {:?} {:.2} hp {:.0}/{:.0} at {:.1}", f.breed.key(), f.state, f.t, f.hp, f.max, f.pos.distance(g.hero.pos))).collect();
         format!("{:?} hero {:?} {:.2} hp {:.0} mp {:.0} pos {:.1} yaw {:.2} hour {:.2} | {}", g.story.beat, g.hero.act, g.hero.t, g.hero.hp, g.hero.mp, g.hero.pos, g.hero.yaw, g.hour, foes.join(" | "))
     }
-    /// Claude's drawing of the valley: `n` by `n` pixels, RGBA.
+    /// Aldovic's drawing of the valley: `n` by `n` pixels, RGBA.
     pub fn chart(&self, n: u32) -> Vec<u8> {
         chart(&self.g.world, n as usize)
     }

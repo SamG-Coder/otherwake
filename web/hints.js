@@ -19,15 +19,15 @@ export const HINTS = [
   H('guard', ['RMB'], 'Guard', 'Raise it just before the blow lands and it is a parry, which stuns them. Never where the ground glows.', { fight: true, when: (h, m) => m.knows('dodge') && h.wards && h.coming < 0.75, did: (m) => m.did.guard, secs: 14 }),
   H('lock', ['X'], 'Lock on', 'Keeps one enemy in view. The same key lets go again.', { glass: 'Keeps one enemy in view. Tap it again to let go.', fight: true, when: (h, m) => m.knows('dodge') && h.near >= 2, did: (m) => m.did.lock, secs: 14 }),
   H('drink', ['H'], 'Drink a Red Draught', 'Heals almost half of you, and takes a moment.', { fight: true, when: (h) => h.hp < h.hpm * 0.55 && h.potions > 0 && h.pcd <= 0, did: (m) => m.did.potion, secs: 14 }),
-  H('assist', ['Q'], 'Claude helps', 'At once: heals, shields or shoots, whatever is needed most.', { fight: true, when: (h, m) => h.met && m.knows('strike') && h.near && h.hp < h.hpm * 0.8 && h.assist <= 0, did: (m) => m.did.assist, secs: 14 }),
-  H('ask', ['T'], 'Talk to Claude', 'Ask for the way, for advice, or for a spell in your own words. \u201cThree fire bolts that home in\u201d is a good first one.', { told: true, did: (m) => m.did.console }),
+  H('assist', ['Q'], 'Aldovic helps', 'At once: heals, shields or shoots, whatever is needed most.', { fight: true, when: (h, m) => h.met && m.knows('strike') && h.near && h.hp < h.hpm * 0.8 && h.assist <= 0, did: (m) => m.did.assist, secs: 14 }),
+  H('ask', ['T'], 'Talk to Aldovic', 'Ask for the way, for advice, or for a spell in your own words. \u201cThree fire bolts that home in\u201d is a good first one.', { told: true, did: (m) => m.did.console }),
   H('cast', ['1'], 'Cast your spell', 'Spells need mana, the blue bar. It comes back by itself.', { fight: true, when: (h) => h.slots?.[0], did: (m) => m.did.spell1 }),
-  H('focus', ['R'], 'Extended Thinking', 'Time slows down. Strike from inside the coral cone for heavy damage.', { told: true, fight: true, did: (m) => m.did.focus }),
+  H('focus', ['R'], 'Long Thought', 'Time slows down. Strike from inside the golden cone for heavy damage.', { told: true, fight: true, did: (m) => m.did.focus }),
   H('points', ['Tab'], 'Spend your points', 'The System raises Strength, Agility, Vitality, Intellect or Perception.', { when: (h) => h.points > 0 && !h.near, did: (m, h) => m.did.system || !h.points }),
   H('sprint', () => (touched() ? kbd('W') : `<b>Hold</b>${kbd('Shift')}`), 'Sprint', 'Outside of a fight it costs nothing.', { glass: 'Push the stick past its ring, or keep your thumb on the boot. Outside of a fight it costs nothing.', when: (h) => h.b === 'gate' && !h.near, did: (m) => m.sprinted > 0.8, secs: 18 }),
   H('map', ['M'], 'Map', 'Blue stones you have touched take you back to them.', { when: (h) => h.place === 'Lanternrest' && !h.near, did: (m) => m.did.map, secs: 18 }),
   H('echo', ['F'], 'Bind an Echo', 'Stand by what is left of a strong enemy. The same key calls it later, and sends it away.', { glass: 'Stand by what is left of a strong enemy. The same button calls it later, and sends it away.', told: true, did: (m) => m.did.echo }),
-  H('twin', ['V'], 'Resonance', 'For twelve seconds you and Claude are one: every cut lands twice. Press it again to end it with a single blow.', { glass: 'For twelve seconds you and Claude are one: every cut lands twice. Tap it again to end it with a single blow.', told: true, fight: true, did: (m) => m.did.resonate }),
+  H('twin', ['V'], 'Resonance', 'For twelve seconds you and Aldovic are one: every cut lands twice. Press it again to end it with a single blow.', { glass: 'For twelve seconds you and Aldovic are one: every cut lands twice. Tap it again to end it with a single blow.', told: true, fight: true, did: (m) => m.did.resonate }),
 ];
 const more = (x) => (touched() && x.glass) || (padded() && x.pad) || x.more;
 /** The names the core uses when it wants something taught. */

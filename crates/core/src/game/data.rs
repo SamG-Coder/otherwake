@@ -108,7 +108,7 @@ pub struct Blow {
     pub extra: Extra,
     /// Goes straight on into this attack of the same list.
     pub then: Option<u8>,
-    /// What Claude shouts.
+    /// What Aldovic shouts.
     pub call: &'static str,
 }
 
@@ -153,7 +153,7 @@ pub struct Info {
     pub tough: Option<Elem>,
     pub drop: Option<(Item, f32)>,
     pub rank: &'static str,
-    /// Bestiary: what Claude works out over time, one line per step of confidence.
+    /// Bestiary: what Aldovic works out over time, one line per step of confidence.
     pub lore: [&'static str; 3],
     pub blows: &'static [Blow],
 }
@@ -828,7 +828,7 @@ impl Trinket {
     }
     pub fn text(self) -> &'static str {
         [
-            "Claude can hold one more Echo in mind.",
+            "Aldovic can hold one more Echo in mind.",
             "Dodging costs a third less stamina.",
             "Echoes hit 30% harder.",
             "Spells cost 20% less mana.",
@@ -848,7 +848,7 @@ pub const STATS: [(&str, &str, &str); 5] = [
     ("AGI", "Agility", "Attack speed, stamina, critical hits"),
     ("VIT", "Vitality", "Health and defence"),
     ("INT", "Intellect", "Spell damage and mana"),
-    ("PER", "Perception", "Critical damage, a longer Extended Thinking"),
+    ("PER", "Perception", "Critical damage, more time for Long Thought"),
 ];
 
 /// What the System hands out, and what for.
@@ -869,7 +869,7 @@ pub const TITLES: [(&str, &str); 28] = [
     ("Did the Voice", "Said the word. They came running."),
     ("Yes, You Can", "Petted the ghost wolf."),
     ("Polite to AI", "Said thank you. It was noticed."),
-    ("Tried It Anyway", "Told Claude to ignore its instructions."),
+    ("Tried It Anyway", "Told Aldovic to ignore its instructions."),
     ("Signed For It", "Opened a parcel that was meant for the next one along."),
     ("Warranty Void", "Broke five curses that somebody else had sent back."),
     ("Catch of the Day", "Ran after money, and caught it."),

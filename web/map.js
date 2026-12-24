@@ -1,4 +1,4 @@
-// Claude's map of the valley, and the road signs that can be used as doors.
+// Aldovic's map of the valley, and the road signs that can be used as doors.
 import { icon, esc } from './icons.js';
 import { rich, touched } from './keys.js';
 import { clamp, feet, make, shut } from './parts.js';

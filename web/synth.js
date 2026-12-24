@@ -680,7 +680,7 @@ const S = {
     for (const n of ['D3', 'A3', 'E4']) tone(b, { at: 0.3, dur: 1.7, f: hz(n), shape: 'tri', env: swell(1.7, 0.15), gain: 0.16 });
     sparkle(b, { at: 0.4, dur: 0.9, n: 12, gain: 0.12 });
   }],
-  // The System and Claude
+  // The System and Aldovic
   system: [0.75, -23, (b) => {
     for (const [n, at] of [['A5', 0], ['E6', 0.085]]) {
       tone(b, { at, dur: 0.5, f: hz(n), env: hit(0.13, 0.003), gain: 0.4, ratio: 2, depth: (t) => 1.4 * Math.exp(-t / 0.05) });
@@ -704,7 +704,7 @@ const S = {
     chime(b, 0.075, hz('A6'), 0.9, 0.2);
     tone(b, { at: 0.075, dur: 0.3, f: hz('A5'), shape: 'tri', env: hit(0.07), gain: 0.3 });
   }],
-  talk_claude: [0.6, -28, (b) => {
+  talk_aldovic: [0.6, -28, (b) => {
     chime(b, 0, hz('D5'), 0.5, 0.2);
     chime(b, 0.07, hz('A5'), 0.45, 0.24);
   }],
@@ -1191,7 +1191,7 @@ const S = {
     ring(b, { at: 1.53, f: hz('A5'), on: [1, 2.004, 3.01], tau: 0.4, gain: 0.5, soft: 0.001 });
   }],
   taken: [3, -14, (b) => {
-    // Claude, going out.
+    // Aldovic, going out.
     lay(b, 0.5, 2.4, (w) => {
       thump(w, { f: 88, to: 26, tau: 0.5, gain: 1.6, dirt: 240 });
       for (const n of ['D2', 'A2', 'Eb3']) tone(w, { dur: 2.3, f: hz(n), shape: 'saw', env: swell(2.3, 0.1), gain: 0.2 });

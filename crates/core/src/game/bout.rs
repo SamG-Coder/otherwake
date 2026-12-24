@@ -128,7 +128,7 @@ impl Bot {
                 self.input.press(Btn::Resonate);
                 self.tap = 0.3;
             } else if g.hero.hp < g.sheet.max_hp() * 0.48 && g.hero.assist <= 0.0 {
-                // Everyone forgets about Claude in the heat of the moment, sometimes.
+                // Everyone forgets about Aldovic in the heat of the moment, sometimes.
                 if self.rng.chance(0.05) {
                     self.input.press(Btn::Assist);
                 }

@@ -1,4 +1,4 @@
-//! Claude, as this world has it: a spark of light with opinions. Everything it
+//! Aldovic, as this world has it: a spark of light with opinions. Everything it
 //! says is written down here and in `mind.rs`; nothing leaves the machine.
 
 pub mod lore;
@@ -11,7 +11,7 @@ use super::data::*;
 use super::hero::Act;
 use super::story::Beat;
 use super::{Game, Note};
-use crate::fx::{Puff, CORAL};
+use crate::fx::{Puff, EMBER};
 use crate::math::*;
 use crate::scene::{mark, part, DrawList, Light, Mark, Particle};
 use crate::world::in_crypt;
@@ -29,7 +29,7 @@ pub struct Line {
     beat: Beat,
 }
 
-pub struct Claude {
+pub struct Aldovic {
     pub pos: Vec3,
     vel: Vec3,
     pub line: Option<Line>,
@@ -48,9 +48,9 @@ pub struct Claude {
     pub mind: Mind,
 }
 
-impl Claude {
-    pub fn new(pos: Vec3) -> Claude {
-        Claude { pos, vel: Vec3::ZERO, line: None, t: 0.0, n: 0, queue: VecDeque::new(), glow: 0.5, lead: vec![], lead_t: 0.0, last_call: -9.0, hushed: 0.0, mind: Mind::default() }
+impl Aldovic {
+    pub fn new(pos: Vec3) -> Aldovic {
+        Aldovic { pos, vel: Vec3::ZERO, line: None, t: 0.0, n: 0, queue: VecDeque::new(), glow: 0.5, lead: vec![], lead_t: 0.0, last_call: -9.0, hushed: 0.0, mind: Mind::default() }
     }
     pub fn jump(&mut self, p: Vec3) {
         self.pos = p;
@@ -68,14 +68,14 @@ impl Claude {
 }
 
 impl Game {
-    /// Claude says something, after what it is saying already.
+    /// Aldovic says something, after what it is saying already.
     pub fn say(&mut self, text: &str) {
         if !self.story.met || self.others.taken || text.is_empty() {
             return;
         }
         let text = self.fill(text);
         let (born, beat) = (self.real, self.story.beat);
-        let c = &mut self.claude;
+        let c = &mut self.aldovic;
         if c.queue.len() < 4 && c.line.as_ref().is_none_or(|l| l.text != text) {
             let secs = (1.6 + text.chars().count() as f32 * 0.058) * self.patience;
             c.queue.push_back(Line { text, secs, call: false, born, beat });
@@ -88,7 +88,7 @@ impl Game {
             return;
         }
         let (born, beat) = (self.real, self.story.beat);
-        let c = &mut self.claude;
+        let c = &mut self.aldovic;
         // Never over the top of a proper sentence that has just begun.
         if c.line.as_ref().is_some_and(|l| !l.call) && c.t < 1.2 {
             return;
@@ -100,9 +100,9 @@ impl Game {
         self.fx.ui("callout");
     }
 
-    /// Claude acts: the page shows which tool it used.
-    pub fn claude_does(&mut self, what: &str, line: &str) {
-        self.claude.glow = 1.6;
+    /// Aldovic acts: the page shows which tool it used.
+    pub fn aldovic_does(&mut self, what: &str, line: &str) {
+        self.aldovic.glow = 1.6;
         self.attune(0.08);
         self.emit(|j| {
             j.str("e", "tool").str("k", what);
@@ -112,11 +112,11 @@ impl Game {
         }
     }
 
-    pub fn step_claude(&mut self, real: f32) {
+    pub fn step_aldovic(&mut self, real: f32) {
         // Words.
         let talking = self.quiet() || self.hero.act == Act::Lie;
         let (now, beat) = (self.real, self.story.beat);
-        let c = &mut self.claude;
+        let c = &mut self.aldovic;
         if self.talk.is_some() || self.chat {
             // Nothing grows stale while others are speaking.
             c.queue.iter_mut().for_each(|l| l.born += real);
@@ -134,10 +134,10 @@ impl Game {
                 c.line = Some(l);
                 c.t = 0.0;
                 c.n += 1;
-                self.fx.ui("talk_claude");
+                self.fx.ui("talk_aldovic");
             }
         }
-        let c = &mut self.claude;
+        let c = &mut self.aldovic;
         if c.speaking() {
             c.glow = c.glow.max(0.8 + 0.3 * (c.t * 11.0).sin());
         }
@@ -156,7 +156,7 @@ impl Game {
         let last = self.last_blow();
         let past = self.spark_then();
         let held = self.spark_held();
-        let c = &mut self.claude;
+        let c = &mut self.aldovic;
         c.lead_t -= real;
         if c.lead_t <= 0.0 {
             c.lead.clear();
@@ -214,7 +214,7 @@ impl Game {
         if self.story.met && self.rng.chance((real * (5.0 + v.length() * 3.0)).min(0.9)) {
             let o = self.rng.unit3() * 0.035;
             let life = self.rng.range(0.5, 1.1);
-            self.fx.puff(Puff::new(part::GLOW, p + o, CORAL * 0.8, 0.018, life).vel(v * 0.08 + o * 3.0 - Vec3::Y * 0.12).fall(0.15, 1.5).grow(0.004));
+            self.fx.puff(Puff::new(part::GLOW, p + o, EMBER * 0.8, 0.018, life).vel(v * 0.08 + o * 3.0 - Vec3::Y * 0.12).fall(0.15, 1.5).grow(0.004));
         }
     }
 
@@ -241,15 +241,15 @@ impl Game {
     /// Lights a trail to some place.
     pub fn lead_to(&mut self, p: Vec3) -> f32 {
         let from = self.hero.pos;
-        self.scan = Some((from, 0.0, CORAL * 0.8));
+        self.scan = Some((from, 0.0, EMBER * 0.8));
         self.fx.ui("scan");
-        self.claude.glow = 1.4;
+        self.aldovic.glow = 1.4;
         // Between the valley and the crypt there is only the Gate.
         let p = if in_crypt(from) && !in_crypt(p) { self.world.spot("crypt return").pos } else { p };
         let path = self.nav.path(&self.world, from, p);
         let len: f32 = path.windows(2).map(|x| x[0].distance(x[1])).sum();
-        self.claude.lead = path;
-        self.claude.lead_t = 14.0;
+        self.aldovic.lead = path;
+        self.aldovic.lead_t = 14.0;
         self.emit(|j| {
             j.str("e", "tool").str("k", "path").num("m", len);
         });
@@ -263,7 +263,7 @@ impl Game {
         if !self.story.met || self.quiet() {
             return;
         }
-        if self.real < self.claude.hushed && matches!(n, Note::Water | Note::Edge | Note::Dodge | Note::Parry | Note::Weak | Note::Level(_)) {
+        if self.real < self.aldovic.hushed && matches!(n, Note::Water | Note::Edge | Note::Dodge | Note::Parry | Note::Weak | Note::Level(_)) {
             return;
         }
         match n {
@@ -315,7 +315,7 @@ impl Game {
                         self.say(info.lore[step]);
                         self.toast("lore", &format!("Field notes: {}", info.name), &format!("Confidence {} %", (k * 100.0) as u32));
                     } else {
-                        self.toast("lore", &format!("Field notes complete: {}", info.name), "Claude is as sure as it gets");
+                        self.toast("lore", &format!("Field notes complete: {}", info.name), "Aldovic is as sure as it gets");
                     }
                 }
             }
@@ -327,8 +327,8 @@ impl Game {
                 let known = self.sheet.known[breed as usize];
                 // Less talk once we both know the tune.
                 let worth = info.boss || mark || known < 0.6;
-                if worth && self.real - self.claude.last_call > if info.boss { 1.3 } else { 3.2 } {
-                    self.claude.last_call = self.real;
+                if worth && self.real - self.aldovic.last_call > if info.boss { 1.3 } else { 3.2 } {
+                    self.aldovic.last_call = self.real;
                     self.shout(call);
                 }
             }
@@ -340,7 +340,7 @@ impl Game {
             Note::EchoLost(_) => self.say_once("echo lost", 25.0, "It's all right. I still remember it. Give me a moment and we can call it back."),
             Note::Bound(b, first) => {
                 if first {
-                    self.say("Got it. It's in my context window. It's looking around. It seems to like the view.");
+                    self.say("Got it. I've got it at the back of my mind. It's looking around. It seems to like the view.");
                     self.title("Keeper of Echoes");
                 } else {
                     let l = format!("{}. Bound, and already making itself at home.", b.info().name);
@@ -362,25 +362,25 @@ impl Game {
 
     // ------------------------------------------------------------ The spark itself
 
-    pub fn draw_claude(&self, list: &mut DrawList) {
+    pub fn draw_aldovic(&self, list: &mut DrawList) {
         if self.story.beat == Beat::Wake && self.story.t < 1.2 || self.story.past.as_ref().is_some_and(|p| !p.spark()) {
             return;
         }
-        let c = &self.claude;
+        let c = &self.aldovic;
         let t = self.real;
         let (p, g) = (c.pos, c.glow);
         let pulse = 1.0 + 0.10 * (t * 2.6).sin();
         let mut puff = |kind: f32, size: f32, color: Vec3, rot: f32| {
             list.particles.push(Particle { pos: p.into(), size, color: color.into(), kind, rot, age: 0.2, seed: 0.37, ..Default::default() });
         };
-        puff(part::GLOW, 0.30 * pulse + 0.20 * g, CORAL * (0.10 + 0.16 * g), 0.0);
-        // A small, friendly star.
-        puff(part::STAR, (0.17 + 0.07 * g) * pulse, CORAL, t * 0.5);
+        puff(part::GLOW, 0.30 * pulse + 0.20 * g, EMBER * (0.10 + 0.16 * g), 0.0);
+        // A small, friendly flame.
+        puff(part::WISP, (0.15 + 0.06 * g) * pulse, EMBER, 0.12 * (t * 1.7).sin());
         // Close to a face it must stay a glow, not a lamp.
         let head = self.hero.pos + Vec3::Y * if self.hero.act == Act::Lie { 0.2 } else { 1.6 };
         let near = lerp(0.35, 1.0, smoothstep(0.35, 1.3, p.distance(head)));
         // Paler than the spark itself: things should look lit, not painted red.
-        list.lights.push(Light { size: -0.75, ..Light::new(p, 6.4 + 2.0 * g, Vec3::new(3.3, 1.65, 0.92) * (1.2 + 2.0 * g) * near) });
+        list.lights.push(Light { size: -0.75, ..Light::new(p, 6.4 + 2.0 * g, Vec3::new(3.2, 1.95, 0.85) * (1.2 + 2.0 * g) * near) });
         // The lit way.
         if !c.lead.is_empty() {
             let hero = self.hero.pos;
@@ -397,7 +397,7 @@ impl Game {
                     kind: mark::TRAIL,
                     progress: run,
                     yaw: dir_yaw(d),
-                    color: (CORAL * 1.5).into(),
+                    color: (EMBER * 1.5).into(),
                     strength: fade * (0.25 + 0.75 * far),
                     ..Default::default()
                 });

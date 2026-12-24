@@ -4,7 +4,7 @@ use super::data::*;
 use super::hero::{Act, Hero, Sheet};
 use super::spell::Spell;
 use super::story::{Beat, Story};
-use super::{claude::Claude, Game};
+use super::{aldovic::Aldovic, Game};
 use crate::math::*;
 use crate::world::in_crypt;
 use glam::Vec3;
@@ -163,7 +163,7 @@ impl Game {
         self.hero.safe = 2.5;
         self.hero.body.settle(&self.stage);
         self.cam.jump(pos, yaw);
-        self.claude = Claude::new(pos + Vec3::Y * 1.8);
+        self.aldovic = Aldovic::new(pos + Vec3::Y * 1.8);
         self.dead_t = 0.0;
         true
     }

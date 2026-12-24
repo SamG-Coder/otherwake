@@ -7,7 +7,7 @@ mod quest;
 pub mod assay;
 pub mod cam;
 pub mod chart;
-pub mod claude;
+pub mod aldovic;
 pub mod command;
 pub mod data;
 pub mod diary;
@@ -15,6 +15,7 @@ pub mod fate;
 pub mod film;
 pub mod foe;
 pub mod folk;
+pub mod guests;
 pub mod hero;
 pub mod hud;
 pub mod input;
@@ -39,7 +40,7 @@ use crate::city;
 use crate::world::{crypt_env, in_crypt, LampKind, World};
 pub use crate::world::Spot;
 use cam::Cam;
-use claude::Claude;
+use aldovic::Aldovic;
 use data::*;
 use foe::{Foe, Nest};
 use folk::Folk;
@@ -55,7 +56,7 @@ use talk::Talk;
 pub enum By {
     Hero,
     Echo,
-    Claude,
+    Aldovic,
     Foe,
 }
 
@@ -112,7 +113,7 @@ pub struct Game {
     pub remnant: Option<(Vec3, Breed, u32, f32)>,
     pub fx: Fx,
     pub cam: Cam,
-    pub claude: Claude,
+    pub aldovic: Aldovic,
     pub story: Story,
     /// The conversation going on.
     pub talk: Option<Talk>,
@@ -125,6 +126,8 @@ pub struct Game {
     pub fate: fate::Fate,
     /// Those who came here before him, and the one behind him.
     pub others: others::Others,
+    /// Other players, as far as somebody tells of them.
+    pub guests: Vec<guests::Guest>,
     pub input: Input,
     pub rng: Rng,
     /// Time in the world, which can run slow, and outside of it.
@@ -134,7 +137,7 @@ pub struct Game {
     pub aspect: f32,
     /// Menus stop the world.
     pub paused: bool,
-    /// The player is typing to Claude.
+    /// The player is typing to Aldovic.
     pub chat: bool,
     /// Fights stay inside this circle.
     pub arena: Option<(Vec3, f32)>,
@@ -161,7 +164,7 @@ pub struct Game {
     pub flashes: bool,
     /// The colour of danger: red, blue or yellow.
     pub peril: usize,
-    /// How long Claude's lines stay, and how bright the picture is, both 1 as they are meant.
+    /// How long Aldovic's lines stay, and how bright the picture is, both 1 as they are meant.
     pub patience: f32,
     pub light: f32,
     /// Seconds for which the world holds back, so that somebody can find the right key.
@@ -170,7 +173,7 @@ pub struct Game {
     pub fresh: [u32; 5],
     /// The same for the one cut that turns the whole picture black: where, and when.
     black: (Vec3, f32),
-    /// The hero and Claude in step.
+    /// The hero and Aldovic in step.
     pub reso: resonance::Resonance,
     said: HashMap<String, f32>,
     events: Vec<String>,
@@ -202,7 +205,7 @@ impl Game {
         let hero = Hero::new(&stage, &sheet, start.pos, start.yaw);
         let mut g = Game {
             cam: Cam::new(start.pos + Vec3::Y * 1.5, start.yaw),
-            claude: Claude::new(start.pos + Vec3::Y * 1.8),
+            aldovic: Aldovic::new(start.pos + Vec3::Y * 1.8),
             story: Story::default(),
             talk: None,
             stall: None,
@@ -210,6 +213,7 @@ impl Game {
             herbs: places::herb_spots(&world),
             fate: fate::Fate::new(&world),
             others: others::Others::new(&world),
+            guests: vec![],
             folk: vec![],
             nests: vec![],
             hero,
@@ -314,7 +318,7 @@ impl Game {
         self.fx.ui("system");
     }
 
-    /// Claude says this, but not again before `every` seconds have passed.
+    /// Aldovic says this, but not again before `every` seconds have passed.
     pub fn say_once(&mut self, key: &str, every: f32, text: &str) {
         let now = self.real;
         if self.said.get(key).is_some_and(|t| now - t < every) {
@@ -458,7 +462,8 @@ impl Game {
         self.step_story(dw, real);
         self.step_fate(dw);
         self.step_others(dw);
-        self.step_claude(real);
+        self.step_guests(real);
+        self.step_aldovic(real);
         self.step_region(real);
         if self.title_on {
             let before = self.title_shot().0;
@@ -616,7 +621,7 @@ impl Game {
         let age = (self.real - self.black.1) / 0.36;
         if (0.0..1.0).contains(&age) {
             e.impact = self.black.0.extend(3.0 + 0.999 * age);
-            e.impact_color = crate::fx::CORAL;
+            e.impact_color = crate::fx::EMBER;
         }
         let hp = self.hero.hp / self.sheet.max_hp();
         e.low_health = smoothstep(0.34, 0.12, hp) * if self.hero.act == Act::Dead { 1.6 } else { 1.0 };
@@ -651,8 +656,9 @@ impl Game {
         self.draw_foes(list);
         self.draw_folk(list);
         self.draw_others(list);
+        self.draw_guests(list);
         self.draw_shots(list);
-        self.draw_claude(list);
+        self.draw_aldovic(list);
         self.draw_past(list);
         self.draw_fate(list);
         self.fx.draw(list);

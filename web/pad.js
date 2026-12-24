@@ -82,11 +82,11 @@ export function gamepad() {
     [[222, 92], [n.LT, 'Guard and parry']],
     [[208, 132], [`${n.LB} + ${n.A} ${n.B} ${n.X} ${n.Y}`, 'Your four spells']],
     [[212, 206], [n.LS, 'Move'], [`${n.L3}, stick pressed`, 'Resonance']],
-    [[304, 278], ['\u25b2', 'Talk to Claude'], ['\u25c0', 'The System'], ['\u25b6', 'Extended Thinking'], ['\u25bc', 'Echoes: bind, call']],
+    [[304, 278], ['\u25b2', 'Talk to Aldovic'], ['\u25c0', 'The System'], ['\u25b6', 'Long Thought'], ['\u25bc', 'Echoes: bind, call']],
   ];
   const R = [
     [[678, 92], [n.RT, 'Strike, hold for heavy']],
-    [[692, 132], [n.RB, 'Claude helps at once']],
+    [[692, 132], [n.RB, 'Aldovic helps at once']],
     [[722, 206], [n.Y, 'Drink a Red Draught'], [n.B, 'Dodge, hold to sprint'], [n.A, 'Jump'], [n.X, 'Talk, take, open']],
     [[592, 300], [n.RS, 'Look'], [`${n.R3}, stick pressed`, 'Lock on']],
   ];

@@ -4,11 +4,11 @@ import { kbd, keyed, rich, touched } from './keys.js';
 import { again, badge, feet, make, shut, stops, trim, upper } from './parts.js';
 
 const PAGES = {
-  status: ['Status', status, 'Strength for the blade, Intellect for spells. Claude has opinions, if you ask.'],
-  spells: ['Spells', spells, 'To get a new spell, press T and describe it to Claude.'],
+  status: ['Status', status, 'Strength for the blade, Intellect for spells. Aldovic has opinions, if you ask.'],
+  spells: ['Spells', spells, 'To get a new spell, press T and describe it to Aldovic.'],
   echoes: ['Echoes', echoes, 'Press F to call the one at the top.'],
   items: ['Items', items, ''],
-  notes: ['Field notes', notes, 'Claude writes down whatever we meet.'],
+  notes: ['Field notes', notes, 'Aldovic writes down whatever we meet.'],
   quests: ['Quests', quests, ''],
   parcels: ['Parcels', parcels, 'Returned goods. What growls is cursed, what hums is not.'],
   titles: ['Titles', titles, 'The System hands them out for the strangest reasons.'],
@@ -80,7 +80,7 @@ export function system(ui, tab) {
     else if (d.forget) {
       return ui.show('sure', {
         title: 'Forget this spell?',
-        text: `${esc(s.spells[d.forget].n)} will be gone. Claude can always build another.`,
+        text: `${esc(s.spells[d.forget].n)} will be gone. Aldovic can always build another.`,
         yes: 'Forget it',
         go: () => {
           ui.ask(`forget ${d.forget}`);
@@ -125,7 +125,7 @@ function status(s) {
     <div class="bar"><i class="fill" style="--v:${s.xp / s.need}"></i></div><small>Level ${s.lvl}. ${s.xp} of ${s.need} experience</small></div></div>
     <div class="cols"><div><h4>Attributes${s.points ? `<em>${s.points} to spend</em>` : ''}</h4>${s.stats.map(row).join('')}
     <p class="aside">${spent ? 'Points can be taken back until this window closes.' : s.points ? touched() ? 'Tap + to spend one. It can be taken back until this window closes.' : 'The numbers on the right show what a point would do.' : 'Every level brings three points.'}</p></div>
-    <div><h4>Combat stats</h4><div class="nums">${num('Health', 'hpm')}${num('Mana', 'mpm')}${num('Stamina', 'spm')}${num('Attack', 'atk')}${num('Magic', 'mag')}${num('Defence', 'def')}${num('Speed of strikes', 'tempo')}${num('Critical chance', 'crit')}${num('Critical damage', 'cd')}${s.thinking ? num('Extended Thinking', 'think') : ''}</div>
+    <div><h4>Combat stats</h4><div class="nums">${num('Health', 'hpm')}${num('Mana', 'mpm')}${num('Stamina', 'spm')}${num('Attack', 'atk')}${num('Magic', 'mag')}${num('Defence', 'def')}${num('Speed of strikes', 'tempo')}${num('Critical chance', 'crit')}${num('Critical damage', 'cd')}${s.thinking ? num('Long Thought', 'think') : ''}</div>
     <h4>Weapon</h4>${card({ ico: icon(w.k), name: `${esc(w.t)}${w.plus ? ` +${w.plus}` : ''}`, text: `<p>${esc(w.x)}</p>` })}</div></div>`;
 }
 
@@ -142,7 +142,7 @@ function spells(s) {
 function echoes(s) {
   if (!s.echoes.length) return `<p class="empty">${s.binding ? rich('Nobody yet. When something strong falls, stand by what is left of it and press F.') : 'This page is blank. The System says it will not be for long.'}</p>`;
   return `<h4>Echoes active at once<em>${s.window}</em></h4>${s.echoes
-    .map((e, i) => card({ el: 'shade', ico: icon(e.k), name: esc(e.t), act: i ? `<button class="btn" data-first="${i}">Call first</button>` : '<span class="tag">Comes first</span>', text: `<p>Rank ${e.rank}, level ${e.n}. Remembered by Claude.</p>` }))
+    .map((e, i) => card({ el: 'shade', ico: icon(e.k), name: esc(e.t), act: i ? `<button class="btn" data-first="${i}">Call first</button>` : '<span class="tag">Comes first</span>', text: `<p>Rank ${e.rank}, level ${e.n}. Remembered by Aldovic.</p>` }))
     .join('')}`;
 }
 
@@ -197,5 +197,5 @@ function titles(s) {
 function lines(s, pick, ui) {
   const all = ui.talk.lines;
   if (!all.length) return '<p class="empty">Nobody has said anything yet. It will not stay that way.</p>';
-  return `<div class="lines">${all.map((l) => `<div class="${l.who === 'claude' ? 'claude' : l.who === 'hero' ? 'hero' : ''}"><b>${esc(l.name)}</b><p>${esc(keyed(l.text))}</p></div>`).join('')}</div>`;
+  return `<div class="lines">${all.map((l) => `<div class="${l.who === 'aldovic' ? 'aldovic' : l.who === 'hero' ? 'hero' : ''}"><b>${esc(l.name)}</b><p>${esc(keyed(l.text))}</p></div>`).join('')}</div>`;
 }

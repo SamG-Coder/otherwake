@@ -5,7 +5,7 @@ use super::cam::Stand;
 use super::data::Breed;
 use super::story::Beat;
 use super::{foe, spell, Game};
-use crate::fx::{Elem, CORAL};
+use crate::fx::{Elem, EMBER};
 use crate::math::*;
 use crate::world::crypt;
 use glam::Vec3;
@@ -98,7 +98,7 @@ impl Game {
             }
             "weapon" => self.sheet.weapon = val.parse().unwrap(),
             "draughts" => self.sheet.items[super::data::Item::Potion as usize] = val.parse().unwrap(),
-            // How far the hero and Claude are in step, 0 to 1.
+            // How far the hero and Aldovic are in step, 0 to 1.
             "sync" => self.reso.sync = real(),
             "spell" => {
                 let (slot, text) = val.split_once(':').unwrap();
@@ -161,7 +161,7 @@ impl Game {
                     "strike" => self.fx.strike(q + Vec3::Y * 1.1, yaw_dir(yaw), c, n(2)),
                     "dust" => self.fx.dust(q, dust, 14, n(2), 2.0),
                     "ring" => self.fx.dust_ring(q, dust, 16, n(2), 5.0),
-                    "pillar" => self.fx.pillar(q, CORAL, n(2), 5.0, 1.2),
+                    "pillar" => self.fx.pillar(q, EMBER, n(2), 5.0, 1.2),
                     "arc" => self.fx.arc(q + Vec3::Y, self.hero.pos + Vec3::Y * 1.2, Elem::Storm.color(), n(2), 0.3),
                     e => self.fx.blast(Elem::from_name(e).expect("element"), q + Vec3::Y * 0.4, n(2)),
                 }

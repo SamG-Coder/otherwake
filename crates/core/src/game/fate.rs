@@ -96,7 +96,7 @@ pub struct Slip {
     pub out: &'static str,
     /// Why somebody sent it back.
     pub why: &'static str,
-    /// What Claude says when it begins, when it ends well, and when it just ends.
+    /// What Aldovic says when it begins, when it ends well, and when it just ends.
     pub say: &'static str,
     pub won: &'static str,
     pub over: &'static str,

@@ -284,7 +284,7 @@ fn page(c: vec3f, uv: vec2f) -> vec3f {
   c = mix(c, c * vec3f(0.94, 0.99, 1.07), sat(1.0 - y * 3.0) * 0.5);
   c = mix(c, c * vec3f(1.03, 1.00, 0.95), smoothstep(0.35, 0.95, y) * 0.6);
   c = mix(c, smoothstep(vec3f(0.0), vec3f(1.0), c), 0.08);
-  // Extended thinking: the world pales, only what is coral keeps its colour.
+  // Long Thought: the world pales, only what is golden keeps its colour.
   if (focus > 0.0) {
     let g = vec3f(y) * vec3f(0.90, 0.96, 1.10) * 0.92;
     let keep = smoothstep(0.07, 0.26, c.r - max(c.g, c.b)) * smoothstep(0.02, 0.10, c.g - c.b * 0.7);

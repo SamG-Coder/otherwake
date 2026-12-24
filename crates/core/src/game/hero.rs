@@ -7,7 +7,7 @@ use super::spell::Spell;
 use super::{Btn, By, Game, Hit, Note};
 use crate::anim::{airborne, locomotion, stride, Loco, Move};
 use crate::doll::{Human, Look, Mood, Stage};
-use crate::fx::{Elem, CORAL};
+use crate::fx::{Elem, EMBER};
 use crate::gesture::Say;
 use crate::math::*;
 use crate::rig::Pose;
@@ -76,7 +76,7 @@ pub struct Sheet {
     pub spells: [Option<Spell>; 4],
     pub echoes: Vec<(Breed, u32)>,
     pub kills: [u32; BREEDS.len()],
-    /// How well Claude knows each creature, 0..1.
+    /// How well Aldovic knows each creature, 0..1.
     pub known: [f32; BREEDS.len()],
     pub titles: Vec<String>,
 }
@@ -153,7 +153,7 @@ impl Sheet {
     pub fn has(&self, t: Trinket) -> bool {
         self.trinkets & (1 << t as u32) != 0
     }
-    /// How many Echoes Claude can hold in mind.
+    /// How many Echoes Aldovic can hold in mind.
     pub fn window(&self) -> usize {
         1 + (self.lvl >= 9) as usize + (self.lvl >= 15) as usize + self.has(Trinket::Window) as usize
     }
@@ -210,18 +210,18 @@ pub struct Hero {
     /// Red after the white: how much he still feels the last blow.
     pub sore: f32,
     pub hurt: f32,
-    /// Extended Thinking left, 0..1.
+    /// Long Thought left, 0..1.
     pub focus: f32,
     pub thinking: bool,
     pub cools: [f32; 4],
     pub assist: f32,
     pub potion: f32,
-    /// Claude can catch one fatal blow between rests.
+    /// Aldovic can catch one fatal blow between rests.
     pub net: bool,
     pub look: Look,
     /// Where the last cast was aimed.
     pub aim: Vec3,
-    /// Damage of the last few seconds, for Claude's remarks.
+    /// Damage of the last few seconds, for Aldovic's remarks.
     pub recent: f32,
     pub wet: f32,
     pub alone: f32,
@@ -298,6 +298,16 @@ impl Hero {
     }
     pub fn chest(&self) -> Vec3 {
         self.pos + Vec3::Y * 1.25 * self.body.size
+    }
+    /// Which way he goes in his own frame, which way he leaps, and how fast he rises: for those who watch.
+    pub fn heading(&self) -> Vec2 {
+        self.dir
+    }
+    pub fn leaps(&self) -> (f32, f32) {
+        (self.lunge.dot(yaw_dir(self.yaw)), self.lunge.dot(yaw_dir(self.yaw - PI * 0.5)))
+    }
+    pub fn rising(&self) -> f32 {
+        (self.vel.y / JUMP).clamp(-1.0, 1.0)
     }
     pub fn busy(&self) -> bool {
         !matches!(self.act, Act::Free | Act::Guard)
@@ -1042,7 +1052,7 @@ impl Game {
             self.charge += dt / 0.9;
             if self.charge >= 1.0 {
                 let p = self.hero.body.joint(crate::rig::bone::HAND[1]);
-                self.fx.glint(p, CORAL * 1.5, 0.9, 0.35);
+                self.fx.glint(p, EMBER * 1.5, 0.9, 0.35);
                 self.fx.sound("ready", p, 0.7);
             }
             let wish = self.wish();
@@ -1085,7 +1095,7 @@ impl Game {
             self.fx.jolt(0.22 + 0.2 * c);
             self.fx.sound("thud", at, 0.8);
             if c >= 1.0 {
-                self.fx.mark(crate::scene::mark::WAVE, at, 3.4, CORAL * 0.8, 0.5, true);
+                self.fx.mark(crate::scene::mark::WAVE, at, 3.4, EMBER * 0.8, 0.5, true);
             }
         }
         let wish = self.wish();
@@ -1184,7 +1194,7 @@ impl Game {
                 self.slow(0.22, 0.85);
                 let p = self.hero.chest();
                 self.fx.pop(p + Vec3::Y * 0.6, "Perfect dodge", "word");
-                self.fx.ring(p, CORAL * 0.5, 0.3, 1.6, 0.5);
+                self.fx.ring(p, EMBER * 0.5, 0.3, 1.6, 0.5);
                 self.fx.ui("slowmo");
                 self.missed(foe);
                 self.count(Lot::Paper, 1.0);
@@ -1332,14 +1342,14 @@ impl Game {
             return;
         }
         if self.hero.net && self.story.met && !self.others.duel() {
-            // Claude catches one.
+            // Aldovic catches one.
             self.hero.net = false;
             self.hero.hp = self.sheet.max_hp() * 0.35;
             self.hero.safe = 2.2;
             self.hero.focus = (self.hero.focus + 0.5).min(1.0);
             self.slow(0.15, 1.3);
             let p = self.hero.pos;
-            self.fx.pillar(p, CORAL, 0.8, 5.0, 1.2);
+            self.fx.pillar(p, EMBER, 0.8, 5.0, 1.2);
             self.fx.blast(Elem::Light, p + Vec3::Y, 2.2);
             self.fx.ui("catch");
             self.push_back(p, 5.0, 9.0);
@@ -1458,7 +1468,7 @@ impl Game {
             Act::Dodge => {
                 look = None;
                 feet = false;
-                let (ahead, right) = (h.lunge.dot(yaw_dir(h.yaw)), h.lunge.dot(yaw_dir(h.yaw - PI * 0.5)));
+                let (ahead, right) = h.leaps();
                 if ahead > 0.70 {
                     moves[Move::Dash].at(h.t)
                 } else if ahead < -0.70 {
@@ -1606,7 +1616,7 @@ impl Game {
             let lo = c.keys.iter().find(|k| k.stop && k.t > 0.0 && k.t < c.hit.0).map_or(c.hit.0 - 0.05, |k| k.t);
             let (lo, hi) = (if m == Move::Finisher { 0.18 } else { lo }, c.hit.1 + 0.05);
             if b > lo && a < hi && b > a {
-                let color = h.edge.map_or(if one { crate::fx::SYSTEM } else if h.thinking { CORAL * 0.8 } else { Vec3::new(0.95, 1.25, 1.7) }, |e| e.0.color() * 0.8);
+                let color = h.edge.map_or(if one { crate::fx::SYSTEM } else if h.thinking { EMBER * 0.8 } else { Vec3::new(0.95, 1.25, 1.7) }, |e| e.0.color() * 0.8);
                 for k in 1..=8 {
                     let t = lerp(a, b, k as f32 / 8.0);
                     if t > lo && t < hi {

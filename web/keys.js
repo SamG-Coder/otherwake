@@ -22,14 +22,14 @@ export const ACTIONS = [
   A('spell2', 'Second spell', 'Fight', ['Digit2', 'Numpad2'], '2'),
   A('spell3', 'Third spell', 'Fight', ['Digit3', 'Numpad3'], '3'),
   A('spell4', 'Fourth spell', 'Fight', ['Digit4', 'Numpad4'], '4'),
-  A('console', 'Talk to Claude', 'Claude and menus', ['KeyT', 'Enter'], 'T'),
-  A('assist', 'Claude helps at once', 'Claude and menus', ['KeyQ', null], 'Q'),
-  A('focus', 'Extended Thinking', 'Claude and menus', ['KeyR', null], 'R'),
-  A('echo', 'Echoes: bind, call', 'Claude and menus', ['KeyF', null], 'F'),
-  A('resonate', 'Resonance', 'Claude and menus', ['KeyV', null], 'V'),
-  A('system', 'The System', 'Claude and menus', ['Tab', null], 'Tab'),
-  A('map', 'Map', 'Claude and menus', ['KeyM', null], 'M'),
-  A('pause', 'Pause', 'Claude and menus', ['Escape', 'KeyP'], 'Esc'),
+  A('console', 'Talk to Aldovic', 'Aldovic and menus', ['KeyT', 'Enter'], 'T'),
+  A('assist', 'Aldovic helps at once', 'Aldovic and menus', ['KeyQ', null], 'Q'),
+  A('focus', 'Long Thought', 'Aldovic and menus', ['KeyR', null], 'R'),
+  A('echo', 'Echoes: bind, call', 'Aldovic and menus', ['KeyF', null], 'F'),
+  A('resonate', 'Resonance', 'Aldovic and menus', ['KeyV', null], 'V'),
+  A('system', 'The System', 'Aldovic and menus', ['Tab', null], 'Tab'),
+  A('map', 'Map', 'Aldovic and menus', ['KeyM', null], 'M'),
+  A('pause', 'Pause', 'Aldovic and menus', ['Escape', 'KeyP'], 'Esc'),
 ];
 const byId = Object.fromEntries(ACTIONS.map((a) => [a.id, a]));
 const byLabel = Object.fromEntries(ACTIONS.map((a) => [a.label, a]));

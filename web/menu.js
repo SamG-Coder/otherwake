@@ -22,7 +22,7 @@ export function title(ui) {
   const many = app.saves.all().filter(Boolean).length;
   const el = make('title');
   el.innerHTML = `<div class="in"><h1 aria-label="Otherwake">${logo()}</h1>
-    <p class="sub">I Was Reincarnated in Another World<br>and My Only Cheat Skill Is Claude</p>
+    <p class="sub">I Was Reincarnated in Another World<br>and My Only Cheat Skill Is Aldovic</p>
     <div class="menu">
       ${save ? `<button data-do="continue">Continue<small>${esc(save.name ?? 'Traveller')}, level ${save.lvl ?? 1}${save.quest ? `. ${esc(save.quest)}` : ''}</small></button>` : ''}
       <button data-do="new">New story</button>
@@ -31,7 +31,7 @@ export function title(ui) {
       <button data-do="controls">Controls</button>
       <button data-do="credits">Credits</button>
     </div></div>
-    <div class="foot"><span>${handheld ? 'Best with sound.' : 'Best with sound, and at home with a gamepad.'} Claude is a character in this story: nothing you type leaves your ${thing}.</span><span>Version ${VERSION}</span></div>`;
+    <div class="foot"><span>${handheld ? 'Best with sound.' : 'Best with sound, and at home with a gamepad.'} Aldovic is a character in this story: nothing you type leaves your ${thing}.</span><span>Version ${VERSION}</span></div>`;
   const go = {
     continue: () => app.resume(last),
     new: () => {

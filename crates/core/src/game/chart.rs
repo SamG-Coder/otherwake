@@ -1,4 +1,4 @@
-//! The map, drawn with ink on paper. Claude keeps it.
+//! The map, drawn with ink on paper. Aldovic keeps it.
 
 use super::command::SHEET;
 use crate::math::*;

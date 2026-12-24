@@ -9,7 +9,7 @@ use crate::anim::{locomotion, stride, wolf_gait, wolf_stride, Loco, Move, WolfMo
 use crate::beast::{paw, Kind};
 use crate::cast::Who;
 use crate::doll::{Beast, Blob, Human, Look, Mood, Stage};
-use crate::fx::{Elem, CORAL, SYSTEM};
+use crate::fx::{Elem, EMBER, SYSTEM};
 use crate::math::*;
 use crate::rig::bone;
 use crate::scene::{mark, DrawList, Mark};
@@ -497,7 +497,7 @@ impl Game {
                     self.fx.sound("dissolve", f.pos, 0.5);
                 }
                 f.gone += dt / 1.5;
-                let c = if f.echo { CORAL } else { SYSTEM };
+                let c = if f.echo { EMBER } else { SYSTEM };
                 let r = f.radius();
                 let p = f.pos + Vec3::Y * r * 0.5;
                 self.fx.motes(p, c * 0.8, 1, r * 1.3, 1.6);
@@ -711,7 +711,7 @@ impl Game {
         let l = d.length();
         if l > 40.0 {
             f.pos = Vec3::new(back.x, self.world.floor(back + Vec3::Y), back.z);
-            self.fx.motes(f.pos + Vec3::Y, CORAL, 20, 0.8, 1.0);
+            self.fx.motes(f.pos + Vec3::Y, EMBER, 20, 0.8, 1.0);
         } else if l > 1.2 {
             let v = (l * 1.6).min(f.info().run.max(9.0));
             *want = d / l * v;
@@ -1178,7 +1178,7 @@ impl Game {
                 let rot = Quat::from_rotation_y(f.yaw + spin);
                 if let Some((m, t, rate)) = trail {
                     let c = &moves[m];
-                    let color = if f.echo { CORAL * 0.7 } else { Vec3::new(1.7, 0.55, 0.40) };
+                    let color = if f.echo { EMBER * 0.7 } else { Vec3::new(1.7, 0.55, 0.40) };
                     for k in 1..=6 {
                         let s = t - slow * rate * (1.0 - k as f32 / 6.0);
                         if s > top {
@@ -1333,7 +1333,7 @@ impl Game {
         let (dealt, shout) = if mine { (self.dealt(), if self.under(Lot::Loud) && !hit.magic { 1.6 } else { 1.0 }) } else { (1.0, 1.0) };
         let crit_dmg = self.sheet.crit_dmg();
         let floor = self.floor_hp(i);
-        // The first big slime is a lesson: its moss drinks blows until Claude has had a think.
+        // The first big slime is a lesson: its moss drinks blows until Aldovic has had a think.
         let padded = self.story.beat == super::story::Beat::Moss && !self.story.has("thought");
         let f = &mut self.foes[i];
         let padded = padded && f.breed == Breed::Moss && f.nest == usize::MAX;
@@ -1360,7 +1360,7 @@ impl Game {
             d *= if f.breed == Breed::Golem { 1.7 } else { 1.35 };
         }
         let mut poise = hit.poise * shout;
-        // Extended Thinking shows from where to strike.
+        // Long Thought shows from where to strike.
         let mut found = false;
         if thinking && matches!(hit.by, By::Hero) && !tick {
             let from = wrap_angle(dir_yaw(flat(hero - f.pos)) - f.yaw - f.weak);
@@ -1461,7 +1461,7 @@ impl Game {
                 }
                 _ => {
                     // The System does not care for blood. It shows what a body is made of here.
-                    let c = if echo { CORAL * 0.8 } else if matches!(breed, Breed::Double | Breed::Bailiff | Breed::Noriko | Breed::Collector) { SYSTEM * 0.8 } else { Vec3::new(3.4, 0.17, 0.15) };
+                    let c = if echo { EMBER * 0.8 } else if matches!(breed, Breed::Double | Breed::Bailiff | Breed::Noriko | Breed::Collector) { SYSTEM * 0.8 } else { Vec3::new(3.4, 0.17, 0.15) };
                     self.fx.flakes(at, to, c, (10.0 + 6.0 * hit.weight) as usize, 5.5, 0.055);
                     self.fx.sound("cut", at, 0.7 + 0.2 * hit.weight);
                 }
@@ -1480,7 +1480,7 @@ impl Game {
                 self.fx.jolt(0.06 + 0.08 * hit.weight);
             }
             if found {
-                self.fx.ring(at, CORAL * 0.5, 0.2, 1.3, 0.35);
+                self.fx.ring(at, EMBER * 0.5, 0.2, 1.3, 0.35);
                 self.fx.sound("weakpoint", at, 0.9);
                 self.attune(0.05);
                 self.note(Note::Weak);
@@ -1544,7 +1544,7 @@ impl Game {
         let c = f.center();
         if f.echo {
             self.echoes.retain(|e| *e != id);
-            self.fx.shards(c, CORAL * 0.5, 40, 4.0, 0.12);
+            self.fx.shards(c, EMBER * 0.5, 40, 4.0, 0.12);
             self.note(Note::EchoLost(breed));
             return;
         }
@@ -1708,7 +1708,7 @@ impl Game {
             if let (Some(b), false) = (f.current(), f.struck) {
                 if b.mark {
                     let (h0, _, _) = f.times(&self.stage);
-                    let color = if f.echo { CORAL * 0.4 } else { self.danger_color() };
+                    let color = if f.echo { EMBER * 0.4 } else { self.danger_color() };
                     let d = yaw_dir(f.yaw);
                     let base = if f.aimed { f.aim } else { f.pos + d * if b.leap > 0.0 { (flat(hero - f.pos).length() - f.radius() - 0.5).clamp(0.0, b.lunge) } else { 0.0 } };
                     let ground = |p: Vec3| Vec3::new(p.x, self.world.floor(p + Vec3::Y * 0.5), p.z);
@@ -1721,14 +1721,14 @@ impl Game {
                     list.marks.push(Mark { progress: k, yaw: f.yaw, color: color.into(), strength: smoothstep(0.0, 0.12, k), ..m });
                 }
             }
-            // Extended Thinking: stand here, strike there.
+            // Long Thought: stand here, strike there.
             if self.hero.thinking && f.hostile() && f.pos.distance(hero) < 22.0 {
                 let y = f.yaw + f.weak;
                 let r = f.radius() + 1.9;
-                let c = CORAL * 0.9;
+                let c = EMBER * 0.9;
                 list.marks.push(Mark { pos: f.pos.into(), radius: r, kind: mark::CONE, progress: 0.9, yaw: y, arc: 0.62, color: c.into(), strength: 0.8 });
                 let p = f.center() + yaw_dir(y) * f.radius() * 0.9;
-                list.particles.push(crate::scene::Particle { pos: p.into(), size: 0.34 + 0.05 * (self.real * 9.0).sin(), color: (CORAL * 1.3).into(), kind: crate::scene::part::GLINT, rot: self.real * 0.8, age: 0.4, seed: f.seed, ..Default::default() });
+                list.particles.push(crate::scene::Particle { pos: p.into(), size: 0.34 + 0.05 * (self.real * 9.0).sin(), color: (EMBER * 1.3).into(), kind: crate::scene::part::GLINT, rot: self.real * 0.8, age: 0.4, seed: f.seed, ..Default::default() });
             }
         }
     }

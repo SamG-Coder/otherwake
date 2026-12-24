@@ -7,7 +7,7 @@ use super::{Btn, Game};
 use crate::anim::Move;
 use crate::cast::Gear;
 use crate::doll::Look;
-use crate::fx::{Elem, CORAL, SYSTEM};
+use crate::fx::{Elem, EMBER, SYSTEM};
 use crate::math::*;
 use crate::scene::{mark, part, shape, DrawList, Inst, Light, Mark, Particle, Shape, ShapeMesh};
 use crate::terrain::{paths, place};
@@ -314,7 +314,7 @@ impl Game {
         self.hero.body.settle(&self.stage);
         self.hero.safe = 1.0;
         self.cam.jump(pos, yaw);
-        self.claude.jump(pos + Vec3::Y * 1.8);
+        self.aldovic.jump(pos + Vec3::Y * 1.8);
     }
     pub fn go_to(&mut self, spot: &str) {
         let s = self.world.spot(spot);
@@ -334,8 +334,8 @@ impl Game {
         self.story.stones |= 1 << i;
         self.story.home = i;
         self.rest();
-        self.fx.pillar(s.pos, CORAL * 0.8, 0.8, 6.0, 1.3);
-        self.fx.runes(s.pos + Vec3::Y * 0.4, CORAL, 14, 1.0);
+        self.fx.pillar(s.pos, EMBER * 0.8, 0.8, 6.0, 1.3);
+        self.fx.runes(s.pos + Vec3::Y * 0.4, EMBER, 14, 1.0);
         self.fx.ui("waystone");
         // Whoever is not a boss goes home while you rest.
         if !self.danger() {
@@ -352,7 +352,7 @@ impl Game {
                 self.next_beat();
                 self.say("It says... \"here\". Just \"here\". It remembers people, so if anything goes wrong, this is where I'll bring you back.");
                 self.emit(|j| {
-                    j.str("e", "learn").str("k", "T").str("t", "Ask Claude").str("x", "Type anything: a question, a wish, a spell. \"Three fire bolts that home in\" is a good first one.");
+                    j.str("e", "learn").str("k", "T").str("t", "Ask Aldovic").str("x", "Type anything: a question, a wish, a spell. \"Three fire bolts that home in\" is a good first one.");
                 });
             }
         } else {
@@ -459,8 +459,8 @@ impl Game {
         ][i];
         if i as u32 == self.story.count {
             self.story.count += 1;
-            self.fx.pillar(p, CORAL, 0.8, 9.0, 1.6);
-            self.fx.ring(p + Vec3::Y * 1.6, CORAL * 0.7, 0.4, 5.0, 0.9);
+            self.fx.pillar(p, EMBER, 0.8, 9.0, 1.6);
+            self.fx.ring(p + Vec3::Y * 1.6, EMBER * 0.7, 0.4, 5.0, 0.9);
             self.fx.ui(["rune1", "rune2", "rune3", "rune4"][i]);
             self.say(word);
             if self.story.count == 4 {
@@ -527,7 +527,7 @@ impl Game {
             .map(|f| f.pos + Vec3::Y * 1.5 * f.tall())
             .filter(|p| p.distance(head) < 5.0)
             .min_by(|a, b| a.distance(head).total_cmp(&b.distance(head)))
-            .or(Some(self.claude.pos).filter(|_| self.claude.speaking()));
+            .or(Some(self.aldovic.pos).filter(|_| self.aldovic.speaking()));
         self.use_key();
     }
 
@@ -610,8 +610,8 @@ impl Game {
             let n = if beat == Beat::Runes { self.story.count as usize } else { 4 };
             for name in RUNES.iter().take(n) {
                 let p = self.world.spot(name).pos + Vec3::Y * 2.3;
-                glow(list, p, CORAL * 0.7, 0.9);
-                list.lights.push(Light::new(p, 8.0, CORAL * 5.0));
+                glow(list, p, EMBER * 0.7, 0.9);
+                list.lights.push(Light::new(p, 8.0, EMBER * 5.0));
             }
         }
         if let Some(r) = &self.story.rift {

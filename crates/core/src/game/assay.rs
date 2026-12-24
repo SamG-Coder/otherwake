@@ -5,7 +5,7 @@ use super::hero::Act;
 use super::story::Beat;
 use super::Game;
 use crate::anim::Move;
-use crate::fx::{CORAL, SYSTEM};
+use crate::fx::{EMBER, SYSTEM};
 use crate::market::{BALL, DIAL, LEAN};
 use crate::math::*;
 use crate::scene::{part, DrawList, Inst, Light, Particle};
@@ -81,7 +81,7 @@ impl Game {
             self.fx.sound("ward_break", ball, 1.0);
             self.fx.sound("impact", ball, 0.4);
             self.fx.star(ball, Vec3::new(5.0, 4.6, 4.2), 0.55, 0.12);
-            for c in [SYSTEM, CORAL] {
+            for c in [SYSTEM, EMBER] {
                 self.fx.chips(ball, c, 14, 2.6, 0.022);
                 self.fx.sparks(ball, Vec3::Y, c, 10, 3.2);
             }
@@ -143,7 +143,7 @@ impl Game {
         let two = smoothstep(SECOND, SECOND + 0.5, t);
         let beat = 0.5 + 0.5 * (t * lerp(9.0, 26.0, two)).sin();
         let blue = SYSTEM * one * lerp(1.0, 0.35 + 0.65 * beat, two);
-        let ember = CORAL * two * lerp(1.0, 0.35, beat);
+        let ember = EMBER * two * lerp(1.0, 0.35, beat);
         let front = ball + (eye - ball).normalize_or(Vec3::Y) * 0.15;
         let mut glow = |pos: Vec3, c: Vec3, size: f32| list.particles.push(Particle { pos: pos.into(), size, color: c.into(), kind: part::GLOW, ..Default::default() });
         glow(ball, blue * 0.55, 0.34);

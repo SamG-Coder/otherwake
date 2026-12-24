@@ -1,4 +1,4 @@
-//! The quest log. Claude keeps it, so it is not entirely neutral.
+//! The quest log. Aldovic keeps it, so it is not entirely neutral.
 
 use super::json::object;
 use super::story::{Beat, BEATS};
