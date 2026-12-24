@@ -1,0 +1,14 @@
+// NAMED. Made from spawn/grass.txt by spawn/build.mjs.
+export const schema = { count: "u32", ring: "u32" };
+export const local = true;
+export const vertexCount = 1536;
+export const instances = "NAME_count";
+export const pointerEvents = "none";
+export const shader = `
+struct VertexOutput { at: vec3f, n: vec3f, t: vec3f, root: vec4f, misc: vec4f }
+fn vertex(v: VertexInput, k: Thing, j: u32) -> VertexOutput { let o = ow_blade(v.vertexIndex, j, u32(NAME_ring(k) + 0.5)); return VertexOutput(ow_seat(o.pos.xyz), o.normal, o.uv, o.root, o.misc); }
+@diagnostic(off, derivative_uniformity) fn fragment(c: VertexOutput) -> vec4f {
+  var v: ow_BladeOut; v.pos = vec4f(vec2f(c.pixel), 0.0, 1.0); v.normal = c.n; v.uv = c.t; v.root = c.root; v.misc = c.misc;
+  return vec4f(ow_shine_on(PAINT(v), ow_home(c.at)), 1.0);
+}
+`;

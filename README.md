@@ -200,6 +200,7 @@ flowchart LR
 | `crates/serve` | The local server, reachable from this computer only |
 | `crates/shot` | A tool that plays scripted scenes without a window and saves pictures |
 | `site` | The trailer and its page, added when the game goes online |
+| `spawn` | The bridge that runs the same game [on Spawn](https://www.spawn.co/@samgcoder/otherwake). After `./build.sh`, `node spawn/build.mjs <folder>` writes it into the clone of a Spawn game |
 
 **The drawn look** comes from a few places in `crates/render/shaders`: `cel.wgsl` (flat light and shade on
 figures), `face.wgsl` (eyes, brows and mouths, drawn anew for every pixel), `scene.wgsl` (ink lines and

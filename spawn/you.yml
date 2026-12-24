@@ -1,0 +1,6 @@
+# Whoever plays: their keys, and what the game keeps for them between visits.
+you:
+  per: player
+  owkeys: {}
+  owsave: { data: "" }
+  owseen: { word: "" }
