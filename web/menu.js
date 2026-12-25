@@ -8,7 +8,7 @@ import { lesson } from './touch.js';
 import { logo } from './logo.js';
 import { badge, feet, make, shut } from './parts.js';
 
-export const VERSION = '1.2';
+export const VERSION = '1.3';
 
 /** The level and what goes with it: the same letters as in the core. */
 const rankOf = (lvl) => (lvl < 5 ? 'E' : lvl < 9 ? 'D' : lvl < 13 ? 'C' : lvl < 18 ? 'B' : lvl < 25 ? 'A' : 'S');
