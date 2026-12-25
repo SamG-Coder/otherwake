@@ -29,6 +29,11 @@ impl Game {
             "chat" => self.open_chat(arg == "1"),
             "ask" => self.ask(arg),
             "place" => yes(self.place_draft(n)),
+            "options" => object(|j| {
+                for (name, list) in self.options() {
+                    j.strs(name, &list);
+                }
+            }),
             // Conversations and scenes.
             "choose" => {
                 self.talk_pick(n);

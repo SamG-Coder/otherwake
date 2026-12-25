@@ -49,7 +49,9 @@ export class Talk {
     const t = h.talk;
     const on = t && !t.wait;
     if (this.el.hidden === !!on) this.el.hidden = !on;
+    const { voice } = this.app.sound;
     if (!on) {
+      if (this.now) voice.hush('talk');
       this.now = null;
       return;
     }
@@ -61,6 +63,10 @@ export class Talk {
       this.sel = 0;
       this.shown = -1;
       this.note(t.k, t.w, t.t);
+      if (t.k === 'hero') voice.hush('talk');
+      else voice.say(t.t, { who: t.k });
+      // Aldovic has no voice, only words and a chime.
+      if (t.k === 'aldovic') this.app.sound.play('talk_aldovic', 0.7);
     }
     const upto = t.d ? Infinity : t.c;
     if (this.shown !== upto) {

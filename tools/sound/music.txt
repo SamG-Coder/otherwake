@@ -1,0 +1,14 @@
+title|120|main theme of an epic but warm anime fantasy: starts with solo harp and piano, a memorable longing melody in D minor, opens into full strings, french horns and soft wordless choir pads, 88 bpm waltz feel, hopeful ending|harp,piano,strings,french horn,choir pad
+rain|100|a late rainy Tuesday night in the city: lonely intimate felt piano with a few warm strings, slow 50 bpm, C major, bittersweet, sparse|felt piano,strings
+desk|80|quirky waiting-room bossa for an otherworldly bureaucracy: pizzicato strings, flute, muted piano, brushed shaker, 104 bpm, dry humour|pizzicato strings,flute,piano,shaker,upright bass
+wake|100|waking up in another world on a sunny hill: airy flute, harp, gentle strings, wonder and calm, D major, 72 bpm|flute,harp,strings,celesta
+village|120|cosy fantasy village by day: acoustic guitar, wooden flute, fiddle, light hand percussion, cheerful and homely, 96 bpm, D major|acoustic guitar,wooden flute,fiddle,hand percussion,accordion
+wild|130|wandering a vast green valley: sweeping strings, solo oboe, harp arpeggios, soft french horn, adventurous and free, 84 bpm|strings,oboe,harp,french horn,frame drum
+wood|120|a dim enchanted forest: mysterious marimba, low clarinet, breathy flute, soft tremolo strings, cautious, D dorian, 76 bpm|marimba,clarinet,flute,strings,kalimba
+night|120|a peaceful starry night in a fantasy land: slow soft piano, warm string pad, distant celesta, tender, 60 bpm|piano,string pad,celesta
+battle|100|energetic anime battle music: driving taiko and drum kit, fast staccato strings, electric guitar accents, heroic brass melody, 150 bpm, D minor, full intensity from the very start|taiko,drum kit,staccato strings,brass,electric guitar
+boss|120|colossal boss fight, dark and thrilling: pounding percussion, low brass, aggressive string ostinato, distorted synth bass, wordless choir pads, 160 bpm, D minor, full intensity from the start|percussion,low brass,strings,synth bass,choir pad
+king|130|final duel with a sad sleeping king: tragic grand waltz, pipe organ, solo violin, thunderous timpani, sweeping orchestra, 140 bpm in three, D minor, majestic and sorrowful|pipe organ,solo violin,timpani,orchestra,choir pad
+crypt|120|an ancient buried crypt: sparse dark ambience with bowed metal, very low strings, single distant piano notes, uneasy, slow|bowed metal,low strings,piano,drone
+ask|90|a quiet decisive moment of trust between two friends in the dark: one piano note at a time, fragile strings slowly gathering, 60 bpm|piano,strings,celesta
+dawn|120|sunrise after four hundred years, victory and relief: glowing strings, piano, horns, harp, a longing theme finally resolved in D major, tearful joy, 80 bpm|strings,piano,french horn,harp,choir pad

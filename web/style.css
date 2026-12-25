@@ -642,6 +642,12 @@ body:has(.console) #skills, body:has(.console) #hint { opacity: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 0.7rem; }
 .console .log:not(:empty) + .chips { margin-top: 0; }
 .chips:empty { display: none; }
+.console .chips { max-height: 8.6rem; overflow: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--coral) / 0.5) transparent; }
+.console .themes { flex: none; display: flex; flex-wrap: wrap; gap: 0.1rem; border-bottom: 1px solid rgb(var(--coral) / 0.35); }
+.console .themes:empty { display: none; }
+.console .themes button { padding: 0.22rem 0.72rem 0.2rem; font: 600 1rem var(--f-book); color: var(--ink-2); border-bottom: 0.16rem solid transparent; }
+.console .themes button:hover, .console .themes button:focus { color: rgb(12 116 109); }
+.console .themes button.sel { color: rgb(12 116 109); border-color: rgb(12 116 109); }
 .chips button { padding: 0.24rem 0.85rem 0.28rem; border-radius: 1rem; border: 1px solid rgb(var(--coral) / 0.6); font: 1.06rem var(--f-book); color: #1c524d; background: rgb(255 255 255 / 0.5); }
 .chips button:hover, .chips button:focus { background: rgb(12 116 109); color: #fff; }
 .console .spell { margin-left: 1.3rem; display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 1rem; align-items: center; padding: 0.7rem 1rem; border-radius: 0.6rem; background: #14202f; color: #eaf4ff; font-family: var(--f-sys); }

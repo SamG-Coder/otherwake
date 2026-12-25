@@ -138,12 +138,14 @@ function draw(el) {
     pseudo("after", "after");
   }
   if (k.display === "contents") { if (own.b) { kill(own.b.t); own.b = null; } return kids; }
-  const extra = {}; if (k.rolls || k.rollsX) extra.scroll = {}; if (typed) extra.textInput = {};
+  const extra = {}; if (k.rolls || k.rollsX) { extra.scroll = {}; extra.press = {}; } if (typed) extra.textInput = {};
   const fresh = !own.b, b = put(own, "b", typed ? k.shown : k.css, text, extra);
-  if ((k.rolls || k.rollsX) && !b.t.scroll) b.t.scroll = {}; if (fresh && el.scrollTop_) el.wants = [el.scrollTop_, 4];
+  if ((k.rolls || k.rollsX) && !b.t.scroll) b.t.scroll = {}; if ((k.rolls || k.rollsX) && !b.t.press) b.t.press = {}; if (fresh && el.scrollTop_) el.wants = [el.scrollTop_, 4];
   hang(b, kids); return [b.t];
 }
 let live = new Set(), before = new Set();
+/** Whether something is being pressed on a list that rolls. Spawn keeps such presses for itself: its pointer is up all the while. */
+export const pushed = () => { for (const el of live) if (el.looks?.rolls || el.looks?.rollsX) { const p = el.box_?.b?.t.press; if (p && (p.held || p.pressed) && !p.released) return true; } return false; };
 /** Called once a frame: what changed on the page changes on the glass. */
 export function show() {
   const t = performance.now(); looks();
@@ -156,7 +158,7 @@ export function show() {
   told.ms = performance.now() - t;
 }
 /** Who types: Spawn's own text field takes the keys, and the page hears what became of it. */
-export const keyboard = { says: null, freed: 0 };
+export const keyboard = { says: null, freed: 0, said: -1e9 };
 function types(el) {
   const b = el.box_?.b, s = b?.t.textInput; if (!s) return; const on = document.activeElement === el && el.offsetParent !== undefined;
   if (on && !s.focused) {

@@ -2,6 +2,7 @@
 import { icon, esc } from './icons.js';
 import { again, feet, make, replay, run } from './parts.js';
 
+const KEEPER = { forge: 'dagna', brew: 'sylwen', mikka: 'mikka' };
 const YES = { forge: 'Forge', brew: 'Buy', mikka: 'Buy' };
 
 export function shop(ui, kind) {
@@ -33,6 +34,7 @@ export function shop(ui, kind) {
     run(purse.lastElementChild, s.gold, (v) => `${v} glims`);
     if (said.now !== s.x) {
       said.textContent = said.now = s.x;
+      app.sound.voice.say(s.x, { who: KEEPER[kind] });
       replay(said, 'new');
     }
     nav.hidden = !s.trades;
@@ -81,7 +83,10 @@ export function shop(ui, kind) {
     el,
     live: true,
     focus: () => ui.first(goods),
-    close: () => ui.ask('leave'),
+    close: () => {
+      app.sound.voice.hush('talk');
+      return ui.ask('leave');
+    },
     key: (e) => {
       if (!s.trades || !['KeyQ', 'KeyE'].includes(e.code)) return false;
       turn();

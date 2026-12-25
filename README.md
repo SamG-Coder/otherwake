@@ -17,7 +17,7 @@
   <a href="https://samg-coder.github.io/otherwake/"><img src="https://img.shields.io/badge/play-in%20the%20browser-0c746d" alt="Play in the browser"></a>
   <img src="https://img.shields.io/badge/Rust-WebAssembly-3b4a6b" alt="Rust and WebAssembly">
   <img src="https://img.shields.io/badge/graphics-WebGPU-3b4a6b" alt="WebGPU">
-  <img src="https://img.shields.io/badge/loaded%20assets-none-3b4a6b" alt="No loaded assets">
+  <img src="https://img.shields.io/badge/pictures%20and%20models-made%20by%20code-3b4a6b" alt="Pictures and models are made by code">
 </p>
 
 A rainy night, a phone, a truck. The truck stops in time. The parcel on it is addressed to you. At the
@@ -25,8 +25,9 @@ Reincarnation Desk you may pick one cheat skill, but the good ones are sold out.
 flame called Aldovic. Then you wake up on a hill in another world, and it looks like an anime.
 
 **Otherwake** is a third-person action RPG that runs in a browser tab. It is written in Rust, compiled to
-WebAssembly and drawn with WebGPU. No picture, model, sound or font is ever loaded: the landscape, the
-people, the monsters and the orchestra are all worked out by code when the page opens.
+WebAssembly and drawn with WebGPU. No picture, model or font is ever loaded: the landscape, the people and
+the monsters are all worked out by code when the page opens. The music, the sounds and the voices are recordings
+made with OpenAI's sound generation. No actor spoke them, and Aldovic is meant to be read.
 
 <p align="center">
   <a href="https://samg-coder.github.io/otherwake/trailer.html"><img src="docs/preview.webp" width="100%" alt="Scenes from the game: a truck in the rain, a manga page, a run through poppies, a stone giant, sword fights, a small flame that is not for sale, a close-up of two eyes"></a>
@@ -183,7 +184,7 @@ flowchart LR
   end
   subgraph page["Plain JavaScript"]
     ui["windows, HUD,<br>keys, touch, gamepad"]
-    sound["synthesizer,<br>sounds, music"]
+    sound["sounds, music,<br>voices"]
   end
   bridge <--> ui
   bridge --> sound
@@ -207,15 +208,16 @@ figures), `face.wgsl` (eyes, brows and mouths, drawn anew for every pixel), `sce
 auras), `fx.wgsl` (blasts, bolts and magic circles) and `lighting.wgsl` (the painted world).
 
 **Aldovic** lives in `crates/core/src/game/aldovic`: `words.rs` reads what was typed, `mind.rs` and `extra.rs`
-decide what it means and answer, `lore.rs` holds what Aldovic knows, and `../spell.rs` turns words into
+decide what it means and answer, `wits.rs` adds plans, memory, reminders, standing orders and games, `lore.rs` holds what Aldovic knows, and `../spell.rs` turns words into
 magic.
 
 **The opening** is in `crates/core/src/city.rs` (the street, the truck, the desk), `game/past.rs` (what happens
 there) and `web/past.js` (the chat, the manga page, the form). Curses, gifts and events are in `game/fate.rs`, the
 other reincarnated in `game/others.rs`, and what everybody says is in `game/script.txt`.
 
-**The orchestra** is in `web/synth.js`, which works out every instrument and every sound when the page
-opens, and `web/music.js`, which plays them and changes the tune with what happens.
+**The sound** is played by `web/sound.js` (effects and surroundings), `web/music.js` (the score, which changes with
+what happens) and `web/voice.js` (who speaks). The recordings lie in `web/audio`. `tools/sound` holds the
+descriptions they were made from, the cast, and `pack.mjs`, which cuts and packs them.
 
 ## Build it yourself
 

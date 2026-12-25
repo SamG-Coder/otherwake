@@ -699,3 +699,102 @@ fn chatter() {
         println!("> {t}\n  {r}\n");
     }
 }
+
+/// Several wishes at once, a memory, promises and standing orders.
+#[test]
+fn is_clever() {
+    let mut g = real_world();
+    g.story.beat = Beat::Report;
+    g.story.met = true;
+    g.sheet.lvl = 9;
+    // One breath, three wishes.
+    g.hero.hp = 20.0;
+    let r = g.ask("make me a fire bolt, open the map and tell me a joke");
+    assert!(r.contains("\"open\":\"map\"") && g.sheet.spells[0].is_some(), "{r}");
+    // One wish with an "and" in it stays one.
+    g.ask("make it bigger and call it Bob");
+    g.ask("a wall of ice and a shield");
+    assert!(g.sheet.spells.iter().flatten().count() <= 2);
+    g.ask("make a bolt of light and make a ring of water");
+    assert!(g.sheet.spells.iter().flatten().count() >= 3);
+    // A memory, which goes with the story.
+    g.ask("Remember that I owe Bram a soup");
+    g.ask("my favourite colour is green");
+    g.ask("my favourite colour is blue");
+    let kept = g.store();
+    let mut g2 = real_world();
+    assert!(g2.restore(&kept));
+    assert!(g2.ask("what do you know about me?").contains("You owe Bram a soup"));
+    let r = g2.ask("what's my favourite colour?");
+    assert!(r.contains("blue") && !r.contains("green"), "{r}");
+    // Standing orders.
+    g.ask("heal me whenever I'm low");
+    assert!(g.story.has("order:heal"));
+    assert!(g.ask("what are your orders?").contains("patch you up"));
+    g.ask("stop healing me automatically");
+    assert!(!g.story.has("order:heal"));
+    g.ask("spend my points automatically");
+    g.command("chat 0");
+    (g.sheet.points, g.title_on, g.talk) = (4, false, None);
+    for _ in 0..60 {
+        g.update(0.05, Input::default());
+    }
+    assert_eq!(g.sheet.points, 0);
+    // Later is later.
+    assert!(g.ask("remind me in five seconds to drink water").contains("five seconds"));
+    // Everything ready.
+    g.sheet.spells = Default::default();
+    g.sheet.points = 3;
+    g.ask("get me ready");
+    assert!(g.sheet.points == 0 && g.sheet.spells.iter().all(|s| s.is_some()));
+    // Sums.
+    assert!(g.ask("what is 20% of 50").contains("\"10."));
+    assert!(g.ask("convert 10 km to miles").contains("6.21"));
+    // A game, with a question in between.
+    g.ask("guess the number");
+    let (mut lo, mut hi) = (1, 100);
+    for _ in 0..9 {
+        let m = (lo + hi) / 2;
+        let r = g.ask(&m.to_string());
+        if r.contains("Higher") {
+            lo = m + 1;
+        } else if r.contains("Lower") {
+            hi = m - 1;
+        } else {
+            assert!(r.contains("That's it"), "{r}");
+            break;
+        }
+    }
+    g.ask("quiz me");
+    assert!(g.ask("stop").contains("out of"));
+}
+
+/// Whatever is offered has to be understood, at every point of the story.
+#[test]
+fn every_option_is_understood() {
+    let mut bad = vec![];
+    let mut most = 0;
+    for b in [Beat::Report, Beat::Bind, Beat::Ring, Beat::Free] {
+        let mut g = real_world();
+        g.story.beat = b;
+        g.story.unlock();
+        g.sheet.lvl = 9;
+        let all = g.options();
+        most = most.max(all.iter().map(|x| x.1.len()).sum());
+        for (tab, list) in all {
+            for t in list {
+                let r = g.ask(&t);
+                if ["Did you mean one", "Is it one of these", "I'd rather ask than", "no matches"].iter().any(|x| r.contains(x)) {
+                    bad.push(format!("{tab}: {t}: {}", &r[..r.len().min(130)]));
+                }
+                g.ask("stop");
+                g.command("chat 0");
+                (g.talk, g.story.cine, g.story.fade) = (None, None, None);
+            }
+        }
+    }
+    bad.sort();
+    bad.dedup();
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+    assert!(most > 100, "{most}");
+}

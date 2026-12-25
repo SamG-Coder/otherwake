@@ -1,7 +1,7 @@
 // The rest of what the game's files expect from a browser: sizes, frames, storage, input.
 import * as dom from "./dom.js";
 import { glass, holds, hovered, active } from "./css.js";
-import { show, under, computed, told, keyboard } from "./boxes.js";
+import { show, under, computed, told, keyboard, pushed } from "./boxes.js";
 export const { document, window, make, console, performance } = dom;
 const { Event_ } = dom;
 export { told };
@@ -63,14 +63,15 @@ export function point(p, all, dx, dy) {
   if (document.pointerLockElement) { const el = document.pointerLockElement, o = { clientX: mx, clientY: my, movementX: dx, movementY: dy, buttons: p.buttons }; if (dx || dy) { fires("pointermove", el, o); fires("mousemove", el, o); } mice(p.buttons, el, o); wheel(p.wheel, el, o); return; }
   if (p.touch) {
     const seen = new Set();
-    for (const f of all) { if (!f.down) continue; const id = f.id ?? all.indexOf(f) + 2; seen.add(id); const was = fingers.get(id), o = { ...fingerly(id, f, was ? was.first : !fingers.size), buttons: 1 }; if (!was) { const el = under(f.x, f.y) ?? document.body; fingers.set(id, { el, x: f.x, y: f.y, x0: f.x, y0: f.y, far: 0, first: o.isPrimary }); lands(el, o); } else if (was.x !== f.x || was.y !== f.y) { o.movementX = f.x - was.x; o.movementY = f.y - was.y; was.x = f.x; was.y = f.y; was.far = Math.max(was.far, Math.hypot(f.x - was.x0, f.y - was.y0)); o.button = -1; fires("pointermove", was.el, o); if (slides) slide(slides, f.x); } }
-    for (const [id, f] of fingers) if (!seen.has(id)) { fingers.delete(id); if (!slides && rolled(f)) pressedOn.delete(id); lifts(under(f.x, f.y) ?? document.body, { ...fingerly(id, f, f.first), buttons: 0 }); }
+    const on = [...all].filter((f) => f.down); if (!on.length && pushed()) on.push({ id: 1, x: p.x, y: p.y });
+    for (const f of on) { const id = f.id ?? [...all].indexOf(f) + 2; seen.add(id); const was = fingers.get(id), o = { ...fingerly(id, f, was ? was.first : !fingers.size), buttons: 1 }; if (!was) { const el = under(f.x, f.y) ?? document.body; fingers.set(id, { el, x: f.x, y: f.y, x0: f.x, y0: f.y, far: 0, first: o.isPrimary }); lands(el, o); } else if (was.x !== f.x || was.y !== f.y) { o.movementX = f.x - was.x; o.movementY = f.y - was.y; was.x = f.x; was.y = f.y; was.far = Math.max(was.far, Math.hypot(f.x - was.x0, f.y - was.y0)); o.button = -1; fires("pointermove", was.el, o); if (slides) slide(slides, f.x); } }
+    for (const [id, f] of fingers) if (!seen.has(id)) { fingers.delete(id); if (!slides && rolled(f)) pressedOn.delete(id); /* The page may move under a finger that stays: it still lets go of what it touched. */ lifts((f.far <= 12 && f.el.isConnected ? f.el : under(f.x, f.y)) ?? document.body, { ...fingerly(id, f, f.first), buttons: 0 }); }
     return;
   }
-  const { x, y } = p, went = x !== mx || y !== my, el = under(x, y) ?? document.body, o = { clientX: x, clientY: y, movementX: x - mx, movementY: y - my, buttons: p.buttons }; mx = x; my = y;
+  const { x, y } = p, buttons = p.buttons || (pushed() ? 1 : 0), went = x !== mx || y !== my, el = under(x, y) ?? document.body, o = { clientX: x, clientY: y, movementX: x - mx, movementY: y - my, buttons }; mx = x; my = y;
   const was = [...hovered][0]; same(hovered, chain(el));
   if (went) { if (was !== el) fires("pointerover", el, o); fires("pointermove", el, o); fires("mousemove", el, o); if (slides) slide(slides, x); }
-  mice(p.buttons, el, o); wheel(p.wheel, el, o);
+  mice(buttons, el, o); wheel(p.wheel, el, o);
 }
 function mice(buttons, el, o) { for (const [bit, button] of [[1, 0], [2, 2], [4, 1], [8, 3], [16, 4]]) { const is = buttons & bit, was = held & bit; if (is && !was) lands(el, { ...o, button }); else if (!is && was) lifts(el, { ...o, button }); } held = buttons; }
 function wheel(w, el, o) { if (w) fires("wheel", el, { ...o, deltaY: w }); }
@@ -78,12 +79,14 @@ function wheel(w, el, o) { if (w) fires("wheel", el, { ...o, deltaY: w }); }
 const WORDS = { Space: " ", Minus: "-", Equal: "=", Comma: ",", Period: ".", Slash: "/" };
 export const keyOf = (code) => WORDS[code] ?? (/^Key/.test(code) ? code[3].toLowerCase() : /^Digit/.test(code) ? code[5] : code.replace(/(Left|Right)$/, "").replace("NumpadEnter", "Enter"));
 /** One key goes down or up. Buttons that have the cursor are pressed by Enter, as in a browser. */
-export function key(code, down, repeat = false) {
+export function key(code, down, repeat = false, told = false) {
+  // The text field has told us already: one press is one Escape.
+  if (code === "Escape" && down && !told && performance.now() - keyboard.said < 500) return;
   if (code === "Escape") keyboard.freed = performance.now();
   const el = document.activeElement ?? document.body; if (!repeat) note(`${down ? 'key' : 'let go'} ${code} on ${who(el)}`); const e = new Event_(down ? "keydown" : "keyup", { code, key: keyOf(code), repeat, isTrusted: true }), on = el.dispatchEvent(e);
   if (on && down && !repeat && document.activeElement === el && el instanceof dom.Button_ && /^(Enter|NumpadEnter|Space)$/.test(code)) el.click();
 }
-keyboard.says = (code) => { key(code, true); key(code, false); };
+keyboard.says = (code) => { if (code === "Escape") keyboard.said = performance.now(); key(code, true, false, true); key(code, false, false, true); };
 // ------------------------------------------------------------ Holding the mouse
 export const mouse = { wants: false, is: false };
 document.locks = (el) => { mouse.wants = el; return Promise.resolve(); };

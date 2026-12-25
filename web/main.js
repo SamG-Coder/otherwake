@@ -144,9 +144,10 @@ const app = {
     if (key === 'fps') $('fps').hidden = !value;
     if (key === 'adapt' && !value) pace.scale(1);
     if (key === 'sprint' || key === 'block') loose();
-    if (['master', 'music', 'effects'].includes(key)) {
+    if (['master', 'music', 'effects', 'voices'].includes(key)) {
       sound.volumes();
-      if (key !== 'music') sound.play('pick');
+      if (key === 'voices') sound.voice.say('Ore and coin. In that order.', { who: 'dagna' });
+      else if (key !== 'music') sound.play('pick');
     }
     if (key === 'quality') app.repaint();
   },
@@ -270,7 +271,7 @@ function press(code, repeat) {
     return walk();
   }
   if (repeat) return;
-  if (id === 'pause') return pause();
+  if (id === 'pause') return esc.spent(600) ? undefined : pause();
   if (m === 'talk') return;
   if (['console', 'system', 'map'].includes(id)) return page(id);
   if (id === 'walk') return m === 'play' ? button('walk', (slow = !slow)) : undefined;
@@ -285,12 +286,34 @@ function lift(code) {
   else if (![...down].some((c) => doing(c) === id)) end(id);
 }
 
+/**
+ * Esc closes a window, and that is all it does. The same press must not count twice: browsers also let go of the
+ * mouse with it, and Spawn reports it once for the text field and once for the game.
+ */
+const esc = {
+  at: -1e9,
+  held: false,
+  /** The mouse is wanted back as soon as the key is up. */
+  then: false,
+  up() {
+    this.held = false;
+    if (this.then && hands()) lock(true);
+    this.then = false;
+  },
+  /** Whether it has closed something just now. */
+  spent: (ms) => performance.now() - esc.at < ms,
+};
 addEventListener('keydown', (e) => {
   sound.wake();
   // The keyboard a phone draws for typing is no reason to put the buttons away.
   if (e.isTrusted && !(touched() && (!e.code || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)))) using(null);
   if (app.busy || !app.game) return;
-  if (ui.open && ui.open !== 'fallen') return ui.key(e);
+  if (e.code === 'Escape') esc.held = true;
+  if (ui.open && ui.open !== 'fallen') {
+    ui.key(e);
+    if (e.code === 'Escape' && !ui.open) esc.at = performance.now();
+    return;
+  }
   if (!app.playing || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!/^F\d+$/.test(e.code)) e.preventDefault();
   if (!$('again').hidden) return again(false);
@@ -299,7 +322,10 @@ addEventListener('keydown', (e) => {
   if (m === 'scene' && !e.repeat && (['Space', 'Enter', 'NumpadEnter'].includes(e.code) || ['jump', 'use'].includes(doing(e.code)))) return app.command('skip');
   press(e.code, e.repeat);
 });
-addEventListener('keyup', (e) => lift(e.code));
+addEventListener('keyup', (e) => {
+  if (e.code === 'Escape') esc.up();
+  lift(e.code);
+});
 function pause() {
   if (app.h.m === 'dead' || ui.open) return;
   ui.show('pause');
@@ -329,6 +355,10 @@ function lock(on) {
     return;
   }
   document.body.classList.add('play');
+  if (esc.held) {
+    esc.then = true;
+    return;
+  }
   // Whoever plays with a gamepad or with fingers needs no mouse, and the browser would want a click first.
   if (document.pointerLockElement || refused > 2 || padded() || touched()) return;
   clearTimeout(soon);
@@ -373,7 +403,10 @@ document.addEventListener('pointerlockchange', () => {
     if (!hands() && ui.open !== 'fallen') lock(false);
   } else if (!mine) {
     left = performance.now();
-    if (app.playing && !ui.open) pause();
+    if (app.playing && !ui.open) {
+      if (esc.spent(1500)) lock(true);
+      else pause();
+    }
   }
   mine = false;
 });
@@ -429,7 +462,10 @@ addEventListener(
   },
   { passive: true }
 );
-addEventListener('blur', () => release(true));
+addEventListener('blur', () => {
+  esc.up();
+  release(true);
+});
 document.addEventListener('visibilitychange', () => {
   sound.sleep(document.hidden);
   if (handheld && !document.hidden && app.playing) stay(true);
@@ -830,7 +866,6 @@ async function raise(game) {
   letters();
   size();
   pace.begin();
-  sound.hire();
   if (!(await raise())) return;
   sound.prepare();
   app.busy = false;

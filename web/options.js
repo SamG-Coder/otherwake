@@ -6,7 +6,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const DEFAULTS = {
   ease: 1, hints: 1, eyes: 1, patience: 0,
   quality: handheld ? 0 : 2, adapt: 1, fov: 1, light: 1, fps: 0,
-  master: 0.8, music: 0.7, effects: 0.8,
+  master: 0.8, music: 0.7, effects: 0.8, voices: 0.9,
   sense: 1, invert: 0, stick: 1, flip: 0, rumble: 1, sprint: 0, block: 0, glass: 1, reach: 1, hand: 0,
   text: 0, shake: calm ? 0.3 : 1, flash: calm ? 0 : 1, peril: 0,
 };
@@ -44,7 +44,8 @@ export const OPTIONS = {
   Sound: [
     slide('master', 'Master volume', 0, 1, 0.05, pct, 'Everything together.'),
     slide('music', 'Music', 0, 1, 0.05, pct, 'The score. It changes with where you are and what is after you.'),
-    slide('effects', 'Effects', 0, 1, 0.05, pct, 'Swords, spells, steps, wind and voices.'),
+    slide('effects', 'Effects', 0, 1, 0.05, pct, 'Swords, spells, steps and wind.'),
+    slide('voices', 'Voices', 0, 1, 0.05, pct, 'The people you meet. Aldovic has none: that one you read.'),
   ],
   Controls: [
     glass(slide('glass', 'Touch sensitivity', 0.4, 2, 0.05, times, 'How far the view turns when a finger drags it.')),

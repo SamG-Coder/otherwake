@@ -18,6 +18,7 @@ fn mime(p: &Path) -> &'static str {
         "json" => "application/json",
         "svg" => "image/svg+xml",
         "png" => "image/png",
+        "mp3" => "audio/mpeg",
         _ => "application/octet-stream",
     }
 }

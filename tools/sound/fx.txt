@@ -1,0 +1,159 @@
+swing|4|1.0|a light steel longsword swung fast through air, one clean sharp whoosh with a faint metallic edge
+charge|1|1.6|a sword gathering magical energy: a soft rising airy shimmer that tightens
+ready|1|1.2|a small bright magical ping with a steel ring: the charge is complete
+impact|4|1.0|a sword striking a monster hard: a punchy meaty thud with a crisp steel edge
+cut|4|0.9|a quick sword slash cutting cloth and hide, crisp and tight, not gory
+weakpoint|2|1.8|a sword hitting a crystal weak point: hard punch, then bright glass shards ringing
+stagger|1|1.6|a heavy armoured enemy knocked off balance: deep hit, a low groan of metal, a drop
+parry|3|2.0|a perfect sword parry: brilliant ringing steel clash with a long clean shimmer
+block|3|1.0|a sword blow blocked on a hard magical guard: solid dull steel clunk
+clank|3|0.9|plate armour struck, a short dull clank
+armour|3|0.8|one footstep of someone in plate armour, soft clinking
+draw|1|1.5|a longsword drawn from its scabbard, smooth steel scrape and a fine ring
+sheathe|1|1.1|a longsword sliding into a leather scabbard with a neat click
+catch|1|1.1|a hand catching a flying blade: leather slap and a short steel buzz
+counter|1|1.4|a lightning-fast counter strike: air snap, hard steel hit
+in_tune|1|2.4|two warm magical tones drift together into perfect harmony, gentle, glowing
+resonate|1|3.0|heroic power surge: two spirits merging, deep whump and a radiant shimmering chord bloom, no melody
+unleash|1|2.8|a huge magical energy release: deep boom, roaring wave of light, sparkling tail
+apart|1|1.9|a magical bond gently ending: a shimmering chord splitting and fading downward
+sever_in|1|0.9|time snapping still just before a sword strike: quick reversed suck-in of air
+sever|1|1.8|one impossibly fast sword draw cutting space itself: thin razor-sharp sheen, then near silence
+sever_hit|1|3.2|the delayed cut lands: massive cinematic slash impact, deep sub boom, glittering debris
+glare|1|2.2|a monster's eyes lock on you: a low ominous braam with a tense metallic swell
+assay|1|5.0|a hand on a magical measuring stone: humming crystal rises in steps, hesitates, then rises once more and settles
+alarm|1|1.2|a soft vintage phone alarm, two short friendly beeps
+thud|3|0.8|one deep soft heartbeat-like body thud
+jump|3|0.7|a person jumping: light cloth rustle and boot push-off
+dodge|3|0.9|a quick roll dodge: cloak flutter and a swift whoosh
+hurt|3|0.9|a body blow taken through a coat: dull punchy hit, no voice
+death|1|4.0|defeat: a deep fading heartbeat, a falling airy tone, everything going far away
+drink|1|1.6|popping a small cork and drinking a potion in two gulps, glass clink
+breath|2|1.8|a large creature breathing out slowly
+stomp|2|1.6|a giant stone foot stomping on earth, very heavy, small rocks jumping
+hop|3|0.7|a small jelly slime hopping, soft and cute
+leap|2|1.0|a wolf-sized creature leaping, rush of air
+glint|1|1.0|a tiny cold sting of light on a blade: a warning, high glassy ping
+cast|2|1.2|a small neutral magic spell cast, soft pop of energy with sparkle
+cast_fire|2|1.7|a fire spell launched: whoomph of flame ignition and a rushing fireball
+cast_ice|2|1.7|an ice spell cast: crackling frost and sharp ice crystals forming
+cast_storm|2|1.8|a lightning spell: sharp electric crack with sizzling arcs
+cast_wind|2|1.6|a wind spell: a curved powerful gust whirling past
+cast_earth|2|1.7|an earth spell: ground cracking, heavy stone thrusting up
+cast_water|2|1.6|a water spell: a surging splash and swirl
+cast_light|1|2.2|a light spell: warm radiant swell, like sunlight on glass
+cast_shade|1|1.8|a shadow spell: dark hollow whoosh with a whispery reversed tail
+ward|1|1.8|a magical shield dome rising: humming glass sphere sealing
+ward_hit|2|1.0|a blow bouncing off a magical glass shield, dull crystalline ping
+ward_break|1|2.0|a magical glass dome shattering
+heal|1|2.7|a gentle healing spell: warm soft bells and airy glow rising
+bind|1|5.0|a fallen monster's spirit bound as an ally: low ghostly swirl gathers, chains of light, a deep calm chord
+summon|1|2.6|a ghostly ally summoned out of shadow: smoky rush upward and a deep magical thump
+dismiss|1|1.9|a ghostly ally dissolving back into shadow, soft and smoky
+dissolve|2|2.3|a defeated monster dissolving into glittering particles that drift away
+blink|2|0.9|a very short teleport: tiny air implosion
+boom|2|3.0|a big fiery magical explosion, deep and round, debris raining down
+slowmo|1|2.0|time slowing down: a deep downward whoosh stretching out
+focus_on|1|2.1|entering deep concentration: the world muffles, a soft low inhale and one clear glass tone
+focus_off|1|1.3|concentration ending: the world rushing softly back
+spell_learned|1|2.8|learning a new spell: a page of light unfolding, three rising glassy sparkles
+system|1|1.2|a sleek holographic game window opening, soft airy digital chime
+level|1|3.4|level up: triumphant shimmering rise with a warm magical bloom, fantasy game
+callout|1|0.8|a short bright attention chirp made of soft glass and flame
+talk_aldovic|2|1.0|a tiny friendly flame flickering up with a soft glassy chirp
+pick|1|0.6|a soft tactile user interface confirm click, wooden and glassy
+next|1|0.5|a very soft page tick, user interface
+point|1|0.5|a tiny delicate user interface hover tick
+deny|1|0.8|a gentle low user interface refusal, two soft muted knocks
+lock|1|0.8|a target lock-on: two crisp tiny mechanical ticks
+quest|1|2.2|a new quest: a parchment unrolling and one warm bell tone
+scan|1|2.4|a magical scanning beam sweeping across, airy glass texture
+boss|1|4.5|a huge boss appears: enormous dark orchestral hit, low brass and taiko, long tail
+boss_down|1|6.0|a colossal boss defeated: giant collapse, then a bright wind of released light
+gate|1|5.0|a colossal ancient stone gate grinding open deep underground
+door|1|2.1|a heavy old wooden door creaking open and settling
+chest|1|2.6|a wooden treasure chest unlatched and opened, a faint magical glow inside
+rift|1|3.2|a tear in space ripping open: electric fabric tearing, low throbbing
+waystone|1|4.0|an ancient standing stone awakening, deep hum and soft crystalline overtones
+travel|1|3.0|teleporting across the land: swirling light rises, whoosh, sudden soft landing
+nightfall|1|5.5|the first night falls: a low solemn swell, wind dropping, stars appearing as tiny glints
+dawn|1|7.0|sunrise after a very long night: warm swelling light, first birds, hopeful, no melody
+bell|1|8.0|one strike of a very large old bronze church bell, long decay
+rune_bad|1|1.9|a wrong answer on a magical stone: a dull sour stone buzz fading out
+anvil|2|2.2|a blacksmith's hammer striking hot iron on an anvil, bright ring
+brew|1|2.3|a small cauldron bubbling and a potion being poured into a bottle
+coin|3|1.1|a few gold coins dropping into a leather pouch
+howl|2|3.4|a lone large wolf howling, eerie and distant
+growl|2|1.7|a large wolf growling low and threatening
+snarl|2|1.2|a large wolf snarling and lunging
+yelp|2|0.8|a wolf yelping briefly when hit
+whine|1|1.3|a friendly wolf whining softly for attention
+snap|3|0.7|animal jaws snapping shut
+splat|3|1.0|a jelly slime bursting: wet, comical splat
+squish|3|0.8|a jelly slime being squished, soft and wet
+blip|3|0.6|a tiny bubbly gulp of a cute jelly slime
+pop|3|0.6|a small wet bubble pop
+cackle|2|1.6|a small mischievous goblin cackling, non-verbal
+grunt|3|0.9|a goblin grunting with effort, non-verbal
+yap|3|0.7|a goblin yapping an angry short bark, non-verbal
+croak|2|1.0|a goblin's hoarse croak, non-verbal
+rumble|2|2.7|a stone golem rumbling, rocks grinding deep inside
+stone|3|1.1|a heavy stone block knocking against stone
+crumble|2|2.4|stone crumbling into rubble
+collapse|1|4.0|a huge stone golem collapsing into boulders
+step_grass|6|0.6|one soft leather boot footstep on grass
+step_dirt|6|0.6|one soft leather boot footstep on packed dirt
+step_stone|6|0.6|one leather boot footstep on stone floor
+step_wood|6|0.6|one leather boot footstep on a wooden floor
+step_water|5|0.8|one footstep splashing in shallow water
+buzz|1|1.0|a smartphone vibrating once on a desk
+sent|1|0.7|a phone message sent, soft little swoosh
+signal|1|2.2|a pedestrian crossing signal ticking for blind people, in light rain
+brolly|1|1.2|an umbrella popping open, fabric snap
+meow|2|1.2|one small cat meowing once, polite
+horn|1|2.3|a large truck horn blaring, close, in the rain
+skid|1|3.0|truck tyres skidding on a wet road towards the listener
+hiss|1|1.8|truck air brakes hissing
+sign|1|1.6|a pen signing a paper form with a flourish
+portal|1|3.3|a round magical portal opening, swirling and humming
+vortex|1|3.3|being sucked into a swirling vortex, rising roar
+hum|1|5.0|fluorescent office lights humming quietly
+ding|1|3.0|one tap on a small brass reception desk bell
+jar|1|2.3|a glass jar being unscrewed, a tiny flame puffing out with a chime
+stamp|2|1.0|a heavy rubber stamp slamming onto paper on a desk
+lever|1|1.5|a big rusty lever being pulled
+trapdoor|1|2.0|a wooden trapdoor dropping open suddenly
+fall|1|2.6|a comical long fall, wind whistling away downward
+leaf|1|1.2|a few dry leaves blown past
+rush|1|7.0|skydiving: rushing wind roaring in the ears
+whoosh|2|1.1|a smooth cinematic whoosh passing by
+incoming|1|2.8|something falling from the sky towards you, whistling lower and lower, cardboard flapping
+parcel|1|2.3|a cardboard parcel landing on grass with a thump and a small bounce
+parcel_open|1|2.9|tearing open a taped cardboard parcel, magical light escaping
+parcel_growl|2|1.9|something growling quietly inside a cardboard box
+parcel_hum|1|2.3|something humming contentedly inside a cardboard box
+parcel_rattle|2|1.5|a cardboard box rattling and shaking by itself
+cursed|1|3.3|a curse taking hold: a dark crooked chord, whispering wind, a cold low thump
+gifted|1|3.0|a lucky gift: bright playful magical chimes
+eventful|1|2.6|something strange begins: a curious wobbly magical gong
+uncursed|1|3.3|a curse breaking: dark chain cracks, then clean relieved light
+expired|1|1.8|a spell running out: a small shimmer winding down
+night|1|4.2|sudden unnatural darkness: deep swallowing whoosh and a cold drone
+shout|2|1.1|a magical shout shockwave, airy blast, non-verbal
+hic|3|0.7|one cute hiccup
+intro|1|3.0|a character title card slams in: cinematic whoosh, hard hit, metallic tail
+stab|1|2.2|a dramatic orchestral stab, short and dark
+mask_break|1|2.7|a porcelain mask cracking and breaking, pieces falling on stone
+tally|2|1.0|a mechanical counter clicking up by one
+rewind|1|3.0|time rewinding: reversed ticking clock and whooshing backwards
+taken|1|3.8|a warm light being stolen: glow sucked away into a cold ticket punch, emptiness
+freed|1|3.8|a stolen light bursting free: glass breaking open, warm joyful bloom
+light|1|1.9|a soft lantern of magic light switching on
+mimic|1|1.7|a cardboard box with teeth roaring, creepy and funny
+crunch|2|0.9|a cardboard box crunched by a blow
+crumple|1|1.6|a cardboard monster crumpling up in defeat
+parade|2|2.8|tiny slimes in a parade: a very small squeaky toy whistle and someone tapping a pot in march time
+rune1|1|2.8|a magical standing stone struck, singing one pure deep crystal tone, note D4
+rune2|1|2.8|a magical standing stone struck, singing one pure crystal tone, note G4
+rune3|1|2.8|a magical standing stone struck, singing one pure crystal tone, note A4
+rune4|1|2.8|a magical standing stone struck, singing one pure bright crystal tone, note D5

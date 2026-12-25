@@ -37,7 +37,7 @@ if errorlevel 1 (
 if not exist dist mkdir dist
 wasm-bindgen --target web --no-typescript --out-name otherwake --out-dir dist target\wasm32-unknown-unknown\wasm\otherwake_web.wasm
 if errorlevel 1 goto stop
-copy /y web\* dist\ >nul
+xcopy /e /i /y /q web dist >nul
 
 :serve
 cargo run --quiet --release -p otherwake-serve -- dist %ARGS%

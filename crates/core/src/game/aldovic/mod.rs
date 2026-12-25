@@ -77,7 +77,7 @@ impl Game {
         let (born, beat) = (self.real, self.story.beat);
         let c = &mut self.aldovic;
         if c.queue.len() < 4 && c.line.as_ref().is_none_or(|l| l.text != text) {
-            let secs = (1.6 + text.chars().count() as f32 * 0.058) * self.patience;
+            let secs = (1.8 + text.chars().count() as f32 * 0.076) * self.patience;
             c.queue.push_back(Line { text, secs, call: false, born, beat });
         }
     }
@@ -113,6 +113,7 @@ impl Game {
     }
 
     pub fn step_aldovic(&mut self, real: f32) {
+        self.step_wits(real);
         // Words.
         let talking = self.quiet() || self.hero.act == Act::Lie;
         let (now, beat) = (self.real, self.story.beat);

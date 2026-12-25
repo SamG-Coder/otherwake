@@ -1376,7 +1376,7 @@ impl Game {
         }
     }
 
-    fn drink(&mut self) {
+    pub(super) fn drink(&mut self) {
         if self.sheet.items[Item::Potion as usize] == 0 {
             return;
         }

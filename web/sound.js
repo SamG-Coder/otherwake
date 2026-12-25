@@ -1,92 +1,71 @@
-// The mixing desk: effects, surroundings and music, all of them made by synth.js.
-import { RATE } from './synth.js';
-import { Music } from './music.js';
+// The mixing desk: effects, surroundings, music and voices. The recordings lie in web/audio, see tools/sound.
+import { Music, Ring } from './music.js';
+import { read } from './store.js';
+import { Voice } from './voice.js';
 
 /** The order in which the core reports how loud the world is. */
 const HUM = ['wind', 'birds', 'crickets', 'water', 'fire', 'crypt', 'leaves', 'rain'];
 /** Big moments ask the music to step back, for some seconds. */
 const HUSH = { resonate: 1.1, sever: 1.3, glare: 0.9, boss: 1.6, boss_down: 3.2, gate: 3, bind: 3, bell: 3.5, death: 3, nightfall: 2.6, dawn: 2, taken: 2.6, freed: 1.8, mask_break: 2.2, rewind: 1.2, horn: 1.4, skid: 2, vortex: 2.4 };
 const VOICES = 44;
+/** These are unpacked before all others. */
+const EARLY = ['pick', 'point', 'next', 'system', 'deny', 'rumble', 'sent', 'buzz', 'signal', 'horn', 'skid', 'boom'];
 
 export class Sound {
   constructor(settings) {
     this.settings = settings;
     this.sounds = new Map();
     this.loops = new Map();
-    this.players = new Map();
+    /** Music that has arrived, still packed. */
+    this.scores = new Map();
+    this.voice = new Voice(this);
+    this.read = read;
     this.last = new Map();
+    this.takes = {};
     this.live = 0;
     this.ctx = null;
     this.quiet = false;
     this.beat = 0;
   }
 
-  /**
-   * Calls the workers for the sounds. They wait until [`prepare`] gives them something to do, but
-   * their code has to be here before the first picture: with WebGPU running, Firefox can be
-   * unable to look up where the page came from, and then nothing more arrives.
-   */
-  hire() {
-    const crew = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1));
-    this.crew = Array.from({ length: crew }, () => {
-      try {
-        return this.helper();
-      } catch {
-        return null;
-      }
-    });
-  }
-  helper() {
-    const w = new Worker(new URL('./choir.js', import.meta.url), { type: 'module' });
-    w.onerror = (e) => (w.gone = e.message || 'it did not start');
-    return w;
-  }
-  /** Starts working out the sounds. The most urgent come first. */
-  prepare() {
-    const crew = this.crew.length;
-    // One share of the list, from sound number `at` on. A worker that fails is replaced twice.
-    const share = (at, tries) =>
-      new Promise((done) => {
-        const again = (why) => {
-          console.warn('A worker for the sounds is gone:', why);
-          if (tries) setTimeout(() => done(share(at, tries - 1)), 300);
-          else done();
-        };
-        try {
-          const w = this.crew.pop() ?? this.helper();
-          if (w.gone) return again(w.gone);
-          // Whoever says nothing at all never will.
-          const deaf = setTimeout(() => (w.terminate(), again('it does not answer')), 15000);
-          w.onmessage = ({ data }) => {
-            clearTimeout(deaf);
-            if (data) {
-              at += crew;
-              return this.keep(data);
-            }
-            w.terminate();
-            done();
-          };
-          w.onerror = (e) => {
-            clearTimeout(deaf);
-            w.terminate();
-            again(e.message || 'it did not start');
-          };
-          w.postMessage([at, crew]);
-        } catch (e) {
-          again(e.message);
+  /** Fetches the effects and unpacks them, the most urgent first. Everything longer comes when it is needed. */
+  async prepare() {
+    try {
+      const [text, all] = await Promise.all([read('index.json'), read('fx.bin')]);
+      const index = JSON.parse(new TextDecoder().decode(text));
+      this.voice.learn(index);
+      for (const n of index.loop) this.loops.set(n, {});
+      const names = Object.keys(index.fx).filter((n) => !EARLY.includes(n));
+      const todo = [...EARLY.filter((n) => index.fx[n]), ...names].flatMap((n) => index.fx[n].map((at) => [n, at]));
+      const crew = Array.from({ length: 4 }, async () => {
+        for (let x; (x = todo.shift()); ) {
+          const [name, [at, n]] = x;
+          const buffer = await this.decode(all.slice(at, at + n));
+          if (!this.sounds.has(name)) this.sounds.set(name, []);
+          this.sounds.get(name).push({ buffer, skip: silence(buffer) });
         }
       });
-    return Promise.all(Array.from({ length: crew }, (_, k) => share(k, 2)));
-  }
-  keep({ kind, name, k, loop, base, data }) {
-    const buffer = new AudioBuffer({ length: data[0].length, numberOfChannels: data.length, sampleRate: RATE });
-    data.forEach((d, c) => buffer.copyToChannel(d, c));
-    if (kind === 'loop') this.loops.set(name, { buffer });
-    else {
-      const where = kind === 'note' ? this.players : this.sounds;
-      if (!where.has(name)) where.set(name, []);
-      where.get(name).push(kind === 'note' ? { base, buffer, loop } : buffer);
+      await Promise.all(crew);
+      // A fight does not wait for its music.
+      this.score('battle').catch(() => {});
+    } catch (e) {
+      console.warn('The sounds did not arrive:', e.message);
     }
+  }
+  /** Unpacks a recording. Where there is nothing that can do so before the browser allows sound, it waits until then. */
+  async decode(bytes) {
+    this.desk ??= typeof OfflineAudioContext === 'undefined' ? new Promise((ok) => (this.ctx ? ok(this.ctx) : (this.opened = ok))) : new OfflineAudioContext(2, 1, 44100);
+    const desk = await this.desk;
+    const b = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    return new Promise((ok, no) => desk.decodeAudioData(b, ok, (e) => no(e ?? new Error('not readable')))?.catch?.(() => {}));
+  }
+  score(name) {
+    if (!this.scores.has(name)) {
+      const p = read(`music-${name}.mp3`);
+      p.catch(() => this.scores.delete(name));
+      this.scores.set(name, p);
+    }
+    return this.scores.get(name);
   }
 
   /** Browsers allow sound only after a key or a click. */
@@ -100,6 +79,7 @@ export class Sound {
   }
   open(ctx) {
     this.ctx = ctx;
+    this.opened?.(ctx);
     const gain = (v, to) => {
       const g = ctx.createGain();
       g.gain.value = v;
@@ -128,7 +108,8 @@ export class Sound {
     this.around = gain(1, this.effects);
     this.mist = filter(this.master);
     this.tune = gain(1, this.mist);
-    this.duck = gain(1, this.tune);
+    this.under = gain(1, this.tune);
+    this.duck = gain(1, this.under);
     // Two rooms: out in the open, and deep under the ruins.
     this.rooms = [[1.5, 3400, 0.34], [4.2, 2300, 0]].map(([sec, dark, wet]) => {
       const room = ctx.createConvolver();
@@ -141,23 +122,23 @@ export class Sound {
     this.wet = gain(0.24);
     for (const r of this.rooms) this.wet.connect(r.in);
     this.effects.connect(this.wet);
-    // The orchestra has a hall of its own, wherever the game takes place.
-    const hall = ctx.createConvolver();
-    hall.normalize = false;
-    hall.buffer = echo(ctx, 2.6, 3000);
-    this.duck.connect(hall);
-    hall.connect(gain(0.62, this.tune));
-    this.music = new Music(ctx, this.duck, this.players);
+    // While somebody speaks, the music and the world lie lower.
+    this.speech = gain(1, this.master);
+    this.wetSpeech = gain(1);
+    for (const r of this.rooms) this.wetSpeech.connect(r.in);
+    this.music = new Music(ctx, this.duck, async (name) => this.decode(await this.score(name)));
     this.volumes();
   }
   volumes() {
     if (!this.ctx) return;
-    const { master, music, effects } = this.settings;
+    const { master, music, effects, voices } = this.settings;
     const t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(master ** 2 * 2, t, 0.03);
     this.tune.gain.setTargetAtTime(music ** 2 * 1.15, t, 0.03);
     this.effects.gain.setTargetAtTime(effects ** 2 * 1.6, t, 0.03);
     this.clear.gain.setTargetAtTime(effects ** 2 * 1.6, t, 0.03);
+    this.speech.gain.setTargetAtTime(voices ** 2 * 1.5, t, 0.03);
+    this.wetSpeech.gain.setTargetAtTime(voices ** 2 * 1.5, t, 0.03);
   }
 
   /** One sound. `over` keeps it out of the world, for windows and buttons. */
@@ -170,8 +151,10 @@ export class Sound {
     if (now - (this.last.get(name) ?? -1) < 0.028 || this.live > VOICES) return;
     this.last.set(name, now);
     const src = ctx.createBufferSource();
-    src.buffer = all[Math.floor(Math.random() * all.length)];
-    src.playbackRate.value = rate;
+    const { buffer, skip } = this.other(name, all);
+    src.buffer = buffer;
+    // Nothing sounds the same twice.
+    src.playbackRate.value = over ? rate : rate * (0.96 + 0.08 * Math.random());
     const g = ctx.createGain();
     g.gain.value = gain;
     const p = ctx.createStereoPanner();
@@ -182,7 +165,7 @@ export class Sound {
       this.live--;
       p.disconnect();
     };
-    src.start();
+    src.start(0, skip);
     const hush = HUSH[name];
     if (hush && gain > 0.3) {
       const d = this.duck.gain;
@@ -191,8 +174,17 @@ export class Sound {
       d.setTargetAtTime(1, now + hush, 0.8);
     }
   }
+  /** One of the takes, but not the one from the last time. */
+  other(name, all) {
+    let k = Math.floor(Math.random() * all.length);
+    if (all.length > 1 && this.takes[name] === k) k = (k + 1) % all.length;
+    this.takes[name] = k;
+    return all[k];
+  }
   /** A sound of the world: { n, g, p, r }. */
   event(e) {
+    // People have voices now, and whoever draws their words lets them speak.
+    if (e.n.startsWith('talk_')) return;
     this.play(e.n, e.g, e.p, e.r, false);
   }
   hum(name, gain) {
@@ -203,12 +195,13 @@ export class Sound {
       l.g = this.ctx.createGain();
       l.g.gain.value = 0;
       l.g.connect(this.around);
-      l.src = this.ctx.createBufferSource();
-      l.src.buffer = l.buffer;
-      l.src.loop = true;
-      l.src.connect(l.g);
-      l.src.start(0, Math.random() * l.buffer.duration);
+      const come = async () => {
+        const buffer = await this.decode(await read(`loop-${name}.mp3`));
+        l.ring = new Ring(this.ctx, l.g, buffer, 3, Math.random() * buffer.duration * 0.6);
+      };
+      come().catch((e) => console.warn('Not to be heard:', e.message));
     }
+    l.ring?.tick();
     if (Math.abs((l.now ?? 0) - gain) < 0.004) return;
     l.now = gain;
     l.g.gain.setTargetAtTime(gain, this.ctx.currentTime, 0.35);
@@ -221,9 +214,15 @@ export class Sound {
     const hum = h?.hum ?? [];
     HUM.forEach((n, i) => this.hum(n, still ? 0 : (hum[i] ?? 0)));
     const mood = h?.mood;
-    if (mood === 'none') this.fadeOut();
+    if (mood === 'none') this.music.silence();
     else if (mood) this.music.mood(mood);
     this.music.tick();
+    this.voice.name = h?.name ?? '';
+    const spoken = this.voice.busy;
+    if (spoken !== this.spoken) {
+      this.spoken = spoken;
+      this.under.gain.setTargetAtTime(spoken ? 0.5 : 1, t, spoken ? 0.12 : 0.5);
+    }
     // Thinking, falling and pausing all put cotton wool in the ears, and so does missing somebody.
     const veil = paused ? 420 : h?.think ? 900 : h?.m === 'dead' ? 380 : h?.lost ? 2600 : 20000;
     if (veil !== this.veiled) {
@@ -248,16 +247,6 @@ export class Sound {
       }
     }
   }
-  fadeOut() {
-    const d = this.music.now;
-    if (!d) return;
-    const t = this.ctx.currentTime;
-    d.g.gain.cancelScheduledValues(t);
-    d.g.gain.setTargetAtTime(0, t, 0.5);
-    d.end = t + 3;
-    this.music.old.push(d);
-    this.music.now = null;
-  }
   /** Nobody is looking. */
   sleep(on) {
     this.quiet = on;
@@ -265,6 +254,15 @@ export class Sound {
     if (on) this.ctx.suspend();
     else this.ctx.resume();
   }
+}
+
+/** Seconds of nothing at the beginning: packing adds a little, and a blow has to be heard at once. */
+function silence(b) {
+  const d = b.getChannelData(0);
+  const end = Math.min(d.length, 0.12 * b.sampleRate);
+  let i = 0;
+  while (i < end && Math.abs(d[i]) < 0.002) i++;
+  return i < end ? Math.max(0, i / b.sampleRate - 0.001) : 0;
 }
 
 /** The answer of a room to a clap: noise that fades, high notes first. */

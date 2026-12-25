@@ -10,5 +10,5 @@ cargo build --profile "$P" --target wasm32-unknown-unknown -p otherwake-web \
   --config "target.wasm32-unknown-unknown.rustflags=[\"--remap-path-prefix=$CARGO=cargo\"]"
 mkdir -p dist
 wasm-bindgen --target web --no-typescript --out-name otherwake --out-dir dist "target/wasm32-unknown-unknown/$P/otherwake_web.wasm"
-cp web/* dist/
+cp -r web/. dist/
 ls -l dist

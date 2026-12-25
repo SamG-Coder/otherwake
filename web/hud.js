@@ -61,6 +61,8 @@ export class Hud {
     this.g = this.over.getContext('2d');
     this.root = $('hud');
     this.old = {};
+    /** What has been called out lately. */
+    this.called = new Set();
     this.max = { assist: 1, pcd: 1 };
     this.fade = -1;
     this.stale = true;
@@ -370,12 +372,14 @@ export class Hud {
       if (this.lines.call !== s.n) {
         this.lines.call = s.n;
         text($('call'), keyed(s.t));
+        this.sound.play('talk_aldovic', 0.9);
         this.heard(s.t);
         replay($('call'), 'on');
       }
     } else if (s && this.lines.say !== s.n) {
       this.lines.say = s.n;
       this.said = { all: keyed(s.t), n: 0 };
+      this.sound.play('talk_aldovic', 0.7);
       this.heard(s.t);
       show(el, true);
       mark(el, 'gone', false);
@@ -943,9 +947,21 @@ export class Hud {
     g.restore();
   }
 
+  /** Somebody out in the world says something, once. The sword and whoever holds it may do so together. */
+  speaks(id, t, pan, d, kind) {
+    if (this.called.has(id)) return;
+    this.called.add(id);
+    if (this.called.size > 60) this.called.delete(this.called.values().next().value);
+    const { voice } = this.sound;
+    if (!voice.lanes.has('talk')) voice.say(t, { who: kind === 'sword' ? kind : null, lane: kind, pan: pan * 0.7, gain: clamp(9 / d, 0.25, 1) });
+  }
+
   pop([x, y, d, t, kind, age, seed]) {
     const { g, u } = this;
-    if (kind === 'voice' || kind === 'sword') return this.bubble(x, y, d, t, kind === 'sword', age);
+    if (kind === 'voice' || kind === 'sword') {
+      this.speaks(`${t}${seed}`, t, clamp((x / innerWidth) * 2 - 1, -1, 1), d, kind);
+      return this.bubble(x, y, d, t, kind === 'sword', age);
+    }
     const [size, color, weight, face, outline] = POPS[kind] ?? POPS.hit;
     const far = clamp(11 / d, 0.6, 1.2);
     const k = 1 - Math.pow(1 - clamp(age / 0.9), 2.2);

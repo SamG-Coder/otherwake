@@ -20,6 +20,8 @@ use std::sync::OnceLock;
 
 #[path = "extra.rs"]
 mod extra;
+#[path = "wits.rs"]
+mod wits;
 
 /// Something one can ask about.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -63,6 +65,8 @@ pub struct Mind {
     pub turns: u32,
     /// Which of several answers was given last.
     used: HashMap<&'static str, usize>,
+    /// Games, reminders and what else goes on.
+    pub(in crate::game) wits: wits::Wits,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
@@ -254,7 +258,7 @@ const RULES: &[Rule] = &[
     r(Id::WhoAmI, 2.4, Need::None, &["who am i", "my name", "about me", "remember me", "do you know me", "think of me"]),
     r(Id::Abilities, 2.2, Need::None, &["what can you do", "how can you help", "how do you help", "what do you do", "your abilities", "your skills", "what can i ask", "what should i ask", "commands", "tutorial", "how does this work"]),
     r(Id::Help, 1.3, Need::None, &["help", "help me", "need help", "assist", "assist me"]),
-    r(Id::Next, 2.0, Need::None, &["what now", "what next", "the plan", "your plan", "our plan", "who should i talk to", "who do i talk to", "what do we do", "where to", "where next", "where do i go", "where should i go", "where are we going", "what should i do", "what do i do", "what should we do", "quest", "objective", "mission", "i am stuck", "stuck", "guide me", "lead the way", "show me the way", "light the way", "directions", "what are we doing", "next step", "go on now", "lead on"]),
+    r(Id::Next, 2.0, Need::None, &["suggest something", "any suggestions", "what do you suggest", "what now", "what next", "the plan", "your plan", "our plan", "who should i talk to", "who do i talk to", "what do we do", "where to", "where next", "where do i go", "where should i go", "where are we going", "what should i do", "what do i do", "what should we do", "quest", "objective", "mission", "i am stuck", "stuck", "guide me", "lead the way", "show me the way", "light the way", "directions", "what are we doing", "next step", "go on now", "lead on"]),
     r(Id::Lost, 2.4, Need::None, &["where am i", "i am lost", "where are we", "what place is this", "what is this place", "what is this area", "what area is this", "what is this region", "lost"]),
     r(Id::Around, 2.7, Need::None, &["is it dangerous", "dangerous here", "are we in danger", "am i in danger", "a boss here", "any bosses", "look around", "scout", "scout ahead", "scout the area", "scan the area", "scan around", "any enemies", "any enemies nearby", "enemies nearby", "monsters nearby", "any monsters", "anything nearby", "anything interesting", "around here", "around us", "around me", "near here", "near us", "near me", "nearby", "what do you see", "do you see anything", "see anything", "sense anything", "any danger", "is it safe", "are we safe", "what is nearby"]),
     r(Id::Stronger, 2.8, Need::None, &["get stronger", "become stronger", "be stronger", "stronger", "level up fast", "how do i level", "how do i level up", "how to level", "more xp", "get xp", "grind", "what level should i be", "what level do i need", "am i high enough", "power up", "train", "training"]),
@@ -324,7 +328,7 @@ const RULES: &[Rule] = &[
     r(Id::Order, 4.4, Need::None, &["curse me", "give me a curse", "random curse", "another curse", "send me a parcel", "send a parcel", "order a parcel", "another parcel", "new parcel", "get me a parcel", "give me a parcel", "call a parcel", "random event", "trigger an event", "start an event", "surprise event", "make something happen", "something should happen", "send me a gift", "give me a gift", "give me a present", "bless me", "give me a blessing", "random blessing"]),
     r(Id::Cursed, 3.7, Need::None, &["curse", "curses", "cursed", "am i cursed", "break the curse", "break this curse", "lift the curse", "get rid of this", "get rid of the", "why am i small", "why am i tiny", "why am i so small", "why am i so slow", "why am i flat", "why is my head", "my head", "big head", "black and white", "where are the colors", "where are the colours", "hiccup", "hiccups", "what is wrong with me", "what is happening to me", "blessing", "my gift"]),
     r(Id::Parcels, 3.5, Need::None, &["parcel", "parcels", "package", "packages", "returns counter", "returned goods", "what is in the box", "the box", "delivery"]),
-    r(Id::Bored, 2.5, Need::None, &["i am bored", "bored", "boring", "this is boring", "entertain me", "what is there to do", "something to do", "anything to do"]),
+    r(Id::Bored, 2.5, Need::None, &["i am bored", "bored", "boring", "this is boring", "entertain me", "what is there to do", "what can i do here", "what can i do now", "what can we do here", "something to do", "anything to do"]),
     r(Id::Scared, 2.5, Need::None, &["i am scared", "scared", "afraid", "i am nervous", "nervous", "terrified", "creepy", "spooky", "i am worried", "frightened"]),
     r(Id::Angry, 2.4, Need::None, &["fuck", "shit", "crap", "bloody hell", "i am angry", "angry", "furious", "annoyed", "this sucks", "i hate this", "unfair", "that is not fair", "argh", "bullshit", "damn", "wtf", "frustrating", "frustrated"]),
     r(Id::Happy, 2.4, Need::None, &["i am happy", "i feel good", "this is fun", "having fun", "i love this", "this is awesome", "this is great", "amazing", "wow", "awesome", "so cool", "that was cool", "we did it", "yay", "hooray", "lets go", "victory"]),
@@ -917,6 +921,8 @@ struct Reply {
     close: bool,
     /// Something for the page to open: the map or the System.
     open: &'static str,
+    /// What was perhaps meant.
+    maybe: Vec<String>,
 }
 
 impl Game {
@@ -968,20 +974,24 @@ impl Game {
         let s = Scene { own: own.is_some(), ..self.scene() };
         let (id, topic) = sense(&text, &s);
         self.aldovic.mind.turns += 1;
+        let mut did = true;
         // In the dark, any words are the right words.
         let mut r = if self.story.beat == Beat::Ask && id != Some(Id::Crisis) {
             self.chat = false;
             self.asked();
             Reply { close: true, ..Default::default() }
+        } else if let Some(r) = if id == Some(Id::Crisis) { None } else { self.several(&text).or_else(|| self.wits(&text)) } {
+            did = false;
+            r
         } else {
             // A lone question mark deserves an answer too.
             let id = if !text.chars().any(|c| c.is_alphanumeric()) { Some(Id::Abilities) } else { id };
             self.reply(id, topic, &text)
         };
-        if topic.is_some() && id != Some(Id::Craft) {
+        if topic.is_some() && id != Some(Id::Craft) && did {
             self.aldovic.mind.topic = topic;
         }
-        if let Some(id) = id.filter(|id| *id != Id::Again) {
+        if let Some(id) = id.filter(|id| *id != Id::Again && did) {
             self.aldovic.mind.did = Some((id, text.clone()));
         }
         // The first spell is still owed.
@@ -997,7 +1007,14 @@ impl Game {
         let verb = *self.rng.pick(&VERBS);
         let chips: Vec<String> = r.chips.iter().map(|(k, a)| format!("[{},{}]", quote(k), quote(a))).collect();
         let text = self.fill(&r.text);
-        let hints = self.hints();
+        let about = if did { topic } else { self.aldovic.mind.topic.filter(|_| r.chips.iter().any(|c| c.0 == "Compare" || c.0 == "Plan")) };
+        let mut hints = r.maybe.clone();
+        hints.extend(self.next_words(id.filter(|_| did), about));
+        hints.truncate(4);
+        hints.extend(self.hints());
+        let mut seen = HashSet::new();
+        hints.retain(|h| !self.aldovic.mind.heard.contains(&h.to_lowercase()) && seen.insert(h.clone()));
+        hints.truncate(6);
         let spell = r.spell.then(|| self.aldovic.mind.draft.as_ref().map(|(s, at)| (self.spell_json(s), *at))).flatten();
         object(|j| {
             j.str("t", &text).str("v", verb).list("c", &chips).strs("s", &hints).yes("close", r.close);
@@ -1073,7 +1090,7 @@ impl Game {
         }
         out.extend(v.into_iter().map(|s| s.to_string()));
         out.retain(|s| !self.aldovic.mind.heard.contains(&s.to_lowercase()));
-        out.truncate(4);
+        out.truncate(6);
         out
     }
 
@@ -1483,6 +1500,11 @@ impl Game {
         // "You decide": the plan it is.
         let id = if id == Some(Id::Surprise) && matches!(offer, Some(Offer::Points(_))) { Some(Id::Yes) } else { id };
         let Some(id) = id else {
+            let maybe = self.guesses(text);
+            if !maybe.is_empty() {
+                let t = self.vary("maybe", &["I'm not sure I followed that one. Did you mean one of these?", "Close, I think. Is it one of these?", "I've got a few guesses, and I'd rather ask than pretend."]);
+                return Reply { maybe, ..self.plain(&t, "Grep", "everything/ (near misses)") };
+            }
             let t = self.vary("lost", &[
                 "I don't have an answer for that one, and I'd rather say so than make something up. Try me on places, people, monsters or magic.",
                 "Hm. I read that three times and I'm still not sure. Could you say it another way?",
@@ -1533,7 +1555,7 @@ impl Game {
                 let text = format!("You're {{name}}. Level {}, rank {}, known to some as \"{t}\". {} You ask before you touch things, and you keep going. I like that in a person.", self.sheet.lvl, rank(self.sheet.lvl), if k > 0 { format!("{k} monsters would describe you as a problem.") } else { "No monsters have an opinion about you yet.".into() });
                 self.plain(&text, "Recall", "hero")
             }
-            Id::Abilities => self.plain("Four things, mostly. Ask me where something is, and I'll light the way. Ask me about a monster, and I'll tell you how it fights. Describe a spell, any spell, and I'll build it. And in a fight, press Q and I'll do whatever helps most.", "Read", "self.md"),
+            Id::Abilities => self.plain("Quite a lot, it turns out. I find things and light the way, I know how everything fights, and I build any spell you can describe, or a whole set. I make plans, compare monsters, and get you ready if you say \"get me ready\". I remember what you tell me, remind you later, and keep standing orders, like \"heal me whenever I'm low\". Ask for several things at once if you like. And I play games. The tabs below have the rest.", "Read", "self.md"),
             Id::Help if self.danger() || hp < 0.6 => self.lend_a_hand(),
             Id::Help => {
                 let (_, task, at) = self.objective();
@@ -2027,6 +2049,7 @@ impl Game {
                 self.plain(&t, "Read", "fun.md")
             }
             Id::Scared => self.plain("That's reasonable. Here's what I've noticed, though: they all wind up before they hit, every one of them. I'll call it out. You just have to listen, and I'm quite loud.", "", ""),
+            Id::Angry if ["maren","dagna","mikka","sylwen","tobb","bram","pip","elder","idris","noriko","souta"].iter().any(|n| text.to_lowercase().contains(n)) => self.plain("Not that I've noticed. People here say so when they're cross, and usually it's about the weather. Go and say hello, that settles most things.", "Think", "it over"),
             Id::Angry => self.plain("I know. That one was rough. Let's take a breath, and then let's take its lunch money. Do you want to know what it does before it hits?", "", ""),
             Id::Happy => {
                 let t = self.vary("happy", &["I know! I'm having a wonderful time.", "Yes! This is the best job I've ever had. It's also the only one.", "Write this one down. I already have."]);

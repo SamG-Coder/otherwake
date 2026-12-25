@@ -4,6 +4,7 @@ import { canvas as glass, told, kept, drawn, cast } from "./device.js";
 import { fill, tell } from "./owscene.js";
 import { grow, grown, PIECES } from "./owmeadow.js";
 import { codes } from "./owkeys.js";
+import { plain } from "./plain.js";
 import { link } from "./page/boot.js";
 import * as web from "./page/browser.js";
 import { heard, over } from "./page/dom.js";
@@ -39,19 +40,6 @@ const t0 = performance.now(), ms = () => Math.round(performance.now() - t0);
 let game = null, frames = 0, spent = 0, worst = 0, calls = 0, shown = 0;
 
 const unzip = async (bytes) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
-/** Base64 back into bytes. */
-function plain(text) {
-  const of = new Uint8Array(256).fill(255), out = new Uint8Array((text.length * 3) >> 2);
-  [..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"].forEach((c, i) => (of[c.charCodeAt(0)] = i));
-  let n = 0, have = 0, bits = 0;
-  for (let i = 0; i < text.length; i++) {
-    const v = of[text[i]];
-    if (v === 255) continue;
-    bits = ((bits << 6) | v) & 0xffffff; have += 6;
-    if (have >= 8) { have -= 8; out[n++] = (bits >> have) & 255; }
-  }
-  return out.subarray(0, n);
-}
 /** Every piece, made by some threads. What a thread leaves undone is made here. */
 async function pieces(module, n, step) {
   const made = new Array(n).fill(null), todo = [...made.keys()];

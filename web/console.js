@@ -4,6 +4,8 @@ import { icon, spark, esc } from './icons.js';
 import { keyed, touched } from './keys.js';
 import { feet, make, shut, trim, upper } from './parts.js';
 
+/** The first tab: what fits right now. */
+const NOW = 'Now';
 const SIGNS = '\u00b7\u2722\u2733\u2736\u273b\u273d\u273b\u2736\u2733\u2722';
 /** What was said here last, and what was typed. */
 let past = [];
@@ -14,17 +16,34 @@ export function chat(ui) {
   const open = ui.ask('chat 1');
   if (!open) return null;
   const el = make('console');
-  el.innerHTML = `<div class="sheet"><div class="top"><div class="spark">${spark}</div>Aldovic<span></span>${shut}</div><div class="log" aria-live="polite"></div><div class="chips"></div><label class="line"><input autofocus maxlength="220" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" spellcheck="false" aria-label="Say something to Aldovic"><button class="send" aria-label="Send">${icon('send')}</button></label><footer></footer></div>`;
-  const [log, chips, input] = [el.querySelector('.log'), el.querySelector('.chips'), el.querySelector('input')];
+  el.innerHTML = `<div class="sheet"><div class="top"><div class="spark">${spark}</div>Aldovic<span></span>${shut}</div><div class="log" aria-live="polite"></div><div class="themes"></div><div class="chips"></div><label class="line"><input autofocus maxlength="220" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" spellcheck="false" aria-label="Say something to Aldovic"><button class="send" aria-label="Send">${icon('send')}</button></label><footer></footer></div>`;
+  const [log, tabs, chips, input] = [el.querySelector('.log'), el.querySelector('.themes'), el.querySelector('.chips'), el.querySelector('input')];
   el.querySelector('.top span').textContent = open.fight ? 'The world waits. Mostly.' : '';
   el.querySelector('footer').innerHTML = feet(['Enter', 'A', 'Send'], ['Tab', '', 'Take the first suggestion'], ['Esc', 'B', 'Close']);
   input.placeholder = open.craft ? 'What should it be made of, and what should it do?' : open.ask ? 'Say anything.' : 'Ask, or describe a spell';
   if (open.ask) past = [];
   past.slice(-2).forEach((h) => log.append(h.cloneNode(true)));
-  const offer = (list) => (chips.innerHTML = list.map((t) => `<button data-say="${esc(t)}">${esc(keyed(t))}</button>`).join(''));
+  // While the story waits for one certain thing, there is nothing to leaf through.
+  const book = open.ask || open.craft ? null : ui.ask('options');
+  let all = book;
+  let tab = NOW;
+  let fresh = open.s;
+  const draw = () => {
+    const list = all && tab !== NOW ? all[tab] : [...new Set([...fresh, ...(all?.[NOW] ?? [])])];
+    chips.innerHTML = list.map((t) => `<button data-say="${esc(t)}">${esc(keyed(t))}</button>`).join('');
+    chips.scrollTop = 0;
+    tabs.innerHTML = all ? Object.keys(all).map((k) => `<button data-tab="${esc(k)}" class="${k === tab ? 'sel' : ''}">${esc(k)}</button>`).join('') : '';
+  };
+  /** After an answer: what fits it comes first. The rest may have changed as well. */
+  const offer = (list) => {
+    fresh = list;
+    if (book) all = ui.ask('options') || all;
+    tab = NOW;
+    draw();
+  };
   /** Ready for the next words. On glass that would bring up the keyboard, in front of the answer. */
   const ready = () => touched() || input.focus();
-  offer(open.s);
+  draw();
   const down = () => (log.scrollTop = log.scrollHeight);
   let at = typed.length;
   let job = null;
@@ -104,7 +123,7 @@ export function chat(ui) {
         offer(j.r.s);
       }
       down();
-    } else if (!j.r.close || j.t > (j.r.t ? 0.9 : 0)) {
+    } else if (!j.r.close || j.t > (j.r.t ? 0.9 + Math.min(6, Math.max(0, j.r.t.length - 90) * 0.025) : 0)) {
       job = null;
       if (j.r.close) {
         ui.close();
@@ -115,7 +134,14 @@ export function chat(ui) {
   };
   el.addEventListener('click', (e) => {
     const b = e.target.closest('.chips button');
+    const t = e.target.closest('.themes button');
     if (b) send(b.dataset.say);
+    else if (t) {
+      tab = t.dataset.tab;
+      app.sound.play('point', 0.4);
+      draw();
+      tabs.querySelector('.sel')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }
     else if (e.target.closest('.send')) {
       // The button lies inside the line, whose label would hand the cursor back to the input.
       e.preventDefault();

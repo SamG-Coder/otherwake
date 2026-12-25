@@ -258,7 +258,7 @@ html.touch {
 .touch .console .shut { color: rgb(168 74 42); margin: -0.6rem -0.6rem -0.6rem 0; }
 .touch .console footer { display: none; }
 .touch .console .chips { overflow: auto; scrollbar-width: none; }
-.touch .chips button { min-height: 36px; padding: 0.2rem 1rem; }
+.touch .chips button { padding: 0.5rem 1rem; }
 .touch .console .line { padding: 0.2rem 0.3rem 0.2rem 0.9rem; min-height: 44px; }
 .touch .console input { font-size: max(16px, 1.12rem); }
 .touch .console .send { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 0.5rem; color: #fff8f2; background: rgb(13 110 104); }
@@ -266,7 +266,8 @@ html.touch {
 .touch .console .spell .place button { width: 38px; height: 34px; }
 .touch.typing .console .chips { flex-wrap: nowrap; }
 .touch.typing .console .chips button { flex: none; }
-.touch.typing .console .top { display: none; }
+.touch.typing .console .top, .touch.typing .console .themes { display: none; }
+.touch .console .themes button { padding: 0.5rem 0.58rem 0.42rem; }
 
 /* Shops */
 .touch .wood { right: var(--sr); width: min(44rem, 66vw); max-height: calc(100vh - 0.8rem); max-height: calc(100dvh - 0.8rem); padding: 0.8rem 1.1rem 0.7rem; }
