@@ -338,7 +338,7 @@ impl Game {
                     let (_, tip) = f.body.blade(&self.stage);
                     self.fx.sparks(tip, -yaw_dir(f.yaw) + Vec3::Y * 0.5, Vec3::new(4.0, 2.2, 0.8), 2, 2.2);
                     if self.rng.chance(0.10) {
-                        self.fx.sound_at("scrape", tip, 0.35, self.rng.range(0.85, 1.15));
+                        self.fx.sound_at("sheathe", tip, 0.35, self.rng.range(0.85, 1.15));
                     }
                 }
             }

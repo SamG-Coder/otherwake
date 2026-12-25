@@ -1015,7 +1015,7 @@ impl Game {
             Kind::Golem => ["rumble", "rumble", "stone", "crumble"][what],
             Kind::Person(w) if w.goblin() => ["cackle", "grunt", "yap", "croak"][what],
             Kind::Person(crate::cast::Who::Hero | crate::cast::Who::Noriko) => ["breath", "breath", "hurt", "collapse"][what],
-            Kind::Person(crate::cast::Who::Collector) => ["talk_mask", "breath", "paper", "collapse"][what],
+            Kind::Person(crate::cast::Who::Collector) => ["talk_mask", "breath", "crumple", "collapse"][what],
             _ => ["armour", "breath", "clank", "collapse"][what],
         };
         let rate = (1.25 - 0.28 * f.size()).clamp(0.5, 1.3) * (0.94 + 0.12 * f.seed);
