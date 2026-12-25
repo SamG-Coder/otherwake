@@ -107,7 +107,7 @@ async function start(progress) {
 link.raise = start;
 heard.by = (t) => { if (lines.length < 30) say("! " + t); };
 // ------------------------------------------------------------ The page
-sheet(styles + "\nhtml,body,#view{background:none !important}");
+sheet(styles + "\nhtml,body,#view{background:none !important}\n@media (max-width: 560px) and (orientation: portrait) { .touch .pausebox, .touch .system, .touch .chart { width: calc(100vw - 58px); margin-right: 50px; } }\n@media (orientation: landscape) { .touch .chart { height: calc(100vh - 0.8rem); grid-template: minmax(0, 1fr) / calc(100vh - 0.8rem) 20rem; } .touch .paper { width: 100%; height: 100%; } }");
 web.document.body.innerHTML = body;
 web.document.addEventListener("fullscreenchange", () => {});
 /** The thing of whoever plays here. It comes a moment after the room. */

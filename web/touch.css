@@ -320,3 +320,17 @@ html.touch {
 #turn p { font: 1.5rem/1.4 var(--f-book); color: #f4e4d8; }
 #turn small { display: block; margin-top: 0.6rem; font: 1.05rem/1.5 var(--f-sys); color: #c8ac9c; }
 @keyframes tilt { 0%, 30% { transform: none; } 55%, 85% { transform: rotate(-90deg); } 100% { transform: none; } }
+@media (max-width: 560px) and (orientation: portrait) {
+  .touch .pausebox { width: 96vw; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .touch .pausebox > .menu { grid-auto-flow: column; justify-content: start; }
+  .touch .set:not(.slide) { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+  .touch .pausebox > .menu button { width: auto; padding: 0.36rem 0.8rem; white-space: nowrap; }
+  .touch .system { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .touch .system > .tabs { flex-direction: row; overflow-x: auto; }
+  .touch .system :is(.cols, .book, .log2) { grid-template-columns: minmax(0, 1fr); }
+  .touch .system .book .list { border-right: 0; padding-right: 0; }
+  .touch .system > .tabs button { flex: none; width: auto; white-space: nowrap; }
+  .touch .chart { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); width: 96vw; height: 93vh; }
+  .touch .paper { width: 100%; height: auto; }
+  .touch .chart aside { border-left: 0; }
+}

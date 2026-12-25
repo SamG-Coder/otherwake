@@ -497,9 +497,10 @@ addEventListener('popstate', () => {
   stepping();
 });
 
-/** A phone that is held upright has no room for a valley. */
+/** A phone that is held upright has no room for a valley. Whoever cannot turn it plays that way all the same. */
+let stands = false;
 function upright() {
-  const up = touched() && innerHeight > innerWidth && innerWidth < 560;
+  const up = !stands && touched() && innerHeight > innerWidth && innerWidth < 560;
   if ($('turn').hidden === !up) return;
   $('turn').hidden = !up;
   if (up && app.playing && !app.busy) pause();
@@ -811,8 +812,17 @@ async function raise(game) {
   ask.onclick = () => again(false);
   document.body.append(ask);
   const turns = !!(document.fullscreenEnabled && screen.orientation?.lock);
-  $('turn').innerHTML = `${icon('phone')}<p>Turn your phone on its side<small>${turns ? 'Or tap here, and it turns by itself.' : 'If nothing happens, its rotation lock is on.'}</small></p>`;
-  $('turn').onclick = () => turns && app.full(true);
+  $('turn').innerHTML = `${icon('phone')}<p>Turn your phone on its side<small>${turns ? 'Or tap here, and it turns by itself.' : 'Or tap here to play upright.'}</small></p>`;
+  $('turn').onclick = () => {
+    const stay = () => {
+      stands = true;
+      upright();
+    };
+    if (!turns) return stay();
+    app.full(true);
+    // A phone that will not turn is played as it stands.
+    setTimeout(() => innerHeight > innerWidth && stay(), 1500);
+  };
   eye();
   // Phones and tablets begin with fingers, everything else at the first touch.
   if (handheld) using('touch');

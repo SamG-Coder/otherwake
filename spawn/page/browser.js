@@ -30,7 +30,7 @@ export const requestAnimationFrame = (f) => { nth++; if (f.name === "loop" && f 
 /** The size of the glass, as Spawn says it. */
 export function measure(w, h, r, safe, coarse) {
   const s = { left: safe[0], top: safe[1], right: Math.max(0, w - safe[0] - safe[2]), bottom: Math.max(0, h - safe[1] - safe[3]) };
-  const other = w !== innerWidth || h !== innerHeight || r !== devicePixelRatio; if (!other && glass.safe && s.top === glass.safe.top && s.left === glass.safe.left && s.right === glass.safe.right && s.bottom === glass.safe.bottom) return;
+  const other = coarse !== glass.coarse || w !== innerWidth || h !== innerHeight || r !== devicePixelRatio; if (!other && glass.safe && s.top === glass.safe.top && s.left === glass.safe.left && s.right === glass.safe.right && s.bottom === glass.safe.bottom) return;
   innerWidth = glass.w = w; innerHeight = glass.h = h; devicePixelRatio = r; glass.safe = s; glass.coarse = coarse; navigator.maxTouchPoints = coarse ? 5 : 0; dom.news.all = true; window.dispatchEvent(new Event_("resize", { bubbles: false }));
 }
 export function turn() { const l = calls; calls = new Map(); const now = performance.now(); for (const f of l.values()) try { f(now); } catch (e) { console.error(e); } try { show(); } catch (e) { console.error(e); dom.news.all = true; } }
@@ -54,13 +54,17 @@ function lifts(el, o) {
   if (o.button === 0) { same(active, []); slides = null; if (from) { const l = new Set(chain(from)); const both = chain(el).find((e) => l.has(e)); if (both && !both.closest?.("[disabled]")) fires("click", both, o); } }
 }
 const fingers = new Map();
+/** What Spawn knows of a finger lacks what a browser adds: a finger presses the first button, and the first one down leads. */
+const fingerly = (id, f, first) => ({ pointerType: "touch", pointerId: id, isPrimary: first, button: 0, clientX: f.x, clientY: f.y });
+/** Whether a finger has pushed a list along. Then it has pressed nothing. */
+const rolled = (f) => f.far > 12 && chain(f.el).some((e) => e.looks?.rolls && document.rolls(e) > e.clientHeight + 1);
 /** p: Spawn's pointer. dx, dy: how far the mouse went, also while it is held. */
 export function point(p, all, dx, dy) {
   if (document.pointerLockElement) { const el = document.pointerLockElement, o = { clientX: mx, clientY: my, movementX: dx, movementY: dy, buttons: p.buttons }; if (dx || dy) { fires("pointermove", el, o); fires("mousemove", el, o); } mice(p.buttons, el, o); wheel(p.wheel, el, o); return; }
   if (p.touch) {
     const seen = new Set();
-    for (const f of all) { if (!f.down) continue; const id = f.id ?? all.indexOf(f) + 2; seen.add(id); const o = { pointerType: "touch", pointerId: id, clientX: f.x, clientY: f.y, buttons: 1 }, was = fingers.get(id); if (!was) { const el = under(f.x, f.y) ?? document.body; fingers.set(id, { el, x: f.x, y: f.y }); lands(el, o); } else if (was.x !== f.x || was.y !== f.y) { o.movementX = f.x - was.x; o.movementY = f.y - was.y; was.x = f.x; was.y = f.y; fires("pointermove", was.el, o); if (slides) slide(slides, f.x); } }
-    for (const [id, f] of fingers) if (!seen.has(id)) { fingers.delete(id); lifts(under(f.x, f.y) ?? document.body, { pointerType: "touch", pointerId: id, clientX: f.x, clientY: f.y }); }
+    for (const f of all) { if (!f.down) continue; const id = f.id ?? all.indexOf(f) + 2; seen.add(id); const was = fingers.get(id), o = { ...fingerly(id, f, was ? was.first : !fingers.size), buttons: 1 }; if (!was) { const el = under(f.x, f.y) ?? document.body; fingers.set(id, { el, x: f.x, y: f.y, x0: f.x, y0: f.y, far: 0, first: o.isPrimary }); lands(el, o); } else if (was.x !== f.x || was.y !== f.y) { o.movementX = f.x - was.x; o.movementY = f.y - was.y; was.x = f.x; was.y = f.y; was.far = Math.max(was.far, Math.hypot(f.x - was.x0, f.y - was.y0)); o.button = -1; fires("pointermove", was.el, o); if (slides) slide(slides, f.x); } }
+    for (const [id, f] of fingers) if (!seen.has(id)) { fingers.delete(id); if (!slides && rolled(f)) pressedOn.delete(id); lifts(under(f.x, f.y) ?? document.body, { ...fingerly(id, f, f.first), buttons: 0 }); }
     return;
   }
   const { x, y } = p, went = x !== mx || y !== my, el = under(x, y) ?? document.body, o = { clientX: x, clientY: y, movementX: x - mx, movementY: y - my, buttons: p.buttons }; mx = x; my = y;
